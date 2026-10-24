@@ -18,6 +18,7 @@
 """
 import json
 import os
+import re
 
 
 # ============================================================
@@ -42,7 +43,7 @@ def foreshadow_extract_prompt(text, prev_ledger, idx):
 1. 本章新埋的伏笔 → 新增条目（planted=当前章号, status=open）
 2. 本章回收/揭晓的伏笔 → 对应条目标 recovered=当前章号, status=closed
 3. 在旧台账基础上增删改，不要重写无关条目
-4. 只输出 JSON 数组文本（不要 Markdown），格式：
+4. 只输出一个 JSON 对象（不要 Markdown、不要裸数组），格式：
 {{"foreshadows":[{{"desc":"伏笔描述（一句话）","planted":1,"recovered":null,"status":"open"}}]}}
 
 【旧台账】
@@ -50,6 +51,42 @@ def foreshadow_extract_prompt(text, prev_ledger, idx):
 
 【本章内容】
 {text}"""
+
+
+def parse_foreshadow_ledger(raw):
+    """把模型输出解析成 `{"foreshadows": [...]}`；对象/裸数组/单条目都兼容。
+
+    2026-10-24 真机：prompt 明确要求 `{"foreshadows":[...]}`，模型却回了裸数组，
+    `parse_json_from_llm` 只找第一个 `{...}`（数组里第一个条目），随后报
+    "Extra data" → 台账每章都保留旧值。这里按「对象 → 裸数组 → 单条目」依次兜底。
+    解析失败返回 None（调用方保留旧台账），绝不把空结果当成「本章没有伏笔」。
+    """
+    if not raw or not raw.strip():
+        return None
+    text = re.sub(r"```(?:json)?", "", raw).strip()
+
+    start, end = text.find("{"), text.rfind("}")
+    if start >= 0 and end > start:
+        try:
+            obj = json.loads(text[start:end + 1])
+        except Exception:
+            obj = None
+        if isinstance(obj, dict):
+            items = obj.get("foreshadows")
+            if isinstance(items, list):
+                return {"foreshadows": [x for x in items if isinstance(x, dict)]}
+            if "desc" in obj:
+                return {"foreshadows": [obj]}
+
+    start, end = text.find("["), text.rfind("]")
+    if start >= 0 and end > start:
+        try:
+            arr = json.loads(text[start:end + 1])
+        except Exception:
+            arr = None
+        if isinstance(arr, list):
+            return {"foreshadows": [x for x in arr if isinstance(x, dict)]}
+    return None
 
 
 def load_foreshadow(path):

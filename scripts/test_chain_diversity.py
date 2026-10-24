@@ -59,9 +59,14 @@ class PlannerChainDiversityTest(unittest.TestCase):
         """
         self.assertGreaterEqual(np.THINKING_FLOOR_TOKENS, 2000,
                                 "思考链保底预算过低：装不下 thinking，正文仍会恒空")
-        # 场景写作的 floor 也须够 thinking（dsf/glm 场景曾 1800 恒空）
-        self.assertGreaterEqual(np.scene_budget(300), 2000,
+        # 场景写作的 floor 也须够 thinking（dsf/glm 场景曾 1800/4000 恒空）
+        self.assertGreaterEqual(np.scene_budget(300), 8000,
                                 "场景预算下限过低：思考链模型场景正文会恒空")
+        # 状态/伏笔提取是单端点轻任务，没有备用链；预算不足 = 每章静默丢状态
+        self.assertGreaterEqual(np.STATE_EXTRACTOR["max_tokens"], 8000,
+                                "状态提取预算过低：thinking 吃满后每章保留旧状态")
+        self.assertGreaterEqual(np.FORESHADOWER["max_tokens"], 8000,
+                                "伏笔提取预算过低：thinking 吃满后每章保留旧台账")
 
     def test_planner_chain_covers_all_endpoints(self):
         urls = {s["url"] for s in np.PLANNER_CHAIN}

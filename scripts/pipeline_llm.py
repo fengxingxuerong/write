@@ -136,7 +136,7 @@ WRITER_CHAIN = [
 ]
 
 
-def scene_budget(target_words, factor=3.0, floor=4000):
+def scene_budget(target_words, factor=3.0, floor=8000):
     """场景写作的 max_tokens = 目标字数 × factor，并给**思考链**留出生存空间。
 
     2026-09-30 真机实锤：写手链是 dsf/glm 这类**思考链**模型，且端点忽略
@@ -147,9 +147,13 @@ def scene_budget(target_words, factor=3.0, floor=4000):
     这与规划位/大纲终审位是**同一个病根**：思考链预算不足导致「吃满→正文空」。
 
     floor=4000 的依据：写手槽位本身配的就是 6000~8000，仓库里「思考链模型需
-    数千 token 才有正文」是反复验证过的；这里取 4000 作场景级保守下限——场景
+    数千 token 才有正文」是反复验证过的；这里取 8000 作场景级保守下限——场景
     短（数百字），正文需求小，主要成本是 thinking 本身。字数大时 ×factor 自然
     超过 floor，不受此下限影响。
+
+    2026-10-24 真机复现：floor=4000 仍被 dsf/glm 思考链吃满（日志明确写
+    「thinking 吃满实发 max_tokens=4000」）→ 正文空、落 AMD。故下限再提一档到
+    8000；这是 max_tokens 上限而非目标字数，不会让正文凭空变长。
     """
     return max(int(target_words * factor), floor)
 
@@ -171,13 +175,13 @@ VERIFIER_CHAIN = [
     dict(url=SENSE, model="deepseek-v4-flash", key="", temp=0.8, max_tokens=8000),  # K1 dsf 主（2026-10-12 接替下架的 pro）
     dict(url=SENSE, model="glm-5.2", key="", temp=1.0, max_tokens=8000),            # K3 glm 备
 ]
-STATE_EXTRACTOR = dict(url=SENSE, model="deepseek-v4-flash", key="", temp=0.8, max_tokens=2000)  # K3 轻任务
+STATE_EXTRACTOR = dict(url=SENSE, model="deepseek-v4-flash", key="", temp=0.8, max_tokens=8000)  # K3 轻任务（2026-10-24：2000 被 thinking 吃满，状态提取每章失败）
 # 读者官（第 12 角色，2026-09-12 补设）：每章末尾以「追读读者」视角读完本章，
 # 回答三问（追不追/哪里想弃/下一章想看什么），反馈注入下一章场景规划——
 # 此前 12 角色全是生产侧，没有消费侧视角，「第 5 章 100 分却无钩子」正是生产侧自嗨的产物。
 READER_PROXY = dict(url=SENSE, model="deepseek-v4-flash", key="", temp=0.8, max_tokens=500)  # K3 轻任务
 # 新增角色（8 角色协作 v2）
-FORESHADOWER = dict(url=SENSE, model="deepseek-v4-flash", key="", temp=0.8, max_tokens=4000)  # K2 轻任务（台账 JSON 含 6 条长 desc，2000 曾被思考链+输出吃满截断）
+FORESHADOWER = dict(url=SENSE, model="deepseek-v4-flash", key="", temp=0.8, max_tokens=8000)  # K2 轻任务（2026-10-24：4000 仍被 thinking 吃满，伏笔台账每章失败）
 # 世界观守护官（每 5 章一致性校验，只记录、不阻塞）：2026-10-12 由 pro「单点」改为链。
 # 起因：商汤 deepseek-v4-pro 已从模型目录整体下架（K1/K2/K3 全 404「model is not
 # found」），单点槽位会返回空 → parse_json_from_llm 失败 → **连告警都不打印**——

@@ -73,6 +73,7 @@ from foreshadow import (  # noqa: E402,F401
     check_open_foreshadows,
     foreshadow_extract_prompt,
     load_foreshadow,
+    parse_foreshadow_ledger,
     save_foreshadow,
     save_state_track,
     scan_used_protagonist_names,
@@ -472,8 +473,7 @@ def update_registry(output, registry, final_text, idx):
     merge_facts(registry, final_text, idx)
     try:
         raw = llm_call(STATE_EXTRACTOR, "你是小说设定整理员，只输出 JSON。",
-                       extract_registry_prompt(final_text, idx, registry),
-                       max_tokens=2000)
+                       extract_registry_prompt(final_text, idx, registry))
         extracted = parse_json_from_llm(raw)
     except Exception:
         extracted = None
@@ -705,15 +705,14 @@ def generate_appended_chapter(ch, ctx):
 
     # 状态提取官 + 伏笔官（收尾章回收伏笔后台账必须更新）
     st = llm_call(STATE_EXTRACTOR, VERIFIER_SYS,
-                  state_extract_prompt(final_text, trackers["state_track"]), max_tokens=2000)
+                  state_extract_prompt(final_text, trackers["state_track"]))
     if st and st.strip():
         trackers["state_track"] = st.strip()
         save_state_track(args.output, trackers["state_track"])
         print("  [状态] 已更新跨章状态清单")
     fs = llm_call(FORESHADOWER, "你是一位长篇小说伏笔管理员。",
-                  foreshadow_extract_prompt(final_text, trackers["foreshadow_ledger"], idx),
-                  max_tokens=4000)
-    parsed_fs = parse_json_from_llm(fs)
+                  foreshadow_extract_prompt(final_text, trackers["foreshadow_ledger"], idx))
+    parsed_fs = parse_foreshadow_ledger(fs)
     if parsed_fs and parsed_fs.get("foreshadows"):
         trackers["foreshadow_ledger"] = json.dumps(parsed_fs, ensure_ascii=False)
         save_foreshadow(args.output, trackers["foreshadow_ledger"])
@@ -1604,7 +1603,7 @@ def main():
         # 7) 跨章状态提取（状态提取官 dsf-flash K3）：维护状态清单供下一章写作遵守（失败保留旧状态）
         # 轻任务（3~8 行纯文本）换轻模型——旧版用 pro+max_tokens=800，思考链吃满预算曾致状态提取永久静默失效
         st = llm_call(STATE_EXTRACTOR, VERIFIER_SYS,
-                      state_extract_prompt(final_text, state_track), max_tokens=2000)
+                      state_extract_prompt(final_text, state_track))
         if st and st.strip():
             state_track = st.strip()
             save_state_track(args.output, state_track)
@@ -1614,9 +1613,8 @@ def main():
 
         # 7.5) 伏笔台账提取（伏笔官 dsf-flash K2）：记录新埋伏笔/标记回收（失败保留旧台账，不阻断）
         fs = llm_call(FORESHADOWER, "你是一位长篇小说伏笔管理员。",
-                      foreshadow_extract_prompt(final_text, foreshadow_ledger, idx),
-                      max_tokens=4000)
-        parsed_fs = parse_json_from_llm(fs)
+                      foreshadow_extract_prompt(final_text, foreshadow_ledger, idx))
+        parsed_fs = parse_foreshadow_ledger(fs)
         if parsed_fs and parsed_fs.get("foreshadows"):
             foreshadow_ledger = json.dumps(parsed_fs, ensure_ascii=False)
             save_foreshadow(args.output, foreshadow_ledger)
