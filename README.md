@@ -158,23 +158,25 @@ flutter create .
 ### 核心验证（与 CI 保持同一组核心门禁）
 
 ```bash
-# Windows 便携包：CI 上传 ZIP 与同名 .sha256
-flutter build windows --release
+# Windows 便携包：共享构建入口（正常走 Flutter，VS 探测失败时受控回退 MSVC/Ninja）
+python scripts/build_windows.py
+python scripts/smoke_windows_release.py --seconds 6
+python scripts/package_windows.py
 
 # 规则单一数据源校验（CI 同口径）：生成物与 rules/quality_rules.json 必须一致
 python scripts/rules_codegen.py --check
 
-# 本地全量验证：analyze、测试/覆盖率、Python、Web、Windows 构建
+# 本地全量验证：analyze、测试/覆盖率、双端对账、Python、Web 四套回归、Windows 构建与便携包校验
 powershell -ExecutionPolicy Bypass -File verify-novel.ps1
 ```
 
-> CI 生成 `InkSmith-<version>-windows-x64.zip` 便携包及 SHA-256 校验文件；`installer.iss` 是可选的 Inno Setup 安装脚本，需要本机安装 Inno Setup 后手动编译。
+> CI 生成 `InkSmith-<version>-windows-x64.zip` 便携包及 SHA-256 校验文件；ZIP 使用正斜杠路径、包含 `LICENSE`，并校验 EXE、Flutter 运行库、AOT、ICU 与资源清单完整。构建后必须通过真实 EXE 首帧窗口与 6 秒稳定性冒烟；`installer.iss` 是可选的 Inno Setup 安装脚本，需要本机安装 Inno Setup 后手动编译。
 
 ### 本地验证参数
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File verify-novel.ps1            # analyze + Flutter 测试/覆盖率 + Python + Web + Windows 构建
-powershell -ExecutionPolicy Bypass -File verify-novel.ps1 -SkipBuild # 跳过 Release 构建
+powershell -ExecutionPolicy Bypass -File verify-novel.ps1            # analyze + Flutter 测试/覆盖率 + 双端对账 + Python + Web 四套回归 + Windows 构建/启动冒烟/便携包
+powershell -ExecutionPolicy Bypass -File verify-novel.ps1 -SkipBuild # 跳过 Release 构建与便携包
 powershell -ExecutionPolicy Bypass -File verify-novel.ps1 -SkipPython -SkipWeb # 仅跑 analyze + Flutter 测试
 ```
 
@@ -197,11 +199,12 @@ flutter test
 
 1. **dart analyze --fatal-infos** — 静态检查零告警（任何 info 含 deprecation 都算失败）
 2. **Python 侧门禁** — `compileall` + `ruff --select=F` + **`rules_codegen.py --check`（规则生成物与数据源一致性）** + 全量 `unittest` + 各模块 `--help` 入口回归 + 离线三章成书冒烟
-3. **flutter test --coverage** — 全量测试 + 覆盖率门槛 **80%**，并校验 12 个关键安全/存储/质检文件进入 LCOV
-4. **Web 回归** — 书架、编辑器、AI 守卫、导入原子性和错误路径
-5. **flutter build windows --release** — Windows 便携 ZIP + SHA-256 校验文件自动上传
+3. **flutter test --coverage** — 全量测试 + 双端对账 + 覆盖率门槛 **80%**，并校验 12 个关键安全/存储/质检文件进入 LCOV
+4. **Web 回归** — 书架、编辑器、AI 守卫、导入原子性、错误路径与关系引导图四套无依赖浏览器回归
+5. **Windows 专属测试与 Release 交付冒烟** — 先跑 GBK 解码/导入与密钥存储测试；`build_windows.py` 构建并校验运行资源，`smoke_windows_release.py` 验证真实 EXE 首帧可见、稳定 6 秒，并以两个独立进程验证 DPAPI、保存、重启读回、索引恢复与 TXT 导出
+6. **Windows 便携包** — ZIP + LICENSE + LF 格式 SHA-256 校验文件自动上传
 
-本地等效命令：`powershell -ExecutionPolicy Bypass -File verify-novel.ps1`（默认含 analyze、Flutter 测试/覆盖率、Python、Web 回归和 Windows 构建）。
+本地等效命令：`powershell -ExecutionPolicy Bypass -File verify-novel.ps1`（默认含 analyze、Flutter 测试/覆盖率、双端对账、Python、Web 四套回归、Windows 构建/启动与跨进程交付冒烟、便携包校验）。覆盖率、构建、交付冒烟和打包分别由 `scripts/verify_coverage.py`、`scripts/build_windows.py`、`scripts/smoke_windows_release.py`、`scripts/package_windows.py` 提供，CI 与本地调用同一实现；`scripts/test_delivery_gate.py` 防止门禁范围再次漂移。
 
 ## 数据存储位置
 

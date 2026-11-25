@@ -13,6 +13,8 @@ import 'core/security/secret_store.dart';
 import 'models/llm_config.dart';
 import 'storage/app_database.dart';
 
+import 'delivery_smoke.dart';
+
 /// 崩溃日志兜底。
 ///
 /// 捕获三类错误（Zone 内未捕获异常 / 平台消息回调错误 / Flutter 渲染错误），
@@ -21,9 +23,13 @@ import 'storage/app_database.dart';
 ///
 /// 日志头部附带 machineId（设备标识）与应用版本，供远程崩溃聚合按设备/版本归类。
 /// 若已配置上报 URL（crash_report_config.json），写日志后自动 POST 上报（失败静默）。
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   // 绑定 Flutter 框架与底层平台通道，必须在异步操作前调用。
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (args.contains('--delivery-smoke')) {
+    exit(await runDeliverySmoke(args));
+  }
 
   // 先准备日志目录（独立于 AppDatabase，避免数据库初始化失败时无日志可写）。
   final Directory supportDir = await AppDatabase.supportDirectory();
@@ -40,8 +46,9 @@ Future<void> main() async {
   final String machineId = await _loadOrCreateMachineId(supportDir);
 
   // 上报配置（可能为空 = 不上报）。
-  final CrashReporterConfig reporterConfig =
-      await loadCrashReporterConfig(supportDir);
+  final CrashReporterConfig reporterConfig = await loadCrashReporterConfig(
+    supportDir,
+  );
 
   runZonedGuarded(
     () async {
@@ -82,9 +89,7 @@ Future<void> main() async {
         runApp(
           ProviderScope(
             overrides: [
-              appDatabaseProvider.overrideWithValue(
-                AppDatabase.fallback(),
-              ),
+              appDatabaseProvider.overrideWithValue(AppDatabase.fallback()),
             ],
             child: const App(),
           ),
@@ -104,14 +109,7 @@ Future<void> main() async {
 
   // 平台通道回调错误（如插件调用异常）。
   PlatformDispatcher.instance.onError = (error, stack) {
-    _writeCrashLog(
-      crashDir,
-      machineId,
-      reporterConfig,
-      '平台回调',
-      error,
-      stack,
-    );
+    _writeCrashLog(crashDir, machineId, reporterConfig, '平台回调', error, stack);
     return true; // 已处理，不向 Flutter 上报崩溃
   };
 

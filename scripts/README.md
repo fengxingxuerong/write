@@ -30,7 +30,14 @@
 | `rules_codegen.py` | **质检规则单一数据源**：读 `rules/quality_rules.json` 生成 Dart/Python 双端常量与 `docs/quality-rules-current.md`；`--check` 为 CI 门禁 |
 | `human_eval_correlation.py` | **人评相关性实验**：Spearman + 置换检验，回答「指标涨了人评涨了吗」（见 `docs/human-eval-workflow.md`） |
 | `test_secret_hygiene.py` | 密钥卫生回归：`.env.local` 必须被忽略、入库文件不得出现真 Key |
-| `watchdog_pipeline.ps1` | 守护脚本：检测 pipeline 进程退出自动续传重启（长任务防中断） |
+| `verify_coverage.py` | 共享覆盖率门禁：校验 LCOV 完整性、80% 行覆盖率和 12 个关键生产文件；CI 与本地脚本共用 |
+| `build_windows.py` | 共享 Windows Release 构建：正常走 Flutter，仅在 VS 探测失败时回退已安装的 MSVC/CMake/Ninja，并校验运行资源 |
+| `smoke_windows_release.py` | 真实 EXE 交付冒烟：首帧可见且稳定 6 秒；临时目录两阶段验证 DPAPI、保存、跨进程重启读回、索引恢复与 TXT 导出，不碰用户数据 |
+| `package_windows.py` | 共享 Windows 便携包门禁：正斜杠 ZIP 路径、LICENSE、运行资源完整性、ZIP CRC 与 LF 格式 SHA-256 |
+| `test_delivery_gate.py` | 交付契约回归：CI 与本地一键验证不得漏掉双端对账、四套浏览器回归或共享门禁 |
+| `pipeline_watchdog.py` | 长跑守护：Windows 防休眠、单实例锁、子进程退出后续传重启、指数退避与唤醒检测 |
+| `windows_power_request.py` | Windows `SetThreadExecutionState` 电源请求封装；非 Windows 为显式空操作 |
+| `watchdog_pipeline.ps1` / `watchdog_novel.ps1` | 长跑守护入口：转调统一 Python 守护器，保留原有参数 |
 
 > **novel_pipeline 模块拆分约定**：`novel_pipeline.py` 已按职责拆为上述兄弟模块，
 > 用 `from pipeline_x import (...)` **转发导入**，使 `import novel_pipeline as np` /
@@ -70,13 +77,19 @@ python -u novel_pipeline.py --total-words 100000 --max-chapters 40 \
 # 小规模验证（推荐先跑 3000~6000 字）
 python -u novel_pipeline.py --total-words 3000 --max-chapters 1 --output test.jsonl
 
-# 守护模式（防崩溃中断，自动拉起续传）
+# 守护模式（Windows 防休眠 + 崩溃后续传重启）
 powershell -ExecutionPolicy Bypass -File watchdog_pipeline.ps1
 
 # 换机/换书时可用参数覆盖（缺省值由脚本自身位置推导仓库根，不再硬编码绝对路径）
 powershell -ExecutionPolicy Bypass -File watchdog_pipeline.ps1 `
-  -TotalWords 15000 -MaxChapters 5
+  -TotalWords 15000 -MaxChapters 5 -OutputFile D:\path\novel.jsonl
+
+# 也可直接运行 Python 入口；恢复既有 10 万字长跑时指定原 jsonl
+py -3.12 scripts/pipeline_watchdog.py --output D:\path\novel.jsonl `
+  --total-words 100000 --max-chapters 40 --max-restarts 8
 ```
+
+PowerShell 入口默认使用 `py -3.12`，避免Windows PATH 中其他 `python.exe` 抢占；可用 `-Python <解释器路径>` 显式覆盖。
 
 输出：`--output` 指定 jsonl 进度文件（大纲 + 章节 + 评审卡 + 日志），完成自动导出同名 `.txt`、`.评估卡.txt`、`.上架包.txt`。
 
@@ -166,6 +179,7 @@ Key 负载：K1=glm 低频角色；K2=dsf+kimi 中频；AMD=写手主+编辑兜�
 | kimi 429（token plan / RPM） | 自动切 AMD 兜底润色，再失败保原文（不影响成书） |
 | 进程无输出 | `Start-Process` 重定向时 Python 全缓冲，用 `python -u` 或看 jsonl 行数 |
 | 长任务中途退出 | 断点续传自动恢复；配合 `watchdog_pipeline.ps1` 自动拉起 |
+| Windows 睡眠后守护消失 | 使用新版 `watchdog_pipeline.ps1` / `pipeline_watchdog.py`；守护存活期间会注册 `ES_SYSTEM_REQUIRED` 电源请求。手动合盖、强制关机或系统崩溃仍可能终止进程，重启后需重新拉起守护 |
 | 章节缺失 | 大纲 33 章实际生成可能跳章，重跑同一命令会自动补缺章 |
 
 ---

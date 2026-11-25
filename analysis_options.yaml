@@ -26,6 +26,8 @@ linter:
     unnecessary_string_escapes: true
 
 analyzer:
+  exclude:
+    - verify-logs/**
   errors:
     unused_element: warning
     unused_import: warning

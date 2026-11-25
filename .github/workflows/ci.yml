@@ -48,6 +48,10 @@ jobs:
           python3 -m scripts.fanqie_review --help >/dev/null
           python3 -m scripts.qa_semantic_check --help >/dev/null
           python3 -m scripts.md_projection --help >/dev/null
+          python3 scripts/pipeline_watchdog.py --help >/dev/null
+          python3 tool/provider_probe.py --help >/dev/null
+          python3 scripts/build_windows.py --help >/dev/null
+          python3 scripts/smoke_windows_release.py --help >/dev/null
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -112,58 +116,7 @@ jobs:
         run: flutter test --coverage
 
       - name: Enforce coverage threshold
-        # 覆盖率低于阈值时失败，防止测试退化
-        run: |
-          test -s coverage/lcov.info || { echo "::error::coverage/lcov.info missing or empty"; exit 1; }
-          COV=$(grep -oP 'LF:\d+' coverage/lcov.info | awk -F: '{s+=$2} END {print s+0}')
-          LH=$(grep -oP 'LH:\d+' coverage/lcov.info | awk -F: '{s+=$2} END {print s+0}')
-          if [ "$COV" -le 0 ]; then
-            echo "::error::Coverage denominator is zero"
-            exit 1
-          fi
-          echo "Lines hit: $LH / $COV"
-          PERCENT=$(python3 -c "print(round(100.0*$LH/$COV, 1))")
-          echo "Coverage: $PERCENT%"
-          python3 - "$LH" "$COV" <<'PY'
-          import sys
-          hit, total = map(int, sys.argv[1:])
-          if total <= 0 or hit / total * 100 < 80:
-              raise SystemExit(1)
-          PY
-          python3 - <<'PY'
-          from pathlib import Path
-          lcov = Path('coverage/lcov.info').read_text(encoding='utf-8')
-          covered = {
-              line[3:].replace(chr(92), '/')
-              for line in lcov.splitlines()
-              if line.startswith('SF:')
-          }
-          # 「关键安全/存储/质检文件必须进 LCOV」的**实际**清单
-          # （README 承诺过这道闸门；清单依据 2026-09-28 本地 lcov 实测在册文件补全，
-          #  2026-10-01 起从 3 个扩到 12 个，避免文案比实现严的口径漂移）。
-          # 注意：不把纯常量生成物 quality_rules.g.dart 放进来——常量声明不产生可执行行。
-          required = {
-              'lib/core/security/secret_store.dart',
-              'lib/models/llm_config.dart',
-              'lib/models/novel.dart',
-              'lib/ai_pipeline/services/pipeline_storage.dart',
-              'lib/ai_pipeline/services/composite_quality_gate.dart',
-              'lib/storage/app_database.dart',
-              'lib/storage/chapter_repository.dart',
-              'lib/storage/chapter_snapshot_service.dart',
-              'lib/storage/novel_repository.dart',
-              'lib/storage/setting_repository.dart',
-              'lib/engine/quality/novel_quality_checker.dart',
-              'lib/engine/quality/fanqie_gate_checker.dart',
-          }
-          missing = sorted(required - covered)
-          source_count = len(list(Path('lib').rglob('*.dart')))
-          print(f'LCOV source files: {len(covered)} / {source_count}')
-          if missing:
-              print('::error::Required production files missing from coverage:')
-              print('::error::' + ', '.join(missing))
-              raise SystemExit(1)
-          PY
+        run: python3 scripts/verify_coverage.py --lcov coverage/lcov.info --minimum 80
 
       - name: Upload coverage
         uses: actions/upload-artifact@v4
@@ -258,22 +211,20 @@ jobs:
           echo "::error::flutter pub get failed after 3 attempts"
           exit 1
 
+      - name: Windows-specific Flutter tests
+        run: |
+          flutter test test/core/manuscript_parser_test.dart
+          flutter test test/storage/manuscript_import_service_test.dart
+          flutter test test/core/security/secret_store_test.dart
+
       - name: Build Windows Release
-        run: flutter build windows --release
+        run: python scripts/build_windows.py
+
+      - name: Windows Release startup and delivery smoke
+        run: python scripts/smoke_windows_release.py --seconds 6
 
       - name: Package portable Windows build
-        shell: pwsh
-        run: |
-          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+]+)').Matches[0].Groups[1].Value
-          $release = Join-Path $PWD 'build/windows/x64/runner/Release'
-          $dist = Join-Path $PWD 'dist'
-          New-Item -ItemType Directory -Force -Path $dist | Out-Null
-          $zip = Join-Path $dist "InkSmith-$version-windows-x64.zip"
-          Compress-Archive -Path (Join-Path $release '*') -DestinationPath $zip -Force
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
-          Write-Host "Portable artifact: $zip"
-          Write-Host "SHA256: $hash"
+        run: python scripts/package_windows.py --release build/windows/x64/runner/Release --dist dist --license LICENSE
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

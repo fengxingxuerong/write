@@ -42,6 +42,15 @@ import quality_rules_generated as _gen  # noqa: E402
 SENSE = "https://token.sensenova.cn/v1/chat/completions"
 AMD = "https://developer.amd.com.cn/radeon/api/v1/chat/completions"
 NVIDIA = "https://integrate.api.nvidia.com/v1/chat/completions"
+BAILU_BASE = "https://bailucode.com/openapi/v1"
+BAILU = BAILU_BASE + "/chat/completions"
+BAILU_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+    ),
+}
+BAILU_MIN_TOKENS = 8000
 
 def _key(name):
     k = os.environ.get(name, "")
@@ -134,6 +143,26 @@ WRITER_CHAIN = [
     dict(url=AMD, model="DeepSeek-V4-Flash", key="", temp=0.8, max_tokens=6000),    # AMD（稳定 30s，思考死循环免疫，排 NV 前）
     dict(url=NVIDIA, model="deepseek-ai/deepseek-v4.1-flash", key="", temp=0.8, max_tokens=6000),  # NV 末备（-0731 已 410 下架，2026-09-23 换代；端点排队严重仅象征性兜底）
 ]
+BAILU_CHAIN = [
+    dict(
+        url=BAILU,
+        model="bailu-2.8",
+        key="",
+        temp=0.8,
+        max_tokens=12000,
+        min_tokens=BAILU_MIN_TOKENS,
+        headers=BAILU_HEADERS,
+    ),
+    dict(
+        url=BAILU,
+        model="bailu-2.8",
+        key="",
+        temp=0.8,
+        max_tokens=12000,
+        min_tokens=BAILU_MIN_TOKENS,
+        headers=BAILU_HEADERS,
+    ),
+]
 
 
 def scene_budget(target_words, factor=3.0, floor=8000):
@@ -209,7 +238,24 @@ OUTLINE_REVIEWER_CHAIN = [
 ]
 
 
-def setup_keys():
+def _configure_bailu_fallback(enabled):
+    chains = (
+        PLANNER_CHAIN,
+        WRITER_CHAIN,
+        EDITOR_CHAIN,
+        VERIFIER_CHAIN,
+        WORLD_GUARDIAN_CHAIN,
+        CHIEF_EDITOR_CHAIN,
+        OUTLINE_REVIEWER_CHAIN,
+    )
+    bailu_ids = {id(provider) for provider in BAILU_CHAIN}
+    for chain in chains:
+        chain[:] = [provider for provider in chain if id(provider) not in bailu_ids]
+        if enabled:
+            chain.extend(provider for provider in BAILU_CHAIN if provider.get("key"))
+
+
+def setup_keys(enable_bailu=False):
     PLANNER["key"] = _key("NOVEL_KEY_SENSE_K1")
     # 规划官：glm K1 → dsf K1 → glm K2 → dsf K2 → AMD → NVIDIA
     # （dsf 槽为 2026-09-29 补的模型多样性，见 PLANNER_CHAIN 处说明）
@@ -250,6 +296,13 @@ def setup_keys():
     # 大纲终审官：pro K2 主 → glm K1 备（与终审官同链型，低频高价值岗位）
     OUTLINE_REVIEWER_CHAIN[0]["key"] = _key("NOVEL_KEY_SENSE_K2")
     OUTLINE_REVIEWER_CHAIN[1]["key"] = _key("NOVEL_KEY_SENSE_K1")
+    # bailu 是显式候选：默认不进入任何链，--bailu-fallback 才追加到链尾。
+    BAILU_CHAIN[0]["key"] = os.environ.get("NOVEL_KEY_BAILU_K1", "")
+    BAILU_CHAIN[1]["key"] = os.environ.get("NOVEL_KEY_BAILU_K2", "")
+    if enable_bailu and not any(provider.get("key") for provider in BAILU_CHAIN):
+        return False
+    _configure_bailu_fallback(enable_bailu)
+    return True
 
 
 # ============================================================
@@ -302,6 +355,11 @@ def _in_cooldown(provider):
     return True
 
 
+def effective_max_tokens(provider, requested=None):
+    configured = requested or provider.get("max_tokens", 2000)
+    return max(int(configured), int(provider.get("min_tokens", 0)))
+
+
 def llm_call(provider, system, user, max_tokens=None, temperature=None, retries=2):
     """非流式 OpenAI 兼容调用，带指数退避。返回内容字符串，失败返回 ''。"""
     # kimi-k3 硬约束（2026-09-12 探针实测）：temperature 仅允许 1，传其他值直接 HTTP 400。
@@ -311,7 +369,7 @@ def llm_call(provider, system, user, max_tokens=None, temperature=None, retries=
     # 实发 max_tokens：调用方传参优先，其次槽位配置，最后 2000 兜底。
     # 抽成变量供诊断打印——诊断必须反映**真实发出的**值，而非槽位配置，
     # 否则调用方覆盖时会打印出与实际请求不符的数字，误导排查。
-    _sent_max_tokens = max_tokens or provider.get("max_tokens", 2000)
+    _sent_max_tokens = effective_max_tokens(provider, max_tokens)
     payload = {
         "model": provider["model"],
         "messages": [
@@ -350,6 +408,8 @@ def llm_call(provider, system, user, max_tokens=None, temperature=None, retries=
             req = urllib.request.Request(url, data=body, method="POST")
             req.add_header("Content-Type", "application/json")
             req.add_header("Authorization", f"Bearer {provider['key']}")
+            for name, value in (provider.get("headers") or {}).items():
+                req.add_header(name, value)
             with urllib.request.urlopen(req, timeout=300) as resp:
                 d = json.loads(resp.read().decode("utf-8"))
                 msg = d.get("choices", [{}])[0].get("message", {})

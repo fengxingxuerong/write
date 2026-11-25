@@ -10,6 +10,7 @@ import sys
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import watchdog_smoke_gate as wd  # noqa: E402
@@ -102,6 +103,18 @@ class ShouldRetryTest(unittest.TestCase):
         retry, why = wd.should_retry(1, 1, datetime(2026, 10, 16, 7, 31), self.DEADLINE)
         self.assertFalse(retry)
         self.assertIn("最晚收工", why)
+
+
+class PowerRequestTest(unittest.TestCase):
+    def test_run_keeps_power_request_for_entire_watchdog_lifetime(self):
+        power_context = mock.MagicMock()
+        power_context.return_value.__enter__.return_value = True
+        with mock.patch.object(wd, "keep_system_awake", power_context), \
+                mock.patch.object(wd, "main", return_value=7) as main:
+            self.assertEqual(7, wd.run())
+        main.assert_called_once_with()
+        power_context.return_value.__enter__.assert_called_once_with()
+        power_context.return_value.__exit__.assert_called_once_with(None, None, None)
 
 
 if __name__ == "__main__":

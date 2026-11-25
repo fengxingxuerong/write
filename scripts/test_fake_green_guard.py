@@ -193,6 +193,19 @@ class NoFakeGreenCrashUploadTest(unittest.TestCase):
             "不得为了让测试通过而放开")
 
 
+class LiveSmokeNoSilentSkipTest(unittest.TestCase):
+    def test_generation_cases_require_an_endpoint_instead_of_returning(self):
+        text = (ROOT / "test" / "engine" / "llm_live_smoke_test.dart").read_text(encoding="utf-8")
+        self.assertIn("Future<_Ep> _firstAvailable() async", text)
+        self.assertIn("fail('全部端点不可用；真实生成测试不能静默跳过')", text)
+        self.assertNotIn("print('SKIP: 无可用端点')", text)
+        self.assertNotRegex(text, r"if \(ep == null\)\s*\{[^}]*return;")
+
+    def test_each_generation_case_resolves_its_own_endpoint(self):
+        text = (ROOT / "test" / "engine" / "llm_live_smoke_test.dart").read_text(encoding="utf-8")
+        self.assertGreaterEqual(text.count("final _Ep ep = await _firstAvailable();"), 3)
+
+
 class _ClaimCheckTest(unittest.TestCase):
     """判据自身的单测——守卫的判据若错，守卫就整体失效。
 

@@ -111,6 +111,8 @@ from pipeline_llm import (  # noqa: E402,F401
     # 也是测试直接操作的把手（pipeline._HEALTH.clear()）。
     _HEALTH,
     AMD,
+    BAILU,
+    BAILU_CHAIN,
     CHIEF_EDITOR_CHAIN,
     COOLDOWN_SECONDS,
     EDITOR_CHAIN,
@@ -984,6 +986,8 @@ def main():
                    help="不导出随书 Markdown 投影（当前状态/伏笔台账/控制面）")
     p.add_argument("--skip-amd", action="store_true",
                    help="跳过 AMD/NVIDIA 链路，直接走商汤（AMD 持续限流时用）")
+    p.add_argument("--bailu-fallback", action="store_true",
+                   help="将 bailu-2.8 双 Key 显式追加为链尾兜底（默认不启用）")
     p.add_argument("--no-chief-review", action="store_true",
                    help="收官后跳过终审官总评（省配额；默认开启终审）")
     p.add_argument("--no-outline-review", action="store_true",
@@ -1039,7 +1043,8 @@ def main():
         })
         print("  [文风] 指纹已落盘（type=style_ref），可供事后算收敛")
 
-    setup_keys()
+    if not setup_keys(enable_bailu=args.bailu_fallback) and args.bailu_fallback:
+        p.error("--bailu-fallback 需要设置 NOVEL_KEY_BAILU_K1 或 NOVEL_KEY_BAILU_K2")
     if args.skip_amd:
         # 跳过 AMD：把 AMD 链路预标记为冷却（call_chain 自动跳过，纯商汤/NVIDIA 路由）。
         # 按 **url 判 AMD** 而非硬编码下标——2026-09-29 给规划链插入 dsf 槽后

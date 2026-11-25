@@ -31,6 +31,8 @@ import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from windows_power_request import keep_system_awake
+
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "verify-logs"
 
@@ -240,5 +242,12 @@ def main():
     return 0
 
 
+def run():
+    with keep_system_awake() as power_active:
+        if power_active:
+            print("[watchdog] Windows 防休眠已启用", flush=True)
+        return main()
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())

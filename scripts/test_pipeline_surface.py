@@ -59,7 +59,7 @@ EXPECTED = {
     "OUTLINE_REVIEWER_CHAIN", "THINKING_FLOOR_TOKENS",
     # —— 阈值/词表常量（双端对账会读）——
     "EDITOR_MIN_RATIO", "HOOK_FALLBACK_SIGNALS", "FACT_CHECK_BUDGETS",
-    "SENSE", "AMD", "NVIDIA", "COOLDOWN_SECONDS",
+    "SENSE", "AMD", "NVIDIA", "BAILU", "BAILU_CHAIN", "COOLDOWN_SECONDS",
 }
 
 
@@ -104,7 +104,7 @@ class TestPipelinePublicSurface(unittest.TestCase):
                           f"{name} 被拷贝了，调用方原地改 key 将不生效")
         for name in ("PLANNER_CHAIN", "WRITER_CHAIN", "EDITOR_CHAIN",
                      "VERIFIER_CHAIN", "CHIEF_EDITOR_CHAIN",
-                     "OUTLINE_REVIEWER_CHAIN", "WORLD_GUARDIAN_CHAIN"):
+                     "OUTLINE_REVIEWER_CHAIN", "WORLD_GUARDIAN_CHAIN", "BAILU_CHAIN"):
             self.assertIs(getattr(np, name), getattr(llm, name),
                           f"{name} 被拷贝了，setup_keys 写入的 key 将不生效")
 
