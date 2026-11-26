@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// 一个「场景」是章内的一次 LLM 生成单元。
 ///
 /// 章拆成 scene 的核心原因：单 pass 生成长文本时 LLM 容易在
@@ -10,6 +12,64 @@
 /// - 承：推进冲突，释放信息
 /// - 转：危机/反转/情感升级
 /// - 合：收束本段，留出钩子引向下一场景
+List<int> normalizedSceneTargets(Iterable<int> rawTargets, int chapterTarget) {
+  final List<int> raw = rawTargets.toList();
+  if (raw.isEmpty) return const <int>[];
+  final int count = raw.length;
+  final int total = math.max(
+    60,
+    math.min(20000, math.max(chapterTarget, count)),
+  );
+  final int minimum = math.max(1, math.min(400, total ~/ count));
+  final int maximum = math.max(
+    minimum,
+    math.min(1200, total - minimum * (count - 1)),
+  );
+  final List<double> weights = raw
+      .map((int value) => value > 0 ? value.toDouble() : 600.0)
+      .toList(growable: false);
+  final double weightSum = weights.fold<double>(
+    0,
+    (double a, double b) => a + b,
+  );
+  final List<int> values = weights
+      .map(
+        (double weight) =>
+            (total * weight / weightSum).round().clamp(minimum, maximum),
+      )
+      .toList(growable: false);
+  for (int guard = 0; guard < total * 2 + 2; guard++) {
+    final int delta = total - values.fold<int>(0, (int a, int b) => a + b);
+    if (delta == 0) break;
+    final List<int> eligible = <int>[
+      for (int i = 0; i < values.length; i++)
+        if (delta > 0 ? values[i] < maximum : values[i] > minimum) i,
+    ];
+    if (eligible.isEmpty) break;
+    final int step = math.max(1, delta.abs() ~/ eligible.length);
+    int remaining = delta;
+    for (final int i in eligible) {
+      if (remaining > 0) {
+        final int add = math.min(
+          step,
+          math.min(maximum - values[i], remaining),
+        );
+        values[i] += add;
+        remaining -= add;
+      } else {
+        final int cut = math.min(
+          step,
+          math.min(values[i] - minimum, -remaining),
+        );
+        values[i] -= cut;
+        remaining += cut;
+      }
+      if (remaining == 0) break;
+    }
+  }
+  return values;
+}
+
 class ScenePlan {
   /// 构造场景。
   const ScenePlan({
@@ -44,7 +104,8 @@ class ScenePlan {
       index: (json['index'] as num?)?.toInt() ?? 0,
       stage: json['stage'] as String? ?? '承',
       goal: json['goal'] as String? ?? '',
-      beats: (json['beats'] as List<dynamic>?)
+      beats:
+          (json['beats'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const <String>[],
@@ -54,21 +115,18 @@ class ScenePlan {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'index': index,
-        'stage': stage,
-        'goal': goal,
-        'beats': beats,
-        'targetWords': targetWords,
-      };
+    'index': index,
+    'stage': stage,
+    'goal': goal,
+    'beats': beats,
+    'targetWords': targetWords,
+  };
 }
 
 /// 一章的场景序列。
 class ChapterScenes {
   /// 构造。
-  const ChapterScenes({
-    required this.chapterOutline,
-    required this.scenes,
-  });
+  const ChapterScenes({required this.chapterOutline, required this.scenes});
 
   /// 原始章纲。
   final String chapterOutline;
@@ -84,7 +142,8 @@ class ChapterScenes {
   factory ChapterScenes.fromJson(Map<String, dynamic> json) {
     return ChapterScenes(
       chapterOutline: json['chapterOutline'] as String? ?? '',
-      scenes: (json['scenes'] as List<dynamic>?)
+      scenes:
+          (json['scenes'] as List<dynamic>?)
               ?.map((e) => ScenePlan.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <ScenePlan>[],

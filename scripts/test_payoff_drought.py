@@ -207,6 +207,20 @@ class PayoffRepairAcceptTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("字数越界", why)
 
+    def test_rejects_repair_above_explicit_chapter_limit(self):
+        import novel_pipeline as np
+        ok, why = np.accept_payoff_repair(self.ORIG, self.GOOD, max_words=500)
+        self.assertFalse(ok)
+        self.assertIn("修复后超长", why)
+
+    def test_rejects_new_large_repeat_even_when_payoff_gains(self):
+        import novel_pipeline as np
+        block = "满堂哗然，众人惊呼，他推开门。" * 8
+        fix = f"{self.ORIG}\n\n{block}\n\n{block}"
+        ok, why = np.accept_payoff_repair(self.ORIG, fix)
+        self.assertFalse(ok)
+        self.assertIn("新增长段重复", why)
+
     def test_rejects_no_improvement(self):
         import novel_pipeline as np
         ok, _ = np.accept_payoff_repair(self.GOOD, self.GOOD)

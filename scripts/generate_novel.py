@@ -49,12 +49,15 @@ from fanqie_prompts import GOLDEN3_SPEC as _GOLDEN3  # noqa: E402
 # 字数唯一定义在 fanqie_review（下方 count_words 只做薄转发，见该处说明）。
 from fanqie_review import count_words as _count_words  # noqa: E402
 from fanqie_review import (  # noqa: E402
+    chapter_word_limit,
     dialogue_ratio,
     ending_triad,
     extract_world_terms,
     filler_ratio,
     fix_prompt,
+    normalize_scene_targets,
     review_chapter,
+    scene_output_issue,
     self_repeat_ratio,
 )
 
@@ -434,7 +437,8 @@ def emotion_fix_prompt(full_text, registry):
 
 def scene_prompt(scene_no, total_scenes, stage, goal, beats, prev_text, genre_hint="玄幻",
                  state="", protagonist="", world="", hook="", is_opening=False,
-                 registry="", facts="", world_terms=(), style_block=""):
+                 registry="", facts="", world_terms=(), style_block="", target_words=600,
+                 completed_scenes=(), rejection_reason=""):
     """单场景生成。state 为跨章状态清单（人物伤势/修为/物品/承诺）。
     genre_hint 为题材（见 GENRE_SPECS）；protagonist/world 为本书已确立的主角名与世界观，
     必须显式注入——缺这两项时写手会自己另起一个故事。
@@ -444,7 +448,12 @@ def scene_prompt(scene_no, total_scenes, stage, goal, beats, prev_text, genre_hi
     is_opening 为全书第 1 章第 1 场景标记，强制开场变故硬约束。
     style_block 为文风指纹注入块（novel_pipeline --style-ref 模式；空串=不注入）。"""
     spec = GENRE_SPECS.get(genre_hint, GENRE_SPECS["玄幻"])
-    s = ""
+    target = max(1, int(target_words or 600))
+    limit = chapter_word_limit(target)
+    s = (f"【场景字数硬约束】本场景目标 {target} 字，允许 {max(1, int(target * 0.75))}~{limit} 字。"
+         "不得扩写整章、不得重复已发生事件；超长产出会被拒收。\n"
+         "【信息密度】每段要么推进冲突、要么改变人物关系/资源/处境，要么提供新信息；"
+         "禁止用环境、回忆、心理独白和同义反复凑字数。句子尽量不超过 25 字，段落不超过 80 字。\n")
     if genre_hint:
         s += f"本书题材：{genre_hint}（{spec['label']}）。\n"
     if world:
@@ -501,6 +510,14 @@ def scene_prompt(scene_no, total_scenes, stage, goal, beats, prev_text, genre_hi
             s += "这是本章最后一个场景：结尾必须留下未落地的钩子（悬念/变故/威胁逼近/秘密将揭），让读者必须看下一章。\n"
     if style_block:
         s += f"\n{style_block}"
+    if completed_scenes:
+        done = [str(item).strip() for item in completed_scenes if str(item).strip()]
+        if done:
+            s += ("\n【本章已完成场景（只可承接，不得重复事件、收获、对白或反转）】\n"
+                  + "\n".join(f"- {item[:100]}" for item in done[-5:]) + "\n")
+    if rejection_reason:
+        s += (f"\n【上一稿已被拒收】{rejection_reason}。请重新生成完整场景，"
+              "保留本场任务，但删去重复、压缩冗长铺陈，不得原样再交一次。\n")
     if prev_text:
         s += f"\n上一段的情境（必须承接）：\n{prev_text[-150:]}\n"
     s += "\n只输出场景正文："
@@ -658,19 +675,24 @@ def quality_check(chapters):
 
 
 def _quality_repair_prompt(text, review, registry, genre, protagonist, prev_text,
-                           world_terms=()):
+                           world_terms=(), max_words=None):
     """组装质量修复指令；只针对检测到的问题，不重写无关段落。
 
     world_terms 传大纲专名时，世界观缺失会被点名（见 fanqie_review.fix_prompt）。"""
     lock = registry_block(registry)
     facts = facts_block(registry)
-    return fix_prompt(review, text, world_terms) + (
+    limit_block = ""
+    if max_words:
+        limit_block = (f"\n【字数上限】改写后不得超过 {max_words} 字；若原章超长，"
+                       "必须删去重复与无推进段落，不能靠同义改写保留冗长。")
+    return fix_prompt(review, text, world_terms, max_words=max_words) + (
         f"\n【本题材】{genre}\n【主角】{protagonist}\n"
         f"【前文尾部】{prev_text[-200:] if prev_text else '无'}\n"
         f"【角色户籍】{lock}\n【数字台账】{facts}\n"
         "【修复硬约束】保留主线、人物身份、数字、章末钩子；"
         "优先把叙述信息改成有压力的对白或动作；每句尽量不超过 25 字；"
         "删除不推进剧情的段落；不得用环境、回忆或同义反复凑字数。"
+        + limit_block
     )
 
 
@@ -702,14 +724,15 @@ def _quality_chunks(text, max_chars=1800):
 
 
 def _quality_repair_in_chunks(text, review, registry, genre, protagonist,
-                               prev_text, call, max_chars=1800, world_terms=()):
+                               prev_text, call, max_chars=1800, world_terms=(), max_words=None):
     """分块调用质量修复；任一块失败即放弃整章，避免拼出半修复稿。"""
     chunks = _quality_chunks(text, max_chars=max_chars)
     repaired = []
     context = prev_text or ''
     for chunk in chunks:
         prompt = _quality_repair_prompt(
-            chunk, review, registry, genre, protagonist, context[-200:], world_terms)
+            chunk, review, registry, genre, protagonist, context[-200:], world_terms,
+            max_words=max_words)
         part = call(prompt, max(600, int(count_words(chunk) * 2.2)))
         if not part or not part.strip():
             return ''
@@ -720,31 +743,10 @@ def _quality_repair_in_chunks(text, review, registry, genre, protagonist,
 
 
 def _quality_repair_candidate(before, after, before_review, after_review, target_words):
-    """只接受不劣化且字数稳定的质量修复稿。"""
-    before_words = count_words(before)
-    after_words = count_words(after)
-    # 允许适度扩写：补对白、拆长句、删水段可能让正文增加 30%~50%；
-    # 超过 60%~150% 才视为模型失控，原稿必须保留。
-    if after_words < before_words * 0.6 or after_words > before_words * 1.5:
-        return False, '字数偏离原章超过允许范围'
-    if after_words < max(500, int(target_words * 0.5)):
-        return False, '修复后字数不足'
-    if after_review.get('score', 0) < before_review.get('score', 0):
-        return False, '质量分下降'
-    if len(after_review.get('blockers') or []) > len(before_review.get('blockers') or []):
-        return False, '阻断项增加'
-    before_dialogue = dialogue_ratio(before)
-    after_dialogue = dialogue_ratio(after)
-    if before_dialogue < 0.25:
-        if after_dialogue < 0.25:
-            return False, '对白占比没有改善'
-    elif after_dialogue < before_dialogue - 0.05:
-        return False, '对白占比明显下降'
-    if filler_ratio(after)[0] > filler_ratio(before)[0] + 2:
-        return False, '水段率恶化'
-    if self_repeat_ratio(after) > self_repeat_ratio(before) + 1:
-        return False, '整句重复恶化'
-    return True, '质量分/对白/水段/重复均未劣化'
+    """只接受不劣化、未超章预算且没有新增长段重复的修复稿。"""
+    from pipeline_quality import quality_repair_candidate
+    return quality_repair_candidate(
+        before, after, before_review, after_review, target_words)
 
 
 # ============================================================
@@ -1006,40 +1008,60 @@ def main():
             print("  [SKIP] 场景规划失败，跳过本章")
             continue
 
-        scenes = plan["scenes"]
+        scenes = normalize_scene_targets(plan["scenes"], target)
         print(f"  [规划] {len(scenes)} 个场景：{'/'.join(s['stage'] for s in scenes)}")
 
         # 逐场景生成
         scene_texts = []
         prev_text = last_summary
+        lost_scenes = 0
         for si, sc in enumerate(scenes):
             goal_s = sc.get("goal", "")
             beats = sc.get("beats", [])
             tw = sc.get("targetWords", 600)
             stage = sc.get("stage", "承")
             print(f"  [场景 {si + 1}/{len(scenes)}] {stage}：{goal_s}（目标 {tw} 字）")
-            text = call_llm(base_url_raw, args.model, SYSTEM_PROMPT,
-                            scene_prompt(si + 1, len(scenes), stage, goal_s,
-                                         beats, prev_text, args.genre, protagonist=protagonist, world=world_str,
-                                         hook=hook_for(idx) if si + 1 == len(scenes) else "",
-                                         registry=registry_block(registry),
-                                         facts=facts_block(registry),
-                                         world_terms=world_terms,
-                                         style_block=STYLE_BLOCK),
-                            api_key, int(tw * 1.8), args.temperature)
-            text = text.strip()
+            text = ""
+            rejection = ""
+            completed_goals = [str(s.get("goal", "")) for s in scenes[:si]]
+            for attempt in range(3):
+                text = call_llm(base_url_raw, args.model, SYSTEM_PROMPT,
+                                scene_prompt(si + 1, len(scenes), stage, goal_s,
+                                             beats, prev_text, args.genre, protagonist=protagonist, world=world_str,
+                                             hook=hook_for(idx) if si + 1 == len(scenes) else "",
+                                             registry=registry_block(registry),
+                                             facts=facts_block(registry),
+                                             world_terms=world_terms,
+                                             style_block=STYLE_BLOCK,
+                                             target_words=tw,
+                                             completed_scenes=completed_goals,
+                                             rejection_reason=rejection),
+                                api_key, int(tw * 1.8), args.temperature)
+                text = text.strip()
+                rejection = scene_output_issue(text, tw, "\n\n".join(scene_texts))
+                if not rejection:
+                    break
+                print(f"    [场景拒收 {attempt + 1}/3] {rejection}")
+                text = ""
             w = count_words(text)
             print(f"    -> {w} 字")
-            if text:
-                scene_texts.append(text)
-                prev_text = text
-            if w < tw * 0.4 and len(text) > 50:
+            if text and w < tw * 0.4 and len(text) > 50:
                 print("    [WARN] 字数偏少，尝试补充...")
                 add = call_llm(base_url_raw, args.model, SYSTEM_PROMPT,
                                f"请续写 300 字，承接：\n{text[-100:]}\n\n只输出续写正文：",
                                api_key, 600, 0.8)
                 if add.strip():
-                    scene_texts.append("\n\n" + add.strip())
+                    combined = f"{text}\n\n{add.strip()}"
+                    if not scene_output_issue(combined, tw, "\n\n".join(scene_texts)):
+                        text = combined
+                    else:
+                        print("    [续写] 补写会超长或重复，保留已验收场景")
+            if text:
+                scene_texts.append(text)
+                prev_text = text
+            else:
+                lost_scenes += 1
+                print(f"    [WARN] 场景 {stage} 三次重试仍无合格正文")
 
         # 拼接 & 质检 & 记录
         full_text = "\n\n".join(scene_texts)
@@ -1049,10 +1071,12 @@ def main():
             add = call_llm(base_url_raw, args.model, SYSTEM_PROMPT,
                            f"请将下面章节内容扩充到 {target} 字以上，保留原意，只输出正文：\n{full_text[:500]}...\n（续写剩余部分）",
                            api_key, int(target * 1.5), 0.8)
-            if add.strip():
+            if add.strip() and not scene_output_issue(f"{full_text}\n\n{add.strip()}", target):
                 full_text += "\n\n" + add.strip()
                 w = count_words(full_text)
                 print(f"    续写后 {w} 字")
+            elif add.strip():
+                print("    [续写] 补写会超长或重复，保留原文")
         # 情绪闸门：零爽点章触发一轮情绪强化定点修（验收通过才采纳，绝不劣化原文）
         # 断供口径：旧条件是「双低」（💥<0.5 且 ✨<1.0），而 ✨ 含蓄异动恒高
         # （~2.2/千字）使双低几乎永不成立——实测 116 章只触发 7 章。补跨章通道：
@@ -1081,7 +1105,8 @@ def main():
                            api_key, int(w * 2.2), args.temperature).strip()
             if fix:
                 _ok, _why2 = _np.accept_payoff_repair(
-                    full_text, fix, registry=registry_block(registry))
+                    full_text, fix, registry=registry_block(registry),
+                    max_words=chapter_word_limit(target))
                 if _ok:
                     print(f"    [情绪] 采纳强化稿：{_why2}")
                     full_text, w = fix, count_words(fix)
@@ -1098,6 +1123,9 @@ def main():
                 dialogue_ratio(full_text) < 0.25 or
                 filler_ratio(full_text)[0] > 10 or
                 self_repeat_ratio(full_text) > 2 or
+                w > chapter_word_limit(target) or
+                any(p.get('type') in ('句长', '段落') and p.get('action') in ('修改', '重写')
+                    for p in before_review.get('problems') or []) or
                 not has_ending_hook(full_text))
             if needs_repair:
                 print('  [质量] 本章低于可投稿门槛，触发一轮定点修复...')
@@ -1108,7 +1136,8 @@ def main():
                         base_url_raw, args.model, SYSTEM_PROMPT, prompt,
                         api_key, max_tokens, args.temperature,
                         retries=1, timeout=90),
-                    world_terms=world_terms)
+                    world_terms=world_terms,
+                    max_words=chapter_word_limit(target))
                 if candidate:
                     after_review = review_chapter(
                         candidate, last_summary, idx, args.genre, protagonist,
@@ -1134,7 +1163,16 @@ def main():
             "content": full_text,
             "words": w,
             "scenes": len(scenes),
+            "scenes_planned": len(scenes),
+            "scenes_written": len(scenes) - lost_scenes,
+            "issues": ([{"type": "lost_scenes", "desc": f"{lost_scenes} 个场景未产出合格正文"}]
+                       if lost_scenes else []),
         }
+        if w > chapter_word_limit(target):
+            chapter_content["issues"].append({
+                "type": "overlong",
+                "desc": f"本章 {w} 字，超过上限 {chapter_word_limit(target)} 字",
+            })
         state["chapters"].append(chapter_content)
         append_state(args.output, "chapter", chapter_content)
         total_words += w

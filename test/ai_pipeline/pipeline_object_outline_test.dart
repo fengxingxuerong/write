@@ -18,12 +18,12 @@ import 'package:novel_writer/engine/llm_retry.dart';
 import 'package:novel_writer/models/llm_config.dart';
 
 /// 章节正文假稿（足够长以满足字数门槛）。
-final String _prose =
-    '林舟把半枚铜钥匙按进锁孔，指腹被铜锈磨得发烫。'
-        '门缝里透出的风带着铁腥气，像有人在极深的地方呼吸。'
-        '他没有回头，只把肩抵住门板，听着那些细碎的响动一寸寸逼近。'
-        '潮水退到脚踝以下时，锁芯忽然自己转了半圈。' *
-    8;
+final String _prose = List<String>.generate(
+  8,
+  (int i) =>
+      '林舟把半枚铜钥匙按进锁孔，第${i + 1}次听见门后呼吸，'
+      '指腹被铜锈磨得发烫，门缝里透出的风带着铁腥气。',
+).join();
 
 void main() {
   test(

@@ -58,7 +58,41 @@ void main() {
   /// 平淡收尾（无钩子信号词）。
   const String blandTail = '林舟收拳而立，夜色归于平静。';
 
-  String body(String tag) => '林舟握紧拳头，迎着血煞盟的刀光冲了上去，$tag。' * 6;
+  String body(String tag) {
+    const List<String> actions = <String>[
+      '握紧拳头，迎着血煞盟的刀光侧身',
+      '低头避开脚下的裂隙',
+      '反手荡开迎面的一击',
+      '借石壁转身推开同伴',
+      '抢上台阶占据高处',
+      '收刀护住身后的出口',
+    ];
+    return List<String>.generate(
+      6,
+      (int i) => '林舟${actions[i]}，第${i + 1}次交锋，$tag。',
+    ).join();
+  }
+
+  String longBody(String tag) {
+    const List<String> actions = <String>[
+      '握紧拳头迎向刀光',
+      '低头避开脚下裂隙',
+      '反手荡开迎面一击',
+      '借石壁转身推开同伴',
+      '抢上台阶占据高处',
+      '收刀护住身后出口',
+      '俯身拾起湿铜哨',
+      '侧耳听见梁木异响',
+      '抬灯照亮墙角暗门',
+      '迈步跨过积水石槽',
+      '伸手按住松动门轴',
+      '回身挡住追来的冷风',
+    ];
+    return List<String>.generate(
+      12,
+      (int i) => '林舟${actions[i]}，第${i + 1}次行动，$tag。',
+    ).join();
+  }
 
   /// 标准场景 1：钩子尾。
   final String scene1 = '${body('第一幕')}$hookTail';
@@ -110,21 +144,25 @@ void main() {
     String id = 'task-1',
     int chiefSamples = 3,
     int chiefRewriteThreshold = 70,
-  }) =>
-      AiPipelineTask(
-        id: id,
-        config: cfg,
-        createdAt: DateTime(2026, 9, 1),
-        chiefSamples: chiefSamples,
-        chiefRewriteThreshold: chiefRewriteThreshold,
-      );
+  }) => AiPipelineTask(
+    id: id,
+    config: cfg,
+    createdAt: DateTime(2026, 9, 1),
+    chiefSamples: chiefSamples,
+    chiefRewriteThreshold: chiefRewriteThreshold,
+  );
 
   /// 全书大纲（1 章，目标 60 字——小而可控）。
   /// 预置大纲 JSON。
   ///
   /// [hook] 覆盖章纲 goal 里的钩子原文（用于回归「规划官写成 `类型（说明）`」
   /// 这一真机形态）。走 jsonEncode 序列化，括号/全角标点无需手工转义。
-  String outlineJson({int idx = 1, int target = 60, String title = '觉醒', String? hook}) {
+  String outlineJson({
+    int idx = 1,
+    int target = 500,
+    String title = '觉醒',
+    String? hook,
+  }) {
     final String h = hook ?? '威胁逼近：血煞盟的人影一闪而逝';
     return jsonEncode(<String, dynamic>{
       'title': '测试之书',
@@ -219,7 +257,7 @@ void main() {
   // ---------------- 编排用例专用素材/辅助 ----------------
 
   /// 场景正文开头（衔接去重用例：上一段结尾复述本句即被裁剪）。
-  const String sceneHead = '林舟握紧拳头，迎着血煞盟的刀光冲了上去，';
+  const String sceneHead = '林舟握紧拳头，迎着血煞盟的刀光侧身，';
 
   /// 章末补写钩子（含「就在这时/黑影」信号词，且不出现在正文里）。
   const String freshHook = '就在这时，院墙外忽然立着一道黑影，正看着他。';
@@ -231,10 +269,13 @@ void main() {
   final String shortScene = '${'林舟握紧拳头，迎着血煞盟的刀光冲了上去，短幕。' * 3}$blandTail';
 
   /// 整章扩充产出（>200 字且无钩子信号词）。
-  final String expansionText = '扩写补丁：林舟提刀向前，脚步压过碎石，雾里的血煞盟退了一步。' * 40;
+  final String expansionText = List<String>.generate(
+    40,
+    (int i) => '扩写补丁：林舟提刀向前，脚步压过第${i + 1}块碎石，雾里的血煞盟退了一步。',
+  ).join();
 
   /// 多章大纲 JSON（断点续传 / 提前收官类用例）。
-  String multiOutlineJson(List<int> idxs, {int target = 60}) =>
+  String multiOutlineJson(List<int> idxs, {int target = 500}) =>
       jsonEncode(<String, dynamic>{
         'title': '测试之书',
         'world': '玄天大陆',
@@ -252,8 +293,9 @@ void main() {
       });
 
   /// 预置大纲（不给规划官留活干，直接进逐章阶段）。
-  Map<String, dynamic> outlineOf(List<int> idxs) =>
-      jsonDecode(multiOutlineJson(idxs)) as Map<String, dynamic>;
+  Map<String, dynamic> outlineOf(List<int> idxs, {int target = 500}) =>
+      jsonDecode(multiOutlineJson(idxs, target: target))
+          as Map<String, dynamic>;
 
   /// 五角色全装配（润色 / 低分重写类用例需要 editor 在位）。
   const List<AiRole> allRoles = <AiRole>[
@@ -275,21 +317,36 @@ void main() {
   // ================================================================
   group('AiPipelineService 残缺与主角记账', () {
     /// 一段不含主角名的长正文（≥800 字，触发主角 0 次判定）。
-    String noHeroLong() =>
-        List<String>.filled(40, '齐的刀已经收回。齐没有停。齐转身走开。').join();
+    String noHeroLong([int seed = 1]) {
+      const List<String> actions = <String>[
+        '齐的刀已经收回',
+        '齐转身走过石阶',
+        '齐吹灭檐下的灯',
+        '齐把湿斗篷搭上椅背',
+        '齐推开临河的木窗',
+        '齐拾起落在脚边的铜哨',
+      ];
+      return List<String>.generate(
+        30,
+        (int i) => '${actions[i % actions.length]}，第${i + 1}次，潮声落在第$seed盏灯下。',
+      ).join();
+    }
 
     test('主角 0 次出场（长章）→ 记入本章问题并 WARN', () async {
       final _FakeRouter router = _FakeRouter(
         baseRespond(
-          outline: outlineJson(),
-          sceneTexts: <String>[noHeroLong()],
+          outline: outlineJson(target: 2000),
+          sceneTexts: <String>[noHeroLong(1), noHeroLong(2)],
           // 显式给一个合法钩子：否则会走章纲钩子本地兜底，而兜底句本身会带上
           // 主角名（「XX回头。…」），导致「0 次出场」永远测不出来。
           hookPatch: freshHook,
         ),
       );
-      final AiPipelineTask t =
-          await runTask(task(config(protagonist: '陆沉')), router);
+      final AiPipelineTask t = await runTask(
+        task(config(protagonist: '陆沉')),
+        router,
+      );
+      expect(t.status, PipelineTaskStatus.done, reason: joined(t));
       final PipelineChapter c = t.chapters.single;
       expect(c.protagonistMentions, 0);
       expect(
@@ -306,8 +363,11 @@ void main() {
           sceneTexts: <String>[blandScene('第一幕'), blandScene('第二幕')],
         ),
       );
-      final AiPipelineTask t =
-          await runTask(task(config(protagonist: '林舟')), router);
+      final AiPipelineTask t = await runTask(
+        task(config(protagonist: '林舟')),
+        router,
+      );
+      expect(t.status, PipelineTaskStatus.done, reason: joined(t));
       final PipelineChapter c = t.chapters.single;
       expect(c.protagonistMentions, greaterThan(0));
       expect(
@@ -325,11 +385,12 @@ void main() {
         ),
       );
       // protagonist 传空串 = 用户没填主角名
-      final AiPipelineTask t =
-          await runTask(task(config(protagonist: '')), router);
+      final AiPipelineTask t = await runTask(
+        task(config(protagonist: '')),
+        router,
+      );
       final PipelineChapter c = t.chapters.single;
-      expect(c.protagonistMentions, -1,
-          reason: '没配主角名就没有「主角」可数，-1 表示未记账');
+      expect(c.protagonistMentions, -1, reason: '没配主角名就没有「主角」可数，-1 表示未记账');
       expect(c.issues.any((String e) => e.contains('0 次出场')), isFalse);
     });
 
@@ -421,7 +482,16 @@ void main() {
 
     test('场景规划连续失败：默认「起承转合」骨架兜底', () async {
       final _FakeRouter router = _FakeRouter(
-        baseRespond(outline: outlineJson(), scenePlan: '规划官今天不在状态'),
+        baseRespond(
+          outline: outlineJson(target: 1000),
+          scenePlan: '规划官今天不在状态',
+          sceneTexts: <String>[
+            scene1,
+            scene2,
+            '${body('第三幕')}$hookTail',
+            '${body('第四幕')}他抬头，竟然看见月亮变成了血色。',
+          ],
+        ),
       );
       final AiPipelineTask t = await runTask(task(config()), router);
 
@@ -447,7 +517,7 @@ void main() {
     test('场景字数不足：写手续写补字拼进本章', () async {
       final _FakeRouter router = _FakeRouter(
         baseRespond(
-          outline: outlineJson(),
+          outline: outlineJson(target: 400),
           sceneTexts: <String>[shortScene, scene2],
           sceneAdd: '续写补丁：血煞盟的刀锋已抵在他喉前。',
         ),
@@ -522,8 +592,7 @@ void main() {
     // ================================================================
     test('括号式章纲钩子：大纲标注绝不漏进成书（真机致命 bug 回归）', () async {
       // 与真机逐字一致：verify_effect.jsonl 第 1 章的钩子原文
-      const String parenHook =
-          '威胁逼近（周管事察觉异象，封铺捉贼，宿峥必须在搜身之前藏住古钱）';
+      const String parenHook = '威胁逼近（周管事察觉异象，封铺捉贼，宿峥必须在搜身之前藏住古钱）';
       final _FakeRouter router = _FakeRouter(
         baseRespond(
           outline: outlineJson(hook: parenHook),
@@ -582,8 +651,7 @@ void main() {
       //   ① 右括号后有句号 → 以 `$` 锚定的括号正则会整条失配；
       //   ② 失配后退回冒号切法 → 切在内层引号的冒号上（不是类型词后的冒号）；
       //   ③ 于是吐出「……'你会死得很难看'，……）。」，尾部 `）` 漏进正文。
-      const String tricky =
-          "选择困境（执事临走冷笑：'拔擢试上，你会死得很难看'，而血誓倒计时只剩九十天）。";
+      const String tricky = "选择困境（执事临走冷笑：'拔擢试上，你会死得很难看'，而血誓倒计时只剩九十天）。";
       final _FakeRouter router = _FakeRouter(
         baseRespond(
           outline: outlineJson(hook: tricky),
@@ -601,8 +669,53 @@ void main() {
       expect(content, contains('九十天'));
     });
 
+    test('场景超长拒收重试，不合格正文不落库', () async {
+      int writerCalls = 0;
+      final List<String> prompts = <String>[];
+      final _FakeRouter router = _FakeRouter((String system, String user) {
+        prompts.add(user);
+        if (system == plannerSystemPrompt) {
+          return user.contains('chapter_outlines')
+              ? outlineJson()
+              : scenePlanJson;
+        }
+        if (system == writerSystemPrompt) {
+          writerCalls++;
+          if (writerCalls == 1) return '字' * 900;
+          return '林舟握紧拳头，迎着刀光向前，第$writerCalls 次退开。' * 5 + hookTail;
+        }
+        if (system == titlerSystemPrompt) return '觉醒之夜';
+        return '';
+      });
+      final AiPipelineTask t = await runTask(task(config()), router);
+
+      expect(t.status, PipelineTaskStatus.done);
+      expect(joined(t), contains('[场景拒收 1/3] 场景超长'));
+      expect(prompts.any((String p) => p.contains('上一稿已被拒收')), isTrue);
+      expect(t.chapters.single.content, isNot(contains('字字字')));
+    });
+
     test('编辑润色：产出达标（≥85% 字数）即采纳', () async {
-      final String polished = '${body('润色幕')}$hookTail';
+      final String polished = '${longBody('润色幕')}$hookTail';
+      final _FakeRouter router = _FakeRouter(
+        baseRespond(
+          outline: outlineJson(target: 450),
+          editorOutputs: <String>[polished],
+        ),
+      );
+      final AiPipelineTask t = await runTask(
+        task(config(useEditor: true, activeRoles: allRoles)),
+        router,
+      );
+
+      expect(t.status, PipelineTaskStatus.done, reason: joined(t));
+      expect(joined(t), contains('[编辑] 润色完成'));
+      expect(t.chapters.single.content, polished);
+      expect(t.chapters.single.rawWords, greaterThan(200)); // 润色前字数留档
+    });
+
+    test('编辑润色：复制粘贴级重复稿拒绝采纳', () async {
+      final String polished = '${longBody('润色幕')}$hookTail';
       final _FakeRouter router = _FakeRouter(
         baseRespond(
           outline: outlineJson(),
@@ -614,10 +727,8 @@ void main() {
         router,
       );
 
-      expect(t.status, PipelineTaskStatus.done);
-      expect(joined(t), contains('[编辑] 润色完成'));
-      expect(t.chapters.single.content, '$polished\n\n$polished');
-      expect(t.chapters.single.rawWords, greaterThan(200)); // 润色前字数留档
+      expect(joined(t), contains('新增长段重复'));
+      expect(t.chapters.single.content, isNot(contains('润色幕')));
     });
 
     test('编辑润色：过度压缩（<85%）拒绝采纳并保留原文', () async {
@@ -641,7 +752,10 @@ void main() {
 
     test('编辑无产出：保留原文并记录', () async {
       final _FakeRouter router = _FakeRouter(
-        baseRespond(outline: outlineJson(), editorOutputs: <String>['']),
+        baseRespond(
+          outline: outlineJson(target: 450),
+          editorOutputs: <String>[''],
+        ),
       );
       final AiPipelineTask t = await runTask(
         task(
@@ -660,10 +774,10 @@ void main() {
       const String lowScore =
           '{"scores":{"opening":30,"thrill":40,"hook":20,'
           '"motivation":50,"rhythm":60},"overall":40,"comment":"开篇迟缓"}';
-      final String rewritten = '${body('重写幕')}$hookTail';
+      final String rewritten = '${longBody('重写幕')}$hookTail';
       final _FakeRouter router = _FakeRouter(
         baseRespond(
-          outline: outlineJson(),
+          outline: outlineJson(target: 450),
           quality: lowScore,
           editorOutputs: <String>[rewritten],
         ),
@@ -767,7 +881,7 @@ void main() {
 
     test('断点续传：跳过已完成章节，并裁掉跨章衔接重叠', () async {
       final AiPipelineTask t0 = task(config())
-        ..outline = outlineOf(<int>[1, 2])
+        ..outline = outlineOf(<int>[1, 2], target: 450)
         ..chapters.add(
           const PipelineChapter(
             idx: 1,
@@ -781,7 +895,7 @@ void main() {
       final _FakeRouter router = _FakeRouter(baseRespond());
       final AiPipelineTask t = await runTask(t0, router);
 
-      expect(t.status, PipelineTaskStatus.done);
+      expect(t.status, PipelineTaskStatus.done, reason: joined(t));
       expect(joined(t), contains('[续传] 《测试之书》已有 1 章'));
       expect(joined(t), isNot(contains('===== 第 1 章'))); // 已完成章节不再重跑
       expect(joined(t), contains('===== 第 2 章'));
@@ -827,7 +941,10 @@ void main() {
       // 旧实现把缺失的 planted 当 curIdx（=0），于是每个缺章号的条目恒
       // 「已5章」必告警——告警一旦刷屏就等于没有告警。
       final _FakeRouter quiet = _FakeRouter(
-        baseRespond(foreshadow: '{"foreshadows":[{"desc":"追杀令","status":"open","planted":1}]}'),
+        baseRespond(
+          foreshadow:
+              '{"foreshadows":[{"desc":"追杀令","status":"open","planted":1}]}',
+        ),
       );
       final AiPipelineTask notYet0 = task(config(useVerifier: false))
         ..outline = outlineOf(<int>[5]);
@@ -836,7 +953,10 @@ void main() {
 
       // planted=0（章号缺失，脏数据）：一律不告警。
       final _FakeRouter dirty = _FakeRouter(
-        baseRespond(foreshadow: '{"foreshadows":[{"desc":"旧约","status":"open","planted":0}]}'),
+        baseRespond(
+          foreshadow:
+              '{"foreshadows":[{"desc":"旧约","status":"open","planted":0}]}',
+        ),
       );
       final AiPipelineTask bad0 = task(config(useVerifier: false))
         ..outline = outlineOf(<int>[5]);
@@ -875,8 +995,10 @@ void main() {
       //   的脏数据守卫处理，planted<=0 一律不告警。）
       expect(joined(t), isNot(contains('伏笔超时未收')));
       // 台账内容查结构化字段（[伏笔] 日志只打印 open/closed 计数）。
-      expect(t.ledger.items.map((ForeshadowEntry e) => e.desc),
-          contains('血煞盟的追杀令'));
+      expect(
+        t.ledger.items.map((ForeshadowEntry e) => e.desc),
+        contains('血煞盟的追杀令'),
+      );
       expect(t.ledger.open.length, 1);
       expect(
         t.chapters.last.issues.any((String e) => e.contains('第5章 设定矛盾')),
@@ -931,27 +1053,26 @@ void main() {
       int chapter = 1,
       String issue = '节奏塌陷：第 3 章无推进',
       String evidence = '第 3 章 💥0.0/千字',
-    }) =>
-        jsonEncode(<String, dynamic>{
-          'overall': overall,
-          'dimensions': <String, dynamic>{
-            '开篇钩子': 70,
-            '节奏曲线': 40,
-            '人物弧光': 60,
-            '爽点与期待感': 55,
-            '伏笔回收': 60,
-            '结局力度': 60,
-          },
-          'verdict': '需打磨',
-          'top_issues': <Map<String, dynamic>>[
-            <String, dynamic>{
-              'chapter': chapter,
-              'issue': issue,
-              'evidence': evidence,
-            },
-          ],
-          'fix_priority': <String>['补一处打脸', '加快节奏'],
-        });
+    }) => jsonEncode(<String, dynamic>{
+      'overall': overall,
+      'dimensions': <String, dynamic>{
+        '开篇钩子': 70,
+        '节奏曲线': 40,
+        '人物弧光': 60,
+        '爽点与期待感': 55,
+        '伏笔回收': 60,
+        '结局力度': 60,
+      },
+      'verdict': '需打磨',
+      'top_issues': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'chapter': chapter,
+          'issue': issue,
+          'evidence': evidence,
+        },
+      ],
+      'fix_priority': <String>['补一处打脸', '加快节奏'],
+    });
 
     /// 终审配置：chiefSamples 固定为 1，避免多采样合并干扰本组断言。
     ///
@@ -964,18 +1085,18 @@ void main() {
     /// **第一行就返回 overall:-1**（无结论）——所有终审断言都会拿到 -1，
     /// 而日志上看不出原因（因为它不是「解析失败」，是「压根没调用」）。
     AiPipelineTask chiefTask({bool useChiefReview = true}) => task(
-          config(
-            activeRoles: <AiRole>[
-              AiRole.planner,
-              AiRole.writer,
-              AiRole.titler,
-              AiRole.editor,
-            ],
-            useChiefReview: useChiefReview,
-          ),
-          chiefSamples: 1,
-          chiefRewriteThreshold: 70,
-        );
+      config(
+        activeRoles: <AiRole>[
+          AiRole.planner,
+          AiRole.writer,
+          AiRole.titler,
+          AiRole.editor,
+        ],
+        useChiefReview: useChiefReview,
+      ),
+      chiefSamples: 1,
+      chiefRewriteThreshold: 70,
+    );
 
     test('终审开启时会跑通读级总评并落进 chiefReviews', () async {
       final _FakeRouter router = _FakeRouter(
@@ -986,8 +1107,11 @@ void main() {
       );
       final AiPipelineTask t = await runTask(chiefTask(), router);
 
-      expect(router.systems, contains(chiefEditorSystemPrompt),
-          reason: 'useChiefReview=true 必须真的调用终审官');
+      expect(
+        router.systems,
+        contains(chiefEditorSystemPrompt),
+        reason: 'useChiefReview=true 必须真的调用终审官',
+      );
       expect(t.chiefReviews, isNotEmpty);
       expect(t.chiefReviews.first.overall, 82);
       expect(t.chiefReviews.first.round, 1);
@@ -997,8 +1121,10 @@ void main() {
       final _FakeRouter router = _FakeRouter(
         baseRespond(outline: outlineJson()),
       );
-      final AiPipelineTask t =
-          await runTask(chiefTask(useChiefReview: false), router);
+      final AiPipelineTask t = await runTask(
+        chiefTask(useChiefReview: false),
+        router,
+      );
 
       expect(router.systems, isNot(contains(chiefEditorSystemPrompt)));
       expect(t.chiefReviews, isEmpty);
@@ -1013,11 +1139,9 @@ void main() {
       );
       final AiPipelineTask t = await runTask(chiefTask(), router);
 
-      expect(t.chiefRewrites, isEmpty,
-          reason: '终审没跑出结论时不得打回——否则是在对着不存在的分数改稿');
+      expect(t.chiefRewrites, isEmpty, reason: '终审没跑出结论时不得打回——否则是在对着不存在的分数改稿');
       expect(joined(t), isNot(contains('[打回]')));
-      expect(t.chapters.single.content, isNotEmpty,
-          reason: '正文必须原样保留');
+      expect(t.chapters.single.content, isNotEmpty, reason: '正文必须原样保留');
     });
 
     test('分数 ≥ 打回线时不打回', () async {
@@ -1048,8 +1172,7 @@ void main() {
       final AiPipelineTask t = await runTask(chiefTask(), router);
 
       expect(t.chiefReviews.first.overall, 40);
-      expect(t.chiefRewrites, isEmpty,
-          reason: '没有点名章就不能打回——不知道该改哪一章');
+      expect(t.chiefRewrites, isEmpty, reason: '没有点名章就不能打回——不知道该改哪一章');
     });
 
     test('低于打回线且点名到章：打回 + 重写采纳 + 二审', () async {
@@ -1082,14 +1205,15 @@ void main() {
 
       expect(t.chiefRewrites, isNotEmpty, reason: '低分且点名到章必须打回');
       expect(t.chiefRewrites.first.chapterIdx, 1);
-      expect(t.chiefRewrites.first.applied, isTrue,
-          reason: '重写产出过采纳闸时应替换正文');
+      expect(t.chiefRewrites.first.applied, isTrue, reason: '重写产出过采纳闸时应替换正文');
       expect(t.chiefRewrites.first.newWords, greaterThan(0));
-      expect(t.chiefRewrites.length, lessThanOrEqualTo(2),
-          reason: '打回章数受 chiefRewriteMax 限制（默认 2）');
+      expect(
+        t.chiefRewrites.length,
+        lessThanOrEqualTo(2),
+        reason: '打回章数受 chiefRewriteMax 限制（默认 2）',
+      );
       expect(t.chiefReviews.length, 2, reason: '打回后必须二审，以二审为准');
-      expect(t.chiefReviews.last.overall, 80,
-          reason: '最终结论以二审为准');
+      expect(t.chiefReviews.last.overall, 80, reason: '最终结论以二审为准');
     });
 
     test('打回数量受 chiefRewriteMax 限制（不会整本书重写）', () async {
@@ -1117,8 +1241,11 @@ void main() {
       );
       final AiPipelineTask t = await runTask(chiefTask(), router);
 
-      expect(t.chiefRewrites.length, lessThanOrEqualTo(2),
-          reason: 'chiefRewriteMax 默认 2，打回数必须受限');
+      expect(
+        t.chiefRewrites.length,
+        lessThanOrEqualTo(2),
+        reason: 'chiefRewriteMax 默认 2，打回数必须受限',
+      );
     });
 
     test('重写产出过不了采纳闸时保留原文但照记轨迹', () async {
@@ -1138,12 +1265,13 @@ void main() {
 
       expect(t.chiefRewrites, isNotEmpty, reason: '打回过就必须留痕');
       expect(t.chiefRewrites.first.applied, isFalse);
-      expect(t.chiefRewrites.first.newWords,
-          t.chiefRewrites.first.oldWords,
-          reason: '未采纳时字数不应变化（正文原样保留）');
+      expect(
+        t.chiefRewrites.first.newWords,
+        t.chiefRewrites.first.oldWords,
+        reason: '未采纳时字数不应变化（正文原样保留）',
+      );
       expect(t.chapters.single.content, isNotEmpty);
-      expect(joined(t), contains('保留原文'),
-          reason: '日志必须说清「打回了但没改成」');
+      expect(joined(t), contains('保留原文'), reason: '日志必须说清「打回了但没改成」');
     });
   });
 
@@ -1162,7 +1290,9 @@ void main() {
       // 第 1 条是全书大纲规划（不属于具体章节，记 0），其余都属于第 1 章。
       expect(t.llmLedger.entries.first.chapterIdx, 0);
       expect(
-        t.llmLedger.entries.skip(1).every((LlmLedgerEntry e) => e.chapterIdx == 1),
+        t.llmLedger.entries
+            .skip(1)
+            .every((LlmLedgerEntry e) => e.chapterIdx == 1),
         isTrue,
         reason: '章节内所有调用都应记在第 1 章',
       );

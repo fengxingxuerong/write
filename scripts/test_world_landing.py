@@ -144,8 +144,16 @@ class PipelineWiringTest(unittest.TestCase):
         src = (Path(__file__).resolve().parent / "novel_pipeline.py").read_text(encoding="utf-8")
         self.assertIn("world_terms=review_world_terms", src)
         self.assertIn('world_terms=ctx["review_world_terms"]', src)
-        self.assertIn('fix_prompt(rv, final_text, review_world_terms)', src)
-        self.assertIn('fix_prompt(rv, final_text, ctx["review_world_terms"])', src)
+        self.assertRegex(
+            src,
+            r'fix_prompt\(rv, final_text, review_world_terms,\s*'
+            r'max_words=chapter_word_limit\(target\)\)',
+        )
+        self.assertRegex(
+            src,
+            r'fix_prompt\(rv, final_text, ctx\["review_world_terms"\],\s*'
+            r'max_words=chapter_word_limit\(target\)\)',
+        )
 
 
 class WorldTermsExtractionTest(unittest.TestCase):

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:novel_writer/ai_pipeline/prompts/pipeline_prompts.dart';
 import 'package:novel_writer/ai_pipeline/services/pipeline_qa.dart';
 import 'package:novel_writer/core/constants/app_constants.dart';
 import 'package:novel_writer/core/errors/app_exceptions.dart';
@@ -47,13 +48,27 @@ class MultiPassChapterEngine {
     void Function(GenerationProgress)? onProgress,
   }) async {
     // Step 1: 规划场景列表
-    final List<ScenePlan> scenes = await sceneBuilder.build(
+    final List<ScenePlan> plannedScenes = await sceneBuilder.build(
       ctx.outline,
       chapterTargetWords: chapterConfig.targetWords,
       genre: chapterConfig.genre,
       tone: chapterConfig.tone,
       storyContext: LlmContextBrief.contextBlock(chapterConfig, ctx),
     );
+    final List<int> sceneTargets = normalizedSceneTargets(
+      plannedScenes.map((ScenePlan scene) => scene.targetWords),
+      chapterConfig.targetWords,
+    );
+    final List<ScenePlan> scenes = <ScenePlan>[
+      for (int i = 0; i < plannedScenes.length; i++)
+        ScenePlan(
+          index: plannedScenes[i].index,
+          stage: plannedScenes[i].stage,
+          goal: plannedScenes[i].goal,
+          beats: plannedScenes[i].beats,
+          targetWords: sceneTargets[i],
+        ),
+    ];
 
     // Step 2: 逐场景生成
     final StringBuffer fullText = StringBuffer();
@@ -66,18 +81,22 @@ class MultiPassChapterEngine {
       if (cancelToken?.isCancelled == true) break;
 
       final ScenePlan scene = scenes[i];
-      onProgress?.call(GenerationProgress(
-        charsWritten: totalWords,
-        targetWords: chapterConfig.targetWords,
-        stage: '第 ${i + 1}/${scenes.length} 场景（${scene.stage}）：${scene.goal}',
-        previewText: fullText.toString(),
-      ));
+      onProgress?.call(
+        GenerationProgress(
+          charsWritten: totalWords,
+          targetWords: chapterConfig.targetWords,
+          stage: '第 ${i + 1}/${scenes.length} 场景（${scene.stage}）：${scene.goal}',
+          previewText: fullText.toString(),
+        ),
+      );
 
       final ({String text, Object? error}) sceneResult = await _generateScene(
         scene: scene,
         chapterConfig: chapterConfig,
         ctx: ctx,
         prevSummary: prevSummary,
+        existingText: fullText.toString(),
+        completedGoals: scenes.take(i).map((ScenePlan s) => s.goal).toList(),
         sceneIndex: i,
         sceneCount: scenes.length,
         cancelToken: cancelToken,
@@ -98,7 +117,31 @@ class MultiPassChapterEngine {
     }
 
     // 一个场景都没写出来：这不是「短」，是挂了。别吐一个空章节给 UI 当好结果。
-    final String content = fullText.toString().trim();
+    String content = fullText.toString().trim();
+    content = PipelineQa.dedupIntraRepeat(content);
+    final int maxChapterWords = PipelineQa.chapterWordLimit(
+      chapterConfig.targetWords,
+    );
+    final List<String> repairIssues = PipelineQa.chapterRepairIssues(
+      content,
+      maxWords: maxChapterWords,
+    );
+    if (content.isNotEmpty && repairIssues.isNotEmpty) {
+      onProgress?.call(
+        GenerationProgress(
+          charsWritten: AppConstants.countWords(content),
+          targetWords: chapterConfig.targetWords,
+          stage: '章节质量清理（${repairIssues.length} 项）…',
+          previewText: content,
+        ),
+      );
+      final String? cleaned = await _repairChapterQuality(
+        content,
+        repairIssues,
+        maxWords: maxChapterWords,
+      );
+      if (cleaned != null) content = cleaned;
+    }
     if (content.isEmpty && failedScenes > 0) {
       throw EngineException(
         'AI 场景生成全部失败（$failedScenes 个场景）：$lastSceneError',
@@ -106,12 +149,14 @@ class MultiPassChapterEngine {
       );
     }
     if (failedScenes > 0) {
-      onProgress?.call(GenerationProgress(
-        charsWritten: totalWords,
-        targetWords: chapterConfig.targetWords,
-        stage: '已生成（$failedScenes 个场景因「$lastSceneError」缺席，可重跑本章）',
-        previewText: content,
-      ));
+      onProgress?.call(
+        GenerationProgress(
+          charsWritten: totalWords,
+          targetWords: chapterConfig.targetWords,
+          stage: '已生成（$failedScenes 个场景因「$lastSceneError」缺席，可重跑本章）',
+          previewText: content,
+        ),
+      );
     }
 
     // 外显爽点补修（跨章断供口径，与 Python `novel_pipeline` 7.56 同构）：
@@ -120,24 +165,26 @@ class MultiPassChapterEngine {
     // 永不成立；此处用 needsPayoffRepair 双通道（单章双低 + 断供带），
     // 采纳走 acceptPayoffRepair（字数区间 + 角色名完整 + 必须真补上外显兑现），
     // 任一不过即保留原文，绝不劣化。
-    final int droughtLen =
-        PipelineQa.trailingDroughtLen(ctx.payoffHistory);
+    final int droughtLen = PipelineQa.trailingDroughtLen(ctx.payoffHistory);
     final String why = droughtLen >= 3 ? '跨章断供 $droughtLen 章' : '单章双低';
     if (content.isNotEmpty &&
         PipelineQa.needsPayoffRepair(
           thrill: PipelineQa.thrillPerThousand(content),
           surge: PipelineQa.surgePerThousand(content),
           side: PipelineQa.sideReactionPerThousand(content),
-          minWordsOk: AppConstants.countWords(content) >=
+          minWordsOk:
+              AppConstants.countWords(content) >=
               (chapterConfig.targetWords * 0.5).round(),
           droughtLen: droughtLen,
         )) {
-      onProgress?.call(GenerationProgress(
-        charsWritten: totalWords,
-        targetWords: chapterConfig.targetWords,
-        stage: '外显爽点补修（$why）…',
-        previewText: content,
-      ));
+      onProgress?.call(
+        GenerationProgress(
+          charsWritten: totalWords,
+          targetWords: chapterConfig.targetWords,
+          stage: '外显爽点补修（$why）…',
+          previewText: content,
+        ),
+      );
       final String? fixed = await _repairPayoff(
         content,
         chapterConfig,
@@ -170,8 +217,10 @@ class MultiPassChapterEngine {
     required int droughtLen,
     CancelToken? cancelToken,
   }) async {
-    final LlmEngine engine =
-        LlmEngine(config: config, chatRetry: const RetryPolicy(maxAttempts: 1));
+    final LlmEngine engine = LlmEngine(
+      config: config,
+      chatRetry: const RetryPolicy(maxAttempts: 1),
+    );
     String out;
     try {
       out = await engine.generateSingle(
@@ -190,8 +239,48 @@ class MultiPassChapterEngine {
     }
     final String fix = out.trim();
     if (fix.isEmpty) return null;
-    final (bool ok, String why) = PipelineQa.acceptPayoffRepair(content, fix);
+    final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
+      content,
+      fix,
+      maxWords: PipelineQa.chapterWordLimit(chapterConfig.targetWords),
+    );
     return ok ? fix : null;
+  }
+
+  Future<String?> _repairChapterQuality(
+    String content,
+    List<String> issues, {
+    required int maxWords,
+  }) async {
+    final LlmEngine engine = LlmEngine(
+      config: config,
+      chatRetry: const RetryPolicy(maxAttempts: 1),
+    );
+    try {
+      final String out = await engine.generateSingle(
+        systemPrompt: editorSystemPrompt,
+        userMessage: chapterCleanupPrompt(
+          content,
+          issues: issues,
+          minWords: (AppConstants.countWords(content) * 0.75).ceil(),
+          maxWords: maxWords,
+        ),
+        targetWords: maxWords,
+      );
+      final String fix = out.trim();
+      if (fix.isEmpty) return null;
+      final (bool ok, String why) = PipelineQa.acceptChapterRepair(
+        content,
+        fix,
+        maxWords: maxWords,
+        genre: '',
+      );
+      return ok ? fix : null;
+    } catch (_) {
+      return null;
+    } finally {
+      engine.dispose();
+    }
   }
 
   /// 生成单个场景。失败不抛异常（由调用方统计），但会把错误带回去。
@@ -200,18 +289,13 @@ class MultiPassChapterEngine {
     required GenerationConfig chapterConfig,
     required ContextBundle ctx,
     required String prevSummary,
+    required String existingText,
+    required List<String> completedGoals,
     required int sceneIndex,
     required int sceneCount,
     CancelToken? cancelToken,
   }) async {
-    final String prompt = _buildScenePrompt(
-      scene: scene,
-      chapterConfig: chapterConfig,
-      ctx: ctx,
-      prevSummary: prevSummary,
-      sceneIndex: sceneIndex,
-      sceneCount: sceneCount,
-    );
+    String rejection = '';
     // 复用引擎实例（连接池化 + 重试时保持连接）。
     // chatRetry 关闭客户端层重试：本层 RetryPolicy 已负责退避，
     // 避免两层叠乘成 3×3=9 次加倍等待。
@@ -232,12 +316,30 @@ class MultiPassChapterEngine {
         (int attempt) async {
           final String out = await engine.generateSingle(
             systemPrompt: WritingGuidelines.systemPrompt,
-            userMessage: prompt,
+            userMessage: _buildScenePrompt(
+              scene: scene,
+              chapterConfig: chapterConfig,
+              ctx: ctx,
+              prevSummary: prevSummary,
+              existingText: existingText,
+              completedGoals: completedGoals,
+              rejectionReason: rejection,
+              sceneIndex: sceneIndex,
+              sceneCount: sceneCount,
+            ),
             targetWords: scene.targetWords,
           );
           // 空响应也算失败，要重试。
           if (out.trim().isEmpty) {
             throw const EngineException('AI 返回空内容');
+          }
+          rejection = PipelineQa.sceneOutputIssue(
+            out,
+            targetWords: scene.targetWords,
+            existingText: existingText,
+          );
+          if (rejection.isNotEmpty) {
+            throw EngineException('场景产出未过质检：$rejection');
           }
           return out;
         },
@@ -262,9 +364,9 @@ class MultiPassChapterEngine {
   /// "第 500 章" 之类的正文误判成服务端错误。
   bool _isRetryableError(Object e) {
     if (LlmHttpErrors.retryable(e)) return true;
-    return e is EngineException && e.message.contains('空内容');
+    return e is EngineException &&
+        (e.message.contains('空内容') || e.message.contains('场景产出未过质检'));
   }
-
 
   /// 每场景最大重试次数。
   static const int _maxSceneRetries = 2;
@@ -273,9 +375,7 @@ class MultiPassChapterEngine {
   static const int _baseBackoffMs = 2000;
 
   /// 外显爽点场景的识别键：规划层 goal 里出现任一即视为爽点场景。
-  static const List<String> payoffSceneKeys = <String>[
-    '外显爽点', '打脸', '当众',
-  ];
+  static const List<String> payoffSceneKeys = <String>['外显爽点', '打脸', '当众'];
 
   /// 本场景是否承担「外显爽点」职责（关键词 **或** 位置双通道判定）。
   ///
@@ -305,12 +405,23 @@ class MultiPassChapterEngine {
     required GenerationConfig chapterConfig,
     required ContextBundle ctx,
     required String prevSummary,
+    required String existingText,
+    required List<String> completedGoals,
+    required String rejectionReason,
     required int sceneIndex,
     required int sceneCount,
   }) {
     final StringBuffer b = StringBuffer();
     b.writeln('这是本章第 ${sceneIndex + 1} 个场景（${scene.stage}）。');
-    b.writeln('本场景目标字数：${scene.targetWords} 字。');
+    final int sceneLimit = PipelineQa.chapterWordLimit(scene.targetWords);
+    b.writeln(
+      '本场景目标字数：${scene.targetWords} 字，允许 '
+      '${(scene.targetWords * 0.75).ceil()}~$sceneLimit 字；超长产出会被拒收。',
+    );
+    b.writeln(
+      '每段必须推进冲突、改变处境/关系/资源或提供新信息；'
+      '禁止用环境、回忆、心理独白和同义反复凑字数。句子尽量不超过 25 字，段落不超过 80 字。',
+    );
     b.writeln('本场景任务：${scene.goal}');
     // 外显爽点硬约束：关键词命中 **或** 位置兜底（后半段「转」）时强制注入。
     // 与 Python `novel_pipeline` 两处写手调用点同口径——此前本文件完全没有
@@ -325,16 +436,34 @@ class MultiPassChapterEngine {
     if (scene.beats.isNotEmpty) {
       b.writeln('必须完成的节拍：${scene.beats.join(' → ')}');
     }
+    if (completedGoals.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('【本章已完成场景（只可承接，不得重复事件、收获、对白或反转）】');
+      for (final String goal in completedGoals.take(5)) {
+        b.writeln('- ${goal.length > 100 ? goal.substring(0, 100) : goal}');
+      }
+    }
+    if (rejectionReason.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln(
+          '【上一稿已被拒收】$rejectionReason。请重新生成完整场景，'
+          '保留本场任务，但删去重复、压缩冗长铺陈，不得原样再交一次。',
+        );
+    }
     if (prevSummary.isNotEmpty) {
       b.writeln();
       b.writeln('上一场景的情境（请承接，不要矛盾）：');
       b.writeln(prevSummary);
     }
-    b.write(LlmContextBrief.contextBlock(
-      chapterConfig,
-      ctx,
-      includeContinuation: prevSummary.trim().isEmpty,
-    ));
+    b.write(
+      LlmContextBrief.contextBlock(
+        chapterConfig,
+        ctx,
+        includeContinuation: prevSummary.trim().isEmpty,
+      ),
+    );
     b.writeln('【题材】${chapterConfig.genre}');
     b.writeln('【基调】${chapterConfig.tone}');
     if (chapterConfig.protagonistName?.trim().isNotEmpty == true) {
@@ -353,8 +482,10 @@ class MultiPassChapterEngine {
     b.write(WritingGuidelines.genreGuidance(chapterConfig.genre));
     if (scene.isEnding) {
       b.writeln();
-      b.writeln('这是本章最后一个场景：结尾必须落在未落地的钩子上'
-          '（悬念/变故/威胁逼近/秘密将揭），禁止平稳收尾，让读者必须看下一章。');
+      b.writeln(
+        '这是本章最后一个场景：结尾必须落在未落地的钩子上'
+        '（悬念/变故/威胁逼近/秘密将揭），禁止平稳收尾，让读者必须看下一章。',
+      );
     }
     b.writeln();
     b.writeln('只输出场景正文：');

@@ -63,18 +63,23 @@ def payoff_repair_prompt(full_text, registry="", facts="", drought_len=0):
 只输出强化后的全章正文："""
 
 
-def editor_prompt(text, style_block=""):
+def editor_prompt(text, style_block="", target_words=None):
     keep = ""
     if style_block:
         keep = ("\n5. 下列文风分布必须保持（改稿同样向其靠拢，不得把这些指标"
                 "改离参考文）：\n" + style_block)
+    limit_block = ""
+    if target_words:
+        limit_block = (f"\n6. 原章 {count_words(text)} 字，改写后控制在目标 {int(target_words)} 字附近，"
+                       f"绝对不得超过 {int(target_words * 1.35)} 字；"
+                       "删去重复与无推进铺陈，不得靠加长环境描写凑篇幅。")
     return f"""请把下面的小说章节改写得更像真人网文作者的手笔：
 
 1. 全篇「仿佛/似乎/宛如」合计不超过 2 次；清除「嘴角勾起」「眼底闪过」「空气凝固」「深吸一口气」「空气像是被人抽走」等 AI 高频表达
 2. 情节、人物、伏笔、章节结尾的钩子必须全部保留，不新增、不删减剧情
 3. 对话更口语化、更有潜台词；描写更具体（数字、颜色、气味、声响），允许更「糙」、更有网文节奏
 4. 保持原有段落结构
-{keep}
+{keep}{limit_block}
 只输出改写后的完整正文，不要任何解释或前缀。
 
 【章节正文】

@@ -28,10 +28,26 @@ import 'package:novel_writer/models/llm_config.dart';
 /// 写手场景正文：够长（过字数闸）且带章末钩子信号词，避免被质量闸打回重写。
 /// 「就在这时」是 PipelineQa 认的钩子信号词。
 /// 非 const——String 乘法不能进常量表达式，故放文件顶层做普通 final。
-final String sceneBody =
-    '林舟握紧拳头，迎着血煞盟落下的刀光冲了上去，指节泛白。' * 7 +
-        '围观弟子哗然退开，有人失声惊呼。' +
-        '就在这时，门外突然传来一阵异动。';
+String variedSceneBody(int seed) {
+  const List<String> actions = <String>[
+    '握紧拳头迎向刀光',
+    '侧身避开脚下裂隙',
+    '反手荡开一击',
+    '借石壁转身',
+    '抢上台阶',
+    '收刀护住同伴',
+    '俯身拾起铜哨',
+  ];
+  final String body = List<String>.generate(
+    7,
+    (int i) => '林舟${actions[i]}，第${i + 1}次交锋，盐霜落在第$seed盏灯下。',
+  ).join();
+  return '$body围观弟子哗然退开，有人失声惊呼。'
+      '就在这时，门外突然传来一阵异动。';
+}
+
+final String sceneBody = variedSceneBody(1);
+final String sceneBody2 = variedSceneBody(2);
 
 void main() {
   late Directory tempDir;
@@ -62,15 +78,15 @@ void main() {
       };
 
   ///
-  /// `target: 60` 是关键：成章门槛是 `minWords = (target * 0.5).ceil()`
+  /// `target: 400` 是关键：成章门槛是 `minWords = (target * 0.5).ceil()`
   /// （见 ai_pipeline_service.dart「章节最低正文门槛」），60 字目标 → 门槛 30 字。
   /// 不写 target 时目标章字数很大，短素材会撞上「正文不足」直接失败，用例根本
   /// 走不到编造核查那一段。同目录 ai_pipeline_service_run_test.dart 同款做法。
   /// 大纲 JSON（planner 首轮，user 含 'chapter_outlines'）。
-  String outlineJson({int chapters = 1, int target = 60}) {
+  String outlineJson({int chapters = 1, int target = 700}) {
     final List<String> chs = <String>[
       for (int i = 1; i <= chapters; i++)
-        '{"idx":$i,"title":"第 $i 章","target":$target,"goal":"外显爽点：当众打脸","beats":["起","承","转","合"]}'
+        '{"idx":$i,"title":"第 $i 章","target":$target,"goal":"外显爽点：当众打脸","beats":["起","承","转","合"]}',
     ];
     return '{"chapter_outlines":[${chs.join(',')}]}';
   }
@@ -85,40 +101,40 @@ void main() {
     if (n <= 0) return '{"fabrications":[]}';
     final List<String> items = <String>[
       for (int i = 1; i <= n; i++)
-        '{"claim":"老周欠债三年","evidence":"台账无据","type":"fabricated"}'
+        '{"claim":"老周欠债三年","evidence":"台账无据","type":"fabricated"}',
     ];
     return '{"fabrications":[${items.join(',')}]}';
   }
 
   /// 定点修产出：改写成非断言（传闻），使复检可判下降。
-  const String fixText = '林舟改口说这只是传闻，老周的债据说并非三年，此事无人证实。';
+  final String fixText =
+      '$sceneBody\n\n$sceneBody2 林舟改口说这只是传闻，老周的债据说并非三年，此事无人证实。';
 
   AiPipelineTask makeTask({bool useFactCheck = true}) => AiPipelineTask(
-        id: 'task-fc-1',
-        config: AiPipelineConfig(
-          totalWords: 100000,
-          maxChapters: 40,
-          genre: '玄幻',
-          protagonist: '林舟',
-          useFactCheck: useFactCheck,
-          // editor 必须在内：定点修走 editor 链（源码 call(AiRole.editor, ...)）。
-          roles: roles(const <AiRole>[
-            AiRole.planner,
-            AiRole.writer,
-            AiRole.titler,
-            AiRole.verifier,
-            AiRole.editor,
-          ]),
-        ),
-        createdAt: DateTime(2026, 9, 1),
-      );
+    id: 'task-fc-1',
+    config: AiPipelineConfig(
+      totalWords: 100000,
+      maxChapters: 40,
+      genre: '玄幻',
+      protagonist: '林舟',
+      useFactCheck: useFactCheck,
+      // editor 必须在内：定点修走 editor 链（源码 call(AiRole.editor, ...)）。
+      roles: roles(const <AiRole>[
+        AiRole.planner,
+        AiRole.writer,
+        AiRole.titler,
+        AiRole.verifier,
+        AiRole.editor,
+      ]),
+    ),
+    createdAt: DateTime(2026, 9, 1),
+  );
 
   Future<AiPipelineTask> runTask(AiPipelineTask t, LlmRouter router) async {
-    await AiPipelineService(storage, router: router).run(
-      t,
-      isCancelled: () => false,
-      onProgress: () {},
-    );
+    await AiPipelineService(
+      storage,
+      router: router,
+    ).run(t, isCancelled: () => false, onProgress: () {});
     return t;
   }
 
@@ -134,8 +150,10 @@ void main() {
     );
     final AiPipelineTask t = await runTask(makeTask(), router);
     // ignore: avoid_print
-    print('--- chapters=${t.chapters.length} '
-        'status=${t.status} error=${t.error} totalWords=${t.totalWords} ---');
+    print(
+      '--- chapters=${t.chapters.length} '
+      'status=${t.status} error=${t.error} totalWords=${t.totalWords} ---',
+    );
     // ignore: avoid_print
     print('--- LOG START ---\n${t.log.join('\n')}\n--- LOG END ---');
     expect(t.chapters.length, 1);
@@ -152,11 +170,12 @@ void main() {
     final ChapterFactCheck fc = t.chapters.single.factCheck!;
     expect(fc.ok, isFalse, reason: '没跑成必须 ok=false，不能当干净结果');
     expect(fc.fabrications, isEmpty);
-    expect(joined(t), contains('核查未跑成'),
-        reason: '必须显式告知「不能据此认为本章无编造」');
-    expect(t.chapters.single.issues.any((String s) => s.contains('编造核查未跑成')),
-        isTrue,
-        reason: 'issues 里必须留人工核对提示');
+    expect(joined(t), contains('核查未跑成'), reason: '必须显式告知「不能据此认为本章无编造」');
+    expect(
+      t.chapters.single.issues.any((String s) => s.contains('编造核查未跑成')),
+      isTrue,
+      reason: 'issues 里必须留人工核对提示',
+    );
     expect(t.chapters.single.content, isNotEmpty, reason: '没跑成不应改动正文');
     expect(router.fixCalls, 0, reason: '没跑成不该走定点修');
   });
@@ -194,10 +213,13 @@ void main() {
     expect(fc.repaired, isTrue, reason: '复检下降必须采纳');
     expect(fc.firstRoundCount, 2);
     expect(fc.fabrications.length, 1, reason: '采纳后记复检命中数');
-    expect(joined(t), contains('复检 2 → 1'),
-        reason: '日志必须记录首轮到复检的下降');
-    expect(t.chapters.single.content, contains('传闻'),
-        reason: '修复稿必须拼进成书');
+    expect(joined(t), contains('复检 2 → 1'), reason: '日志必须记录首轮到复检的下降');
+    expect(t.chapters.single.content, contains('传闻'), reason: '修复稿必须拼进成书');
+    expect(
+      t.chapters.single.content.split(sceneBody).length,
+      2,
+      reason: '定点修要求完整正文，采纳时替换而非追加，避免整章重复',
+    );
   });
 
   test('命中 → 定点修 → 复检未下降 → 回滚原文（首轮命中照记）', () async {
@@ -216,10 +238,12 @@ void main() {
     expect(fc.ok, isTrue);
     expect(fc.repaired, isFalse, reason: '未下降绝不采纳');
     expect(fc.firstRoundCount, 2, reason: '首轮命中数必须照记');
-    expect(joined(t), contains('回滚'),
-        reason: '必须记录「复检未改善，回滚保留原文」');
-    expect(t.chapters.single.content, isNot(contains('传闻')),
-        reason: '修复稿不得拼进成书');
+    expect(joined(t), contains('回滚'), reason: '必须记录「复检未改善，回滚保留原文」');
+    expect(
+      t.chapters.single.content,
+      isNot(contains('传闻')),
+      reason: '修复稿不得拼进成书',
+    );
   });
 
   test('修复稿被采纳闸拒绝（空产出）：保留原文但照记编造问题', () async {
@@ -234,10 +258,12 @@ void main() {
     final ChapterFactCheck fc = t.chapters.single.factCheck!;
     expect(fc.ok, isTrue);
     expect(fc.repaired, isFalse, reason: '空产出绝不采纳');
-    expect(joined(t), contains('未过采纳闸'),
-        reason: '必须记录「修复稿未过采纳闸」');
-    expect(t.chapters.single.issues.any((String s) => s.contains('编造')), isTrue,
-        reason: '编造问题必须留痕，不能被静默吞掉');
+    expect(joined(t), contains('未过采纳闸'), reason: '必须记录「修复稿未过采纳闸」');
+    expect(
+      t.chapters.single.issues.any((String s) => s.contains('编造')),
+      isTrue,
+      reason: '编造问题必须留痕，不能被静默吞掉',
+    );
   });
 
   test('定点修 prompt 携带字数硬下限（禁以删代修）', () async {
@@ -252,10 +278,8 @@ void main() {
     await runTask(makeTask(), router);
 
     expect(captured, isNotEmpty, reason: '必须捕获到定点修 prompt');
-    expect(captured.first, contains('字数硬约束'),
-        reason: '修复 prompt 必须下发字数硬下限');
-    expect(captured.first, contains('不得少于'),
-        reason: '下限必须显式给出字数');
+    expect(captured.first, contains('字数硬约束'), reason: '修复 prompt 必须下发字数硬下限');
+    expect(captured.first, contains('不得少于'), reason: '下限必须显式给出字数');
   });
 
   test('useFactCheck=false：整段闭环完全跳过，不调用核查', () async {
@@ -264,10 +288,12 @@ void main() {
       scenePlan: scenePlanJson(),
       factCheckResults: <String>[],
     );
-    final AiPipelineTask t = await runTask(makeTask(useFactCheck: false), router);
+    final AiPipelineTask t = await runTask(
+      makeTask(useFactCheck: false),
+      router,
+    );
 
-    expect(t.chapters.single.factCheck, isNull,
-        reason: '关闭时不应有任何核查记录');
+    expect(t.chapters.single.factCheck, isNull, reason: '关闭时不应有任何核查记录');
     expect(router.factCalls, 0, reason: '关闭时一次核查都不该调');
     expect(joined(t), isNot(contains('编造核查')));
   });
@@ -302,6 +328,7 @@ class _ScriptedRouter implements LlmRouter {
 
   int factCalls = 0;
   int fixCalls = 0;
+  int sceneCalls = 0;
 
   /// 是否为「定点修」调用（与去AI味编辑区分，见类注释）。
   static bool _isFactFix(String user) => user.contains('被独立事实核查员判出');
@@ -328,7 +355,8 @@ class _ScriptedRouter implements LlmRouter {
     } else if (system == plannerSystemPrompt) {
       content = user.contains('chapter_outlines') ? outline : scenePlan;
     } else if (system == writerSystemPrompt) {
-      content = sceneBody;
+      sceneCalls++;
+      content = sceneCalls == 1 ? sceneBody : sceneBody2;
     } else if (system == titlerSystemPrompt) {
       content = '第 1 章';
     }

@@ -23,7 +23,15 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fanqie_review import dedup_intra_repeat, patch_gate  # noqa: E402
+from fanqie_review import (  # noqa: E402
+    chapter_word_limit,
+    dedup_intra_repeat,
+    dialogue_ratio,
+    filler_ratio,
+    intra_repeat,
+    patch_gate,
+    self_repeat_ratio,
+)
 from generate_novel import (  # noqa: E402
     count_words,
     side_reaction_per_thousand,
@@ -84,7 +92,8 @@ def compress_warn_label(orig_text, patch_text, min_ratio=EDITOR_MIN_RATIO):
             f"低于 {int(min_ratio * 100)}%），拒绝采纳保留原文")
 
 
-def apply_text_patch(final_text, patch, genre, min_ratio=EDITOR_MIN_RATIO, tag="补丁"):
+def apply_text_patch(final_text, patch, genre, min_ratio=EDITOR_MIN_RATIO, tag="补丁",
+                     max_words=None):
     """整章级补丁（扩写/定点修/打勾补写）的通用采纳判定：字数下限 + 补丁卫生。
 
     与旧实现相比多了一道 patch_gate：字数够但跑题/带操作说明的产出不再被采纳
@@ -97,11 +106,47 @@ def apply_text_patch(final_text, patch, genre, min_ratio=EDITOR_MIN_RATIO, tag="
     if count_words(p) < count_words(final_text) * min_ratio:
         print(f"  [{tag}] {compress_warn_label(final_text, p, min_ratio)}")
         return final_text
+    if max_words and count_words(p) > int(max_words):
+        print(f"  [{tag}] 产出超长（{count_words(p)} 字 > 上限 {int(max_words)} 字），拒绝采纳保留原文")
+        return final_text
     ok, why = patch_gate(p, genre=genre, max_words=10 ** 9)
     if not ok:
         print(f"  [{tag}] 补丁被拒（{why}），保留原文")
         return final_text
     return p
+
+
+def quality_repair_candidate(before, after, before_review, after_review, target_words,
+                            require_dialogue_gain=True):
+    """修复稿不可劣化：分数、阻断、字数、对白、水段、重复与长块共同约束。"""
+    before_words = count_words(before)
+    after_words = count_words(after)
+    limit = chapter_word_limit(target_words)
+    if after_words < before_words * 0.6 or after_words > before_words * 1.5:
+        return False, "字数偏离原章超过允许范围"
+    if after_words > limit:
+        return False, f"修复后超长（{after_words} 字 > 上限 {limit} 字）"
+    if after_words < max(500, int(target_words * 0.5)):
+        return False, "修复后字数不足"
+    if after_review.get("score", 0) < before_review.get("score", 0):
+        return False, "质量分下降"
+    if len(after_review.get("blockers") or []) > len(before_review.get("blockers") or []):
+        return False, "阻断项增加"
+    before_blocks = intra_repeat(before)["blocks"]
+    after_blocks = intra_repeat(after)["blocks"]
+    if after_blocks > before_blocks:
+        return False, "新增长段重复"
+    before_dialogue = dialogue_ratio(before)
+    after_dialogue = dialogue_ratio(after)
+    if require_dialogue_gain and before_dialogue < 0.25 and after_dialogue < 0.25:
+        return False, "对白占比没有改善"
+    if after_dialogue < before_dialogue - 0.05:
+        return False, "对白占比明显下降"
+    if filler_ratio(after)[0] > filler_ratio(before)[0] + 2:
+        return False, "水段率恶化"
+    if self_repeat_ratio(after) > self_repeat_ratio(before) + 1:
+        return False, "整句重复恶化"
+    return True, "质量分/对白/水段/重复/长度均未劣化"
 
 
 def dedup_chapter(final_text, idx):
@@ -170,7 +215,7 @@ def needs_payoff_repair(thrill, surge, min_words_ok=True, drought_len=0,
 
 
 def accept_payoff_repair(original, fix, registry="", min_ratio=0.7, max_ratio=1.6,
-                        threshold=0.5, side_ok=0.3):
+                        threshold=0.5, side_ok=0.3, max_words=None):
     """情绪强化稿采纳判定：字数在区间 + 户籍完整 + 💥 真的提升（绝不劣化原文）。
 
     沿用 `generate_novel` 情绪闸门的三项验收（字数/户籍/指标不劣化），
@@ -181,6 +226,10 @@ def accept_payoff_repair(original, fix, registry="", min_ratio=0.7, max_ratio=1.
     o_w, f_w = count_words(original or ""), count_words(fix or "")
     if not (min_ratio * o_w <= f_w <= max_ratio * o_w):
         return False, f"字数越界（{o_w}->{f_w}，允许 {min_ratio}~{max_ratio}）"
+    if max_words and f_w > int(max_words):
+        return False, f"修复后超长（{f_w} 字 > 上限 {int(max_words)} 字）"
+    if intra_repeat(fix)["blocks"] > intra_repeat(original or "")["blocks"]:
+        return False, "新增长段重复"
     reg = registry or ""
     if reg:
         names = [ln.strip() for ln in reg.splitlines()
@@ -210,6 +259,8 @@ def accept_payoff_repair(original, fix, registry="", min_ratio=0.7, max_ratio=1.
     if f_t < threshold and not side_ok_gain:
         return False, (f"未补上外显爽点（💥{f_t}<{threshold}、侧反{f_side}<{side_ok}，"
                        f"仅 ✨{o_s}->{f_s} 不算修好）")
+    if filler_ratio(fix)[0] > filler_ratio(original or "")[0] + 2:
+        return False, "水段率恶化"
     return True, f"💥{o_t}->{f_t}｜✨{o_s}->{f_s}｜侧反{f_side}｜{f_w}字"
 
 

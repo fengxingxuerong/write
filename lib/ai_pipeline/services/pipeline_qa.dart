@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:novel_writer/core/constants/app_constants.dart';
 import 'package:novel_writer/core/utils/text_index.dart';
 import 'package:novel_writer/ai_pipeline/models/ai_pipeline_models.dart';
 import 'package:novel_writer/models/character.dart';
+import 'package:novel_writer/engine/quality/fanqie_gate_checker.dart';
 import 'package:novel_writer/engine/quality/quality_rules.g.dart';
 import 'package:novel_writer/ai_pipeline/services/style_fingerprint.dart';
 import 'package:novel_writer/ai_pipeline/services/cross_chapter_qa.dart';
@@ -27,21 +30,21 @@ class ChapterPayoff {
 
   /// 由正文现算。
   factory ChapterPayoff.of(String content) => ChapterPayoff(
-        thrillPerK: PipelineQa.thrillPerThousand(content),
-        sidePerK: PipelineQa.sideReactionPerThousand(content),
-      );
+    thrillPerK: PipelineQa.thrillPerThousand(content),
+    sidePerK: PipelineQa.sideReactionPerThousand(content),
+  );
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'thrillPerK': thrillPerK,
-        'sidePerK': sidePerK,
-      };
+    'thrillPerK': thrillPerK,
+    'sidePerK': sidePerK,
+  };
 
   /// 反序列化（缺字段按 0 处理，坏数据不得让整轮生成崩掉）。
   factory ChapterPayoff.fromJson(Map<String, dynamic> json) => ChapterPayoff(
-        thrillPerK: (json['thrillPerK'] as num?)?.toDouble() ?? 0.0,
-        sidePerK: (json['sidePerK'] as num?)?.toDouble() ?? 0.0,
-      );
+    thrillPerK: (json['thrillPerK'] as num?)?.toDouble() ?? 0.0,
+    sidePerK: (json['sidePerK'] as num?)?.toDouble() ?? 0.0,
+  );
 
   @override
   String toString() =>
@@ -73,16 +76,135 @@ class ChapterPayoff {
 class PipelineQa {
   PipelineQa._();
 
+  /// 章节目标字数的硬上限。
+  static int chapterWordLimit(int targetWords) =>
+      (math.max(1, math.min(20000, targetWords)) * 1.35).ceil();
+
+  /// 场景产出的硬拒收原因；空串表示可接纳。
+  static String sceneOutputIssue(
+    String text, {
+    required int targetWords,
+    String existingText = '',
+  }) {
+    final String content = text.trim();
+    if (content.isEmpty) return '空产出';
+    final int words = AppConstants.countWords(content);
+    final int limit = chapterWordLimit(targetWords);
+    if (words > limit) return '场景超长（$words 字 > 上限 $limit 字）';
+    final ({int blocks, int words, String sample}) repeated =
+        FanqieGateChecker.intraRepeat(content);
+    if (repeated.blocks > 0) return '场景内大段重复（${repeated.words} 字）';
+    if (existingText.trim().isNotEmpty &&
+        FanqieGateChecker.hasLongExactRepeat('$existingText\n\n$content')) {
+      return '与已完成场景大段重复';
+    }
+    return '';
+  }
+
+  /// 精确重复段清理：只删与前面完全相同且不少于 40 字的段。
+  static String dedupIntraRepeat(String text) {
+    final Set<String> seen = <String>{};
+    final List<String> kept = <String>[];
+    for (final String line in text.split('\n')) {
+      final String normalized = line.replaceAll(RegExp(r'\s+'), '');
+      if (normalized.length >= 40) {
+        if (seen.contains(normalized)) continue;
+        seen.add(normalized);
+      }
+      kept.add(line);
+    }
+    return kept.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+  }
+
+  /// 需要编辑链清理的局部问题；短章/首屏/对白等另由既有流程处理。
+  static List<String> chapterRepairIssues(
+    String text, {
+    required int maxWords,
+  }) {
+    final int words = AppConstants.countWords(text);
+    final List<String> issues = <String>[];
+    if (words > maxWords) {
+      issues.add('章节超长：$words 字 > 上限 $maxWords 字');
+    }
+    if (words < 500) return issues;
+    final FanqieGateReport report = const FanqieGateChecker().check(text);
+    for (final FanqieGateIssue issue in report.issues) {
+      if ((issue.action == FanqieGateAction.rewrite ||
+              issue.action == FanqieGateAction.revise) &&
+          const <String>{'句长', '段落', '水段', '重复', '泄漏'}.contains(issue.type)) {
+        issues.add('${issue.type}：${issue.message}');
+      }
+    }
+    return issues;
+  }
+
+  /// 编辑清理稿不可劣化：长度、卫生、长块重复、水段与目标问题数共同约束。
+  static (bool, String) acceptChapterRepair(
+    String original,
+    String fix, {
+    required int maxWords,
+    String genre = '',
+  }) {
+    final int originalWords = AppConstants.countWords(original);
+    final int fixedWords = AppConstants.countWords(fix);
+    if (fixedWords < originalWords * 0.75 || fixedWords > maxWords) {
+      return (false, '字数越界（$originalWords->$fixedWords，上限 $maxWords）');
+    }
+    final String? reject = FanqieGateChecker.patchReject(
+      fix,
+      genre: genre,
+      maxWords: maxWords,
+    );
+    if (reject != null) return (false, reject);
+    if (FanqieGateChecker.intraRepeat(fix).blocks >
+        FanqieGateChecker.intraRepeat(original).blocks) {
+      return (false, '新增长段重复');
+    }
+    if (FanqieGateChecker.fillerStats(fix).ratio >
+        FanqieGateChecker.fillerStats(original).ratio + 2) {
+      return (false, '水段率恶化');
+    }
+    final int before = chapterRepairIssues(original, maxWords: maxWords).length;
+    final int after = chapterRepairIssues(fix, maxWords: maxWords).length;
+    if (after > before) return (false, '待修问题增加（$before->$after）');
+    return (true, '字数/卫生/水段/重复/待修问题均未劣化');
+  }
+
   /// AI 高频表达（反 AI 腔词表）。
   static const List<String> aiClicheWords = <String>[
-    '嘴角', '唇角', '眼底', '眼神', '目光', '仿佛', '似乎', '宛如',
-    '空气', '心跳', '深吸', '命运', '轨迹', '万语', '舒了一口',
-    '微微上扬', '闪过一丝', '勾起一抹', '空气凝固', '嘴角勾起', '眼底闪过',
+    '嘴角',
+    '唇角',
+    '眼底',
+    '眼神',
+    '目光',
+    '仿佛',
+    '似乎',
+    '宛如',
+    '空气',
+    '心跳',
+    '深吸',
+    '命运',
+    '轨迹',
+    '万语',
+    '舒了一口',
+    '微微上扬',
+    '闪过一丝',
+    '勾起一抹',
+    '空气凝固',
+    '嘴角勾起',
+    '眼底闪过',
   ];
 
   /// 世界观关键词（检测前后文冲突）。
   static const List<String> worldKeywords = <String>[
-    '灵气', '斗气', '筑基', '金丹', '元婴', '灵石', '灵根', '灵脉',
+    '灵气',
+    '斗气',
+    '筑基',
+    '金丹',
+    '元婴',
+    '灵石',
+    '灵根',
+    '灵脉',
   ];
 
   /// 否定词（前缀 6 字内出现则视为否定表述）。
@@ -104,7 +226,8 @@ class PipelineQa {
   }
 
   /// 相邻段落重复率：相邻段落二元组 Jaccard 相似度均值。
-  static double adjacentRepetition(String text) => _repetitionOf(_qaParas(text));
+  static double adjacentRepetition(String text) =>
+      _repetitionOf(_qaParas(text));
 
   /// 节奏失衡：超长（>400 字）或超短（<30 字）段落占比。
   static double rhythmScore(String text) => _rhythmOf(_qaParas(text));
@@ -120,10 +243,8 @@ class PipelineQa {
   }
 
   /// 商业指标共用的段落切分口径。
-  static List<String> _qaParas(String text) => text
-      .split('\n\n')
-      .where((String p) => p.trim().length > 10)
-      .toList();
+  static List<String> _qaParas(String text) =>
+      text.split('\n\n').where((String p) => p.trim().length > 10).toList();
 
   /// 已切好的段落 → 相邻段落重复率。
   static double _repetitionOf(List<String> paras) {
@@ -150,8 +271,9 @@ class PipelineQa {
   static Map<String, dynamic> chapterReport(PipelineChapter chapter) {
     final double echo = aiEchoPct(chapter.content);
     // 重复率与节奏共用同一份段落切分（口径见 repetitionAndRhythm）。
-    final ({double repetition, double rhythm}) rr =
-        repetitionAndRhythm(chapter.content);
+    final ({double repetition, double rhythm}) rr = repetitionAndRhythm(
+      chapter.content,
+    );
     final double rep = rr.repetition;
     final double rhy = rr.rhythm;
     final Map<String, dynamic> deep = deepAiMetrics(chapter.content);
@@ -164,14 +286,15 @@ class PipelineQa {
       'hasHook': hasEndingHook(chapter.content),
       'thrillPerK': thrillPerThousand(chapter.content).toStringAsFixed(2),
       'surgePerK': surgePerThousand(chapter.content).toStringAsFixed(2),
-      'sideReactionPerK': sideReactionPerThousand(chapter.content).toStringAsFixed(2),
+      'sideReactionPerK': sideReactionPerThousand(
+        chapter.content,
+      ).toStringAsFixed(2),
       'release': releaseProfile(chapter.content).verdict,
       'endingTriad': endingTriad(chapter.content),
       'aiDeepLevel': deep['level'],
       // 口径与 chapterIssues 保持一致：词表密度、重复率或统计层 AI 味
       // （level>=3）任一超标即需润色，避免报告与告警列表矛盾。
-      'needsPolish':
-          echo > 0.02 || rep > 0.10 || (deep['level'] as int) >= 3,
+      'needsPolish': echo > 0.02 || rep > 0.10 || (deep['level'] as int) >= 3,
     };
   }
 
@@ -259,6 +382,7 @@ class PipelineQa {
     final int words = AppConstants.countWords(text);
     return words == 0 ? 0.0 : (hits / words * 1000).clamp(0.0, 100.0);
   }
+
   /// 侧面反响/震惊链信号词（三视角震惊环：反派崩溃/路人倒吸冷气/权威暗惊）。
   ///
   /// 网文爽感放大的核心机制：主角装逼或打脸时，若无配角与围观者的侧面反响，
@@ -328,7 +452,6 @@ class PipelineQa {
     return (verdict: verdict, hits: hits, first: first, last: last);
   }
 
-
   // ---------------- 跨章质检（实现见 cross_chapter_qa.dart） ----------------
   //
   // 以下同样是**薄封装**，转调 CrossChapterQa。保留门面是为了让 tool/ 下的
@@ -342,14 +465,13 @@ class PipelineQa {
     int minRun = QualityRules.droughtMinRun,
     List<double>? sidePerK,
     double sideThreshold = QualityRules.droughtSidePerK,
-  }) =>
-      CrossChapterQa.payoffDroughtZones(
-        thrillPerK,
-        threshold: threshold,
-        minRun: minRun,
-        sidePerK: sidePerK,
-        sideThreshold: sideThreshold,
-      );
+  }) => CrossChapterQa.payoffDroughtZones(
+    thrillPerK,
+    threshold: threshold,
+    minRun: minRun,
+    sidePerK: sidePerK,
+    sideThreshold: sideThreshold,
+  );
 
   /// 评审证据串：外显爽点断供带。
   static String payoffDroughtEvFragment(
@@ -358,64 +480,65 @@ class PipelineQa {
     int minRun = QualityRules.droughtMinRun,
     List<double>? sidePerK,
     double sideThreshold = QualityRules.droughtSidePerK,
-  }) =>
-      CrossChapterQa.payoffDroughtEvFragment(
-        thrillPerK,
-        threshold: threshold,
-        minRun: minRun,
-        sidePerK: sidePerK,
-        sideThreshold: sideThreshold,
-      );
+  }) => CrossChapterQa.payoffDroughtEvFragment(
+    thrillPerK,
+    threshold: threshold,
+    minRun: minRun,
+    sidePerK: sidePerK,
+    sideThreshold: sideThreshold,
+  );
 
   /// 当前章之前处于断供中的连续长度（与 Python novel_pipeline 同口径）。
   static int trailingDroughtLen(
     List<ChapterPayoff> history, {
     double threshold = QualityRules.droughtThrillPerK,
     double sideThreshold = QualityRules.droughtSidePerK,
-  }) =>
-      CrossChapterQa.trailingDroughtLen(
-        history,
-        threshold: threshold,
-        sideThreshold: sideThreshold,
-      );
+  }) => CrossChapterQa.trailingDroughtLen(
+    history,
+    threshold: threshold,
+    sideThreshold: sideThreshold,
+  );
 
   /// 高频泛用词停用表（跨章复读的假阳性主要来源）。
   static const Set<String> imageryCommonStop = CrossChapterQa.imageryCommonStop;
 
   /// 跨章意象复读检测。
   static List<({String term, int total, double perThousand, int chapters})>
-      crossChapterImagery(
+  crossChapterImagery(
     List<String> chapterTexts, {
     int minTotal = 40,
     double minPerThousand = 1.0,
     int spreadChapters = 8,
     List<String> exclude = const <String>[],
-  }) =>
-          CrossChapterQa.crossChapterImagery(
-            chapterTexts,
-            minTotal: minTotal,
-            minPerThousand: minPerThousand,
-            spreadChapters: spreadChapters,
-            exclude: exclude,
-          );
+  }) => CrossChapterQa.crossChapterImagery(
+    chapterTexts,
+    minTotal: minTotal,
+    minPerThousand: minPerThousand,
+    spreadChapters: spreadChapters,
+    exclude: exclude,
+  );
 
   /// 对白塌陷章列表（跨章视角）。
   static List<({int idx, double ratio, int words})> dialogueCollapseChapters(
     List<({int idx, String content})> chapters, {
     double ratioThreshold = 0.15,
     int minWords = 800,
-  }) =>
-      CrossChapterQa.dialogueCollapseChapters(chapters,
-          ratioThreshold: ratioThreshold, minWords: minWords);
+  }) => CrossChapterQa.dialogueCollapseChapters(
+    chapters,
+    ratioThreshold: ratioThreshold,
+    minWords: minWords,
+  );
 
   /// 评审证据串：对白塌陷。
   static String dialogueCollapseEvFragment(
     List<({int idx, String content})> chapters, {
     double ratioThreshold = 0.15,
     int minWords = 800,
-  }) =>
-      CrossChapterQa.dialogueCollapseEvFragment(chapters,
-          ratioThreshold: ratioThreshold, minWords: minWords);
+  }) => CrossChapterQa.dialogueCollapseEvFragment(
+    chapters,
+    ratioThreshold: ratioThreshold,
+    minWords: minWords,
+  );
 
   /// 评审证据串：跨章意象复读。
   static String imageryEvFragment(
@@ -424,14 +547,13 @@ class PipelineQa {
     double minPerThousand = 1.0,
     int spreadChapters = 8,
     List<String> exclude = const <String>[],
-  }) =>
-      CrossChapterQa.imageryEvFragment(
-        chapterTexts,
-        minTotal: minTotal,
-        minPerThousand: minPerThousand,
-        spreadChapters: spreadChapters,
-        exclude: exclude,
-      );
+  }) => CrossChapterQa.imageryEvFragment(
+    chapterTexts,
+    minTotal: minTotal,
+    minPerThousand: minPerThousand,
+    spreadChapters: spreadChapters,
+    exclude: exclude,
+  );
 
   /// 本章是否需要「外显爽点」情绪强化修（与 Python `needs_payoff_repair` 同口径）。
   ///
@@ -467,23 +589,31 @@ class PipelineQa {
     List<Character> characters = const <Character>[],
   }) {
     final StringBuffer b = StringBuffer();
-    b.writeln('下面这章小说情节完整，但缺少读者可感知的「外显爽点」，'
-        '移动端读者会弃书。');
+    b.writeln(
+      '下面这章小说情节完整，但缺少读者可感知的「外显爽点」，'
+      '移动端读者会弃书。',
+    );
     if (droughtLen >= 3) {
-      b.writeln('【背景】本书已连续 $droughtLen 章没有出现读者可感知的'
-          '「外显爽点」（打脸/收获/揭露/当众反应），追读正在流失——'
-          '本章必须补上一处，且要外部可见。');
+      b.writeln(
+        '【背景】本书已连续 $droughtLen 章没有出现读者可感知的'
+        '「外显爽点」（打脸/收获/揭露/当众反应），追读正在流失——'
+        '本章必须补上一处，且要外部可见。',
+      );
     }
     b.writeln('请输出强化后的全章正文，要求：');
     b.writeln('- 主线情节、人物姓名、数字设定一律不变；');
-    b.writeln('- 选章内一个冲突场景，补一处「外部可见」的爽点：'
-        '对手当众吃瘪的反应 / 关键物件入手的触感细节 / 真相反转时在众人的震惊，三选一；');
+    b.writeln(
+      '- 选章内一个冲突场景，补一处「外部可见」的爽点：'
+      '对手当众吃瘪的反应 / 关键物件入手的触感细节 / 真相反转时在众人的震惊，三选一；',
+    );
     b.writeln('- 禁止只写主角内心感受充当爽点（如「他感到修为精进」）；');
     b.writeln('- 保持原有字数规模（±20% 内），不要另起新情节。');
     if (characters.isNotEmpty) {
       b.writeln();
-      b.writeln('【角色名册】以下姓名必须原样保留：'
-          '${characters.map((Character c) => c.name).join('、')}');
+      b.writeln(
+        '【角色名册】以下姓名必须原样保留：'
+        '${characters.map((Character c) => c.name).join('、')}',
+      );
     }
     b.writeln();
     b.writeln('【原章正文】');
@@ -510,12 +640,23 @@ class PipelineQa {
     double maxRatio = 1.6,
     double threshold = QualityRules.droughtThrillPerK,
     double sideOk = QualityRules.droughtSidePerK,
+    int? maxWords,
   }) {
     final int oW = AppConstants.countWords(original);
     final int fW = AppConstants.countWords(fix);
     if (fW < minRatio * oW || fW > maxRatio * oW) {
-      return (false, '字数越界（$oW->$fW 字，允许 ${(minRatio * 100).round()}'
-          '%~${(maxRatio * 100).round()}%）');
+      return (
+        false,
+        '字数越界（$oW->$fW 字，允许 ${(minRatio * 100).round()}'
+            '%~${(maxRatio * 100).round()}%）',
+      );
+    }
+    if (maxWords != null && fW > maxWords) {
+      return (false, '修复后超长（$fW 字 > 上限 $maxWords 字）');
+    }
+    if (FanqieGateChecker.intraRepeat(fix).blocks >
+        FanqieGateChecker.intraRepeat(original).blocks) {
+      return (false, '新增长段重复');
     }
     for (final Character c in characters) {
       final String n = c.name.trim();
@@ -533,17 +674,30 @@ class PipelineQa {
     // 否则只涨侧反（💥/✨ 都没动）的好稿会被「未提升」提前拒掉。
     final bool sideGain = sideOk > 0 && fSide >= sideOk && fSide > oSide;
     if (!sideGain && fT <= oT && fS <= oS) {
-      return (false, '未提升（💥${oT.toStringAsFixed(2)}->${fT.toStringAsFixed(2)}'
-          '｜✨${oS.toStringAsFixed(2)}->${fS.toStringAsFixed(2)}'
-          '｜侧反${oSide.toStringAsFixed(2)}->${fSide.toStringAsFixed(2)}）');
+      return (
+        false,
+        '未提升（💥${oT.toStringAsFixed(2)}->${fT.toStringAsFixed(2)}'
+            '｜✨${oS.toStringAsFixed(2)}->${fS.toStringAsFixed(2)}'
+            '｜侧反${oSide.toStringAsFixed(2)}->${fSide.toStringAsFixed(2)}）',
+      );
     }
     if (fT < threshold && !sideGain) {
-      return (false, '未补上外显爽点（💥${fT.toStringAsFixed(2)}<$threshold、'
-          '侧反${fSide.toStringAsFixed(2)}<$sideOk）');
+      return (
+        false,
+        '未补上外显爽点（💥${fT.toStringAsFixed(2)}<$threshold、'
+            '侧反${fSide.toStringAsFixed(2)}<$sideOk）',
+      );
     }
-    return (true, '💥${oT.toStringAsFixed(2)}->${fT.toStringAsFixed(2)}'
-        '｜✨${oS.toStringAsFixed(2)}->${fS.toStringAsFixed(2)}'
-        '｜侧反${fSide.toStringAsFixed(2)}｜$fW 字');
+    if (FanqieGateChecker.fillerStats(fix).ratio >
+        FanqieGateChecker.fillerStats(original).ratio + 2) {
+      return (false, '水段率恶化');
+    }
+    return (
+      true,
+      '💥${oT.toStringAsFixed(2)}->${fT.toStringAsFixed(2)}'
+          '｜✨${oS.toStringAsFixed(2)}->${fS.toStringAsFixed(2)}'
+          '｜侧反${fSide.toStringAsFixed(2)}｜$fW 字',
+    );
   }
 
   /// 评审证据串：爽点落点（注入 qualityReviewPrompt 的 qaEvidence，
@@ -580,13 +734,16 @@ class PipelineQa {
   // 口径与校准依据见 style_fingerprint.dart 内的逐方法注释。
 
   /// 指纹项（不含 source），用于距离计算与展示。顺序与 Python 侧一致。
-  static const List<String> styleFingerprintKeys = StyleFingerprintQa.styleFingerprintKeys;
+  static const List<String> styleFingerprintKeys =
+      StyleFingerprintQa.styleFingerprintKeys;
 
   /// 句式指纹超标线（与 Python STYLE_FP_LIMITS 同步）。
-  static const Map<String, double> styleFpLimits = StyleFingerprintQa.styleFpLimits;
+  static const Map<String, double> styleFpLimits =
+      StyleFingerprintQa.styleFpLimits;
 
   /// 对白占比（0~1）。
-  static double dialogueRatioOf(String text) => StyleFingerprintQa.dialogueRatioOf(text);
+  static double dialogueRatioOf(String text) =>
+      StyleFingerprintQa.dialogueRatioOf(text);
 
   /// 文风指纹（P1-1）：把参考文的可统计风格压成九项分布指标。
   static Map<String, double> styleFingerprint(String text) =>
@@ -600,22 +757,19 @@ class PipelineQa {
   static String styleFingerprintBlock(
     Map<String, double> fp, {
     required String source,
-  }) =>
-      StyleFingerprintQa.styleFingerprintBlock(fp, source: source);
+  }) => StyleFingerprintQa.styleFingerprintBlock(fp, source: source);
 
   /// 两份文风指纹的归一化距离（0=同分布，越大差异越大）。
   static double fingerprintDistance(
     Map<String, double> a,
     Map<String, double> b,
-  ) =>
-      StyleFingerprintQa.fingerprintDistance(a, b);
+  ) => StyleFingerprintQa.fingerprintDistance(a, b);
 
   /// 评审证据串：与参考文的文风距离分解。
   static String styleEvFragment(
     Map<String, double>? referenceFingerprint,
     String generated,
-  ) =>
-      StyleFingerprintQa.styleEvFragment(referenceFingerprint, generated);
+  ) => StyleFingerprintQa.styleEvFragment(referenceFingerprint, generated);
 
   /// AI 味深度检测（统计层，非词表匹配）。
   static Map<String, dynamic> deepAiMetrics(String text) =>
@@ -631,14 +785,14 @@ class PipelineQa {
   /// 且末 60 字无问号/省略号悬念 → 判无钩（与 Python `has_ending_hook` 同步）。
   static bool hasEndingHook(String text) {
     if (text.isEmpty) return false;
-    final String tail =
-        text.length > 200 ? text.substring(text.length - 200) : text;
+    final String tail = text.length > 200
+        ? text.substring(text.length - 200)
+        : text;
     // 结尾 60 字内出现疑问句或省略号悬念（悬念通道优先于三件套降级）。
-    final String last60 =
-        tail.length > 60 ? tail.substring(tail.length - 60) : tail;
-    if (last60.contains('？') ||
-        last60.contains('?') ||
-        last60.contains('……')) {
+    final String last60 = tail.length > 60
+        ? tail.substring(tail.length - 60)
+        : tail;
+    if (last60.contains('？') || last60.contains('?') || last60.contains('……')) {
       return true;
     }
     // 存在任一**非三件套**尾部钩子词才算钩；全是三件套词（发烫/醒了过来）
@@ -689,8 +843,7 @@ class PipelineQa {
   /// 弱信号（单字动词）需 ≥2 个同时出现——避免比喻语境误报。
   static bool hasQuickOpening(String text) {
     if (text.isEmpty) return false;
-    final String head =
-        text.length > 300 ? text.substring(0, 300) : text;
+    final String head = text.length > 300 ? text.substring(0, 300) : text;
     for (final String w in _openingStrong) {
       if (head.contains(w)) return true;
     }
@@ -711,12 +864,16 @@ class PipelineQa {
     }
     final String triad = endingTriad(chapter.content);
     if (triad.isNotEmpty) {
-      issues.add('第 ${chapter.idx} 章 章末三件套收尾：命中「$triad」'
-          '（规则20禁止身体异动/发光物件收束，建议换成未落地悬念）');
+      issues.add(
+        '第 ${chapter.idx} 章 章末三件套收尾：命中「$triad」'
+        '（规则20禁止身体异动/发光物件收束，建议换成未落地悬念）',
+      );
     }
     if (chapter.idx <= 3 && !hasQuickOpening(chapter.content)) {
-      issues.add('第 ${chapter.idx} 章 开场 300 字未检测到变故/冲突信号'
-          '（黄金三章要求快速进入事件）');
+      issues.add(
+        '第 ${chapter.idx} 章 开场 300 字未检测到变故/冲突信号'
+        '（黄金三章要求快速进入事件）',
+      );
     }
     // 爽点过淡：章节字数 >1500，直白爽点与变强异动双双过低才算。
     // 含蓄变强流（异动高、直白低）不算过淡，但提示检查是否缺外显爽点。
@@ -725,27 +882,37 @@ class PipelineQa {
       final double surge = surgePerThousand(chapter.content);
       final double sideReaction = sideReactionPerThousand(chapter.content);
       if (thrill < 0.5 && surge < 1.0) {
-        issues.add('第 ${chapter.idx} 章 爽点过淡（直白爽点 <0.5 且变强异动 <1.0/千字，'
-            '建议安排打脸/升级/收获/揭露至少一处）');
+        issues.add(
+          '第 ${chapter.idx} 章 爽点过淡（直白爽点 <0.5 且变强异动 <1.0/千字，'
+          '建议安排打脸/升级/收获/揭露至少一处）',
+        );
       } else if (thrill < 0.5) {
-        issues.add('第 ${chapter.idx} 章 含蓄变强流（外显爽点偏少，直白爽点 <0.5/千字，'
-            '建议补充打脸/收获等外显爽点增强追读）');
+        issues.add(
+          '第 ${chapter.idx} 章 含蓄变强流（外显爽点偏少，直白爽点 <0.5/千字，'
+          '建议补充打脸/收获等外显爽点增强追读）',
+        );
       }
       if (thrill >= 0.5 && sideReaction < 0.3) {
-        issues.add('第 ${chapter.idx} 章 侧面反响偏弱（震惊链 <0.3/千字，'
-            '建议补齐三视角震惊环：反派难以置信/路人失声惊呼/权威重新审视）');
+        issues.add(
+          '第 ${chapter.idx} 章 侧面反响偏弱（震惊链 <0.3/千字，'
+          '建议补齐三视角震惊环：反派难以置信/路人失声惊呼/权威重新审视）',
+        );
       }
       // 压抑释放结构（爽点落点）：先抑后扬是否成立，note 级供人工复核。
       final ({String verdict, int hits, double first, double last}) rel =
           releaseProfile(chapter.content);
       if (rel.verdict == 'late_start') {
-        issues.add('第 ${chapter.idx} 章 压抑过长（首个爽点在全章 '
-            '${(rel.first * 100).round()}% 处才释放，先抑后扬要求压抑不超过 60%，'
-            '建议把释放点前移或在中段补一处小释放）');
+        issues.add(
+          '第 ${chapter.idx} 章 压抑过长（首个爽点在全章 '
+          '${(rel.first * 100).round()}% 处才释放，先抑后扬要求压抑不超过 60%，'
+          '建议把释放点前移或在中段补一处小释放）',
+        );
       } else if (rel.verdict == 'front_loaded') {
-        issues.add('第 ${chapter.idx} 章 爽点前置泄洪（末个爽点在全章 '
-            '${(rel.last * 100).round()}% 处，后半段零释放，'
-            '建议后半章补一处打脸/收获落地）');
+        issues.add(
+          '第 ${chapter.idx} 章 爽点前置泄洪（末个爽点在全章 '
+          '${(rel.last * 100).round()}% 处，后半段零释放，'
+          '建议后半章补一处打脸/收获落地）',
+        );
       }
     }
     // AI 味深度：句长均匀/的字过多/叠词/句首连接词（统计层 AI 腔）。
@@ -829,5 +996,3 @@ class PipelineQa {
     return false;
   }
 }
-
-

@@ -43,12 +43,10 @@ const String plannerSystemPrompt =
 const String editorSystemPrompt = '你是一位资深网文编辑，专精「去AI味」改写。';
 
 /// 标题官系统提示。
-const String titlerSystemPrompt =
-    '你是一位网文标题专家，擅长提炼有悬念感、点击欲的章名。';
+const String titlerSystemPrompt = '你是一位网文标题专家，擅长提炼有悬念感、点击欲的章名。';
 
 /// 一致性审校系统提示。
-const String verifierSystemPrompt =
-    '你是一位严谨的长篇小说一致性审校编辑。';
+const String verifierSystemPrompt = '你是一位严谨的长篇小说一致性审校编辑。';
 
 /// 第一步：全书大纲规划。
 /// genreOpening[genre] 提供题材专属开场变故提示（与 Python 端 GENRE_SPECS.opening 对齐）。
@@ -75,7 +73,8 @@ String planningPrompt({
   final int chapters = totalWords ~/ 3000 < 20 ? 20 : totalWords ~/ 3000;
   final int perChapter = totalWords ~/ chapters;
   final String hero = protagonist.trim().isEmpty ? '主角名' : protagonist;
-  final String opening = genreOpening[genre] ?? '前 300 字内让主角遭遇变故（受辱/穿越/异象/危机临头）。';
+  final String opening =
+      genreOpening[genre] ?? '前 300 字内让主角遭遇变故（受辱/穿越/异象/危机临头）。';
   return '''
 请构思一本长篇$genre小说（$totalWords字量级）的完整框架。${protagonist.trim().isEmpty ? '主角名你来定。' : '主角名：$hero。'}
 
@@ -146,7 +145,8 @@ String scenePlanningPrompt(
     ..writeln()
     ..writeln('每场景 400~800 字，总目标 2000~3000 字。严格输出 JSON：')
     ..writeln(
-        '{"scenes":[{"index":0,"stage":"起","goal":"本场景任务（20字内）","beats":["节拍1","节拍2"],"targetWords":600}]}');
+      '{"scenes":[{"index":0,"stage":"起","goal":"本场景任务（20字内）","beats":["节拍1","节拍2"],"targetWords":600}]}',
+    );
   return s.toString();
 }
 
@@ -163,8 +163,22 @@ String scenePrompt({
   String protagonist = '',
   String world = '',
   bool isOpening = false,
+  int targetWords = 600,
+  List<String> completedGoals = const <String>[],
+  String rejectionReason = '',
 }) {
   final StringBuffer s = StringBuffer();
+  final int safeTarget = targetWords > 0 ? targetWords : 600;
+  final int limit = (safeTarget * 1.35).ceil();
+  s
+    ..writeln(
+      '【场景字数硬约束】本场景目标 $safeTarget 字，允许 '
+      '${(safeTarget * 0.75).ceil()}~$limit 字。不得扩写整章、不得重复已发生事件；超长产出会被拒收。',
+    )
+    ..writeln(
+      '【信息密度】每段要么推进冲突、要么改变人物关系/资源/处境、要么提供新信息；'
+      '禁止用环境、回忆、心理独白和同义反复凑字数。句子尽量不超过 25 字，段落不超过 80 字。',
+    );
   if (genre.isNotEmpty) {
     s.writeln('本书题材：$genre。');
   }
@@ -174,39 +188,70 @@ String scenePrompt({
   if (protagonist.isNotEmpty) {
     s
       ..writeln('本章主角：$protagonist。全章只用这个名字，禁止改名、别名或新增有名字的角色。')
-      ..writeln('【主角名片】场景中首次出现主角时必须自然带出名字（对话称呼/名牌/他人介绍/身份描写均可），'
-          '让读者在前 300 字内记住「$protagonist」这个名字及其处境；禁止长时间用「他/她」指代。');
+      ..writeln(
+        '【主角名片】场景中首次出现主角时必须自然带出名字（对话称呼/名牌/他人介绍/身份描写均可），'
+        '让读者在前 300 字内记住「$protagonist」这个名字及其处境；禁止长时间用「他/她」指代。',
+      );
   }
   if (isOpening && genre.isNotEmpty) {
-    final String opening = genreOpening[genre] ?? '前 300 字内让主角遭遇变故（受辱/穿越/异象/危机临头）。';
-    s.writeln('【开场变故·硬约束】这是全书第 1 章第 1 场景：前 300 字内必须发生「$opening」，事件先行，禁止慢热铺陈环境。');
+    final String opening =
+        genreOpening[genre] ?? '前 300 字内让主角遭遇变故（受辱/穿越/异象/危机临头）。';
+    s.writeln(
+      '【开场变故·硬约束】这是全书第 1 章第 1 场景：前 300 字内必须发生「$opening」，事件先行，禁止慢热铺陈环境。',
+    );
   }
   s.writeln('这是本章第 $sceneNo/$totalScenes 个场景（$stage）。本场景任务：$goal。');
   if (beats.isNotEmpty) {
     s.writeln('必须完成的节拍：${beats.join(' → ')}');
   }
   s.writeln('用具体物件承载设定（如一枚玉简的裂纹、第三级台阶上的青苔），不要说明文。');
-  s.writeln('若本场景是爽点场景：爽点必须「落地可见且带震惊环」——'
-      '① 打脸写对手当众绝望崩溃（哑口无言/脸色惨白/难以置信）；'
-      '② 写吃瓜围观者的侧面反响（倒吸冷气/失声惊呼/认知颠覆）；'
-      '③ 收获写具体物件入手的细节（触感/光泽/重量），揭露写在场上位者的重新审视；'
-      '禁止只用内心感受充当爽点（如「他感到修为精进」）而没有外部反馈。');
-  s.writeln('【新设定锚点】本章若首次引入新设定（怪物/神器/地名/体系），必须自带解释锚点'
-      '（角色传闻/物件来历/回忆闪回一句即可），禁止裸奔抛出新名词让读者摸不着头脑。');
+  s.writeln(
+    '若本场景是爽点场景：爽点必须「落地可见且带震惊环」——'
+    '① 打脸写对手当众绝望崩溃（哑口无言/脸色惨白/难以置信）；'
+    '② 写吃瓜围观者的侧面反响（倒吸冷气/失声惊呼/认知颠覆）；'
+    '③ 收获写具体物件入手的细节（触感/光泽/重量），揭露写在场上位者的重新审视；'
+    '禁止只用内心感受充当爽点（如「他感到修为精进」）而没有外部反馈。',
+  );
+  s.writeln(
+    '【新设定锚点】本章若首次引入新设定（怪物/神器/地名/体系），必须自带解释锚点'
+    '（角色传闻/物件来历/回忆闪回一句即可），禁止裸奔抛出新名词让读者摸不着头脑。',
+  );
   if (state.trim().isNotEmpty) {
     s.writeln();
     s.writeln('【跨章状态（人物伤势/修为/物品/承诺必须与此一致，不得自相矛盾）】');
     s.writeln(state.trim());
   }
   if (sceneNo == totalScenes) {
-    s.writeln('这是本章最后一个场景：结尾必须留下未落地的钩子'
-        '（悬念/变故/威胁逼近/秘密将揭），让读者必须看下一章；禁止用发热/发光/苏醒类身体异动收束。');
+    s.writeln(
+      '这是本章最后一个场景：结尾必须留下未落地的钩子'
+      '（悬念/变故/威胁逼近/秘密将揭），让读者必须看下一章；禁止用发热/发光/苏醒类身体异动收束。',
+    );
+  }
+  if (completedGoals.isNotEmpty) {
+    s
+      ..writeln()
+      ..writeln('【本章已完成场景（只可承接，不得重复事件、收获、对白或反转）】');
+    for (final String goal in completedGoals.take(5)) {
+      s.writeln('- ${goal.length > 100 ? goal.substring(0, 100) : goal}');
+    }
+  }
+  if (rejectionReason.isNotEmpty) {
+    s
+      ..writeln()
+      ..writeln(
+        '【上一稿已被拒收】$rejectionReason。请重新生成完整场景，'
+        '保留本场任务，但删去重复、压缩冗长铺陈，不得原样再交一次。',
+      );
   }
   if (prevText.isNotEmpty) {
     s
       ..writeln()
       ..writeln('上一段的情境（必须承接）：')
-      ..writeln(prevText.length > 150 ? prevText.substring(prevText.length - 150) : prevText);
+      ..writeln(
+        prevText.length > 150
+            ? prevText.substring(prevText.length - 150)
+            : prevText,
+      );
   }
   s
     ..writeln()
@@ -218,7 +263,8 @@ String scenePrompt({
 ///
 /// 只提取硬状态（伤势/修为/物品/关系/承诺/地点），不写心理活动。
 /// 输出纯文本（3~10 行），非 JSON，避免解析失败风险。
-String stateExtractPrompt(String text, String prevState) {  return '''
+String stateExtractPrompt(String text, String prevState) {
+  return '''
 你是长篇小说状态管理员。请根据本章内容，维护一份「跨章状态清单」，供下一章写作时遵守，防止人物状态断片（如上一章断腿、下一章健步如飞），并防止剧情重复线（如上一章已取走遗物、下一章又设计一次取遗物）。
 
 只记录硬状态：
@@ -289,6 +335,33 @@ String editorPrompt(String text) {
 $text''';
 }
 
+/// 章节局部质量清理：只处理规则已点名的问题，不重写无关剧情。
+String chapterCleanupPrompt(
+  String text, {
+  required List<String> issues,
+  required int minWords,
+  required int maxWords,
+}) {
+  final String listing = issues.isEmpty
+      ? '- （无）'
+      : issues.map((String e) => '- $e').join('\n');
+  return '''
+请清理下面章节中已被本地规则点名的问题。保留主线、人物身份、数字、关键证据与章末钩子，不新增故事线。
+
+【待清理问题】
+$listing
+
+【硬约束】
+- 改写后正文不少于 $minWords 字，且不得超过 $maxWords 字；
+- 删除整段重复、无推进铺陈与同义反复；超长时允许删段，正常长度时删多少补多少；
+- 长句拆成短句，长段拆成自然段；每段必须有冲突、动作、新信息或处境变化；
+- 禁止用环境、回忆、心理独白凑字数；禁止复述已完成事件；
+- 只输出清理后的完整正文，不要解释、说明、字数报告或操作描述。
+
+【原章节正文】
+$text''';
+}
+
 /// 章节标题提炼。
 String titlerPrompt(String text) {
   final String head = text.length > 500 ? text.substring(0, 500) : text;
@@ -327,8 +400,7 @@ $text''';
 }
 
 /// 终审官的系统提示。
-const String chiefEditorSystemPrompt =
-    '你是番茄/起点的资深签约终审编辑，只输出 JSON。';
+const String chiefEditorSystemPrompt = '你是番茄/起点的资深签约终审编辑，只输出 JSON。';
 
 /// 终审官 prompt：全书收官总评（六维 + 签约建议）。
 ///
@@ -425,8 +497,7 @@ $text
 }
 
 /// 伏笔回收验收员的系统提示。
-const String promiseVerifySystemPrompt =
-    '你是一位严谨的伏笔回收验收员，只输出 JSON。';
+const String promiseVerifySystemPrompt = '你是一位严谨的伏笔回收验收员，只输出 JSON。';
 
 /// 回收清单打勾校验：逐条核验本章正文是否**真的兑现**了必兑现清单。
 ///
@@ -440,8 +511,7 @@ String promiseVerifyPrompt(String text, List<ForeshadowLine> lines, int idx) {
   final String block = lines
       .asMap()
       .entries
-      .map((MapEntry<int, ForeshadowLine> e) =>
-          '${e.key + 1}. ${e.value.desc}')
+      .map((MapEntry<int, ForeshadowLine> e) => '${e.key + 1}. ${e.value.desc}')
       .join('\n');
   return '''
 你是伏笔回收验收员。下面是第 $idx 章正文和「必兑现清单」，
@@ -471,8 +541,10 @@ String promiseRepairPrompt(
   final String lines = items
       .asMap()
       .entries
-      .map((MapEntry<int, UnfulfilledPromise> e) =>
-          '${e.key + 1}. 必兑现条目「${e.value.desc}」（验收反馈：${e.value.reason}）')
+      .map(
+        (MapEntry<int, UnfulfilledPromise> e) =>
+            '${e.key + 1}. 必兑现条目「${e.value.desc}」（验收反馈：${e.value.reason}）',
+      )
       .join('\n');
   final int words = _hanCount(text);
   final String floorLine = minWords > 0
@@ -636,12 +708,12 @@ class FabricationSpec {
 
   /// 类型中文名（未知类型原样返回）。
   String get typeLabel => switch (type) {
-        'identity' => '身份矛盾',
-        'number' => '数字漂移',
-        'state' => '状态矛盾',
-        'fabricated' => '无中生有',
-        _ => type,
-      };
+    'identity' => '身份矛盾',
+    'number' => '数字漂移',
+    'state' => '状态矛盾',
+    'fabricated' => '无中生有',
+    _ => type,
+  };
 }
 
 /// 统计文本中的汉字数（与流水线正文字数口径一致：只数汉字，不数标点空白）。

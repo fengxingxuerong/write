@@ -58,12 +58,15 @@ import pipeline_llm as _llm  # noqa: E402
 # 本文件不再直接引用生成物，留着会触发 ruff F401（CI 的 ruff --select=F 会红）。
 from fanqie_prompts import first_screen_rewrite_prompt, pack_prompt  # noqa: E402
 from fanqie_review import (
+    chapter_word_limit,
     ending_ev_fragment,  # noqa: E402
     extract_world_terms,
     fix_prompt,
     local_hook_fallback,
+    normalize_scene_targets,
     patch_gate,
     review_chapter,
+    scene_output_issue,
 )
 
 # 伏笔台账 / 跨章状态清单（2026-10-03 从本文件拆出）。
@@ -197,6 +200,7 @@ from pipeline_quality import (  # noqa: E402,F401
     needs_fix,
     needs_payoff_repair,
     payoff_scene_constraint,
+    quality_repair_candidate,
     refresh_hook_review,
     trailing_drought_len,
     verdict_from_score,
@@ -457,13 +461,13 @@ def plan_scenes_or_fallback(goal, last_summary, state_inject, target, *, protago
             raw = ""
         plan = parse_json_from_llm(raw)
         if plan and plan.get("scenes"):
-            return plan["scenes"], "llm"
+            return normalize_scene_targets(plan["scenes"], target), "llm"
         reason = "空输出（思考链吃满/全线失败）" if not raw else "返回非法 JSON 或缺 scenes"
         if attempt < len(SCENE_PLAN_BUDGETS):
             print(f"  [规划] 预算 {budget} 未拿到场景（{reason}），"
                   f"提到 {SCENE_PLAN_BUDGETS[attempt]} 重试")
     print(f"  [规划] LLM 场景规划失败（{reason}），使用默认「起承转合」骨架兜底")
-    return fallback_scenes(goal, target), "fallback"
+    return normalize_scene_targets(fallback_scenes(goal, target), target), "fallback"
 
 
 def update_registry(output, registry, final_text, idx):
@@ -541,7 +545,9 @@ def generate_appended_chapter(ch, ctx):
         tw = sc.get("targetWords", 600)
         print(f"  [场景 {si + 1}/{len(scenes)}] {stage}：{goal_s}（目标 {tw} 字）")
         text = ""
-        for sretry in range(3):
+        rejection = ""
+        completed_goals = [str(s.get("goal", "")) for s in scenes[:si]]
+        for attempt in range(3):
             text = call_chain(WRITER_CHAIN, SYSTEM_PROMPT,
                               scene_prompt(si + 1, len(scenes), stage, goal_s, beats, prev_text,
                                            args.genre, write_state,
@@ -551,32 +557,43 @@ def generate_appended_chapter(ch, ctx):
                                            registry=registry_block(registry),
                                            facts=facts_block(registry),
                                            world_terms=ctx["review_world_terms"],
-                                           style_block=ctx.get("style_block", "")),
+                                           style_block=ctx.get("style_block", ""),
+                                           target_words=tw,
+                                           completed_scenes=completed_goals,
+                                           rejection_reason=rejection),
                               max_tokens=scene_budget(tw))
-            if text.strip():
+            text = text.strip()
+            if text and scene_texts:
+                tail = scene_texts[-1][-150:]
+                for k in range(min(len(text), 150), 20, -10):
+                    if tail.endswith(text[:k]):
+                        print(f"  [去重] 场景衔接重叠 {k} 字，已裁剪")
+                        text = text[k:]
+                        break
+            rejection = scene_output_issue(text, tw, "\n\n".join(scene_texts))
+            if not rejection:
                 break
-            if sretry < 2:
-                print(f"    [重试 {sretry + 1}/3] 场景空输出，10s 后再试")
+            print(f"  [场景拒收 {attempt + 1}/3] {rejection}")
+            text = ""
+            if attempt < 2:
                 time.sleep(10)
-        text = text.strip()
-        # 场景衔接去重：裁掉与上一场景结尾重复的开头
-        if text and scene_texts:
-            tail = scene_texts[-1][-150:]
-            for k in range(min(len(text), 150), 20, -10):
-                if tail.endswith(text[:k]):
-                    print(f"  [去重] 场景衔接重叠 {k} 字，已裁剪")
-                    text = text[k:]
-                    break
+        w = count_words(text)
+        if text and w < tw * 0.4 and len(text) > 50:
+            add = call_chain(WRITER_CHAIN, SYSTEM_PROMPT,
+                             f"请续写 300 字，承接：\n{text[-100:]}\n\n只输出续写正文：",
+                             max_tokens=THINKING_FLOOR_TOKENS)
+            if add.strip():
+                combined = f"{text}\n\n{add.strip()}"
+                if not scene_output_issue(combined, tw, "\n\n".join(scene_texts)):
+                    text = combined
+                else:
+                    print("  [续写] 补写会超长或重复，保留已验收场景")
         if text:
             scene_texts.append(text)
             prev_text = text[-200:] if len(text) > 200 else text
         else:
-            # 【可观测性 2026-09-30】3 次重试后仍为空 = 该端点/模型整条链都没出
-            # 正文（思考链吃满 max_tokens、全部冷却等）。旧实现直接跳过，成书
-            # 残缺却无任何痕迹——真机第 4 章 4 个场景丢了 2 个，章纲「禁地借刀」
-            # 却成文「暗巷杀机」，整章伪装成正常章节落库，只能靠翻日志才发现。
             lost_scenes.append(si + 1)
-            print(f"  [WARN] 场景 {stage} 三次重试仍无正文（端点全链失败），"
+            print(f"  [WARN] 场景 {stage} 三次重试仍无合格正文，"
                   f"本章将残缺 {len(scene_texts)}/{len(scenes)} 场景")
 
     final_text = "\n\n".join(scene_texts).strip()
@@ -590,16 +607,19 @@ def generate_appended_chapter(ch, ctx):
         add = call_chain(WRITER_CHAIN, SYSTEM_PROMPT,
                          f"以下章节正文偏短，请在保持情节、伏笔回收与章末钩子的前提下扩写至 {target} 字左右，只输出完整正文：\n\n{final_text}",
                          max_tokens=int(target * 2.0) + 800)
-        new_text = apply_text_patch(final_text, add, args.genre, min_ratio=1.0, tag="扩写")
+        new_text = apply_text_patch(final_text, add, args.genre, min_ratio=1.0,
+                                    tag="扩写", max_words=chapter_word_limit(target))
         if new_text != final_text:
             final_text = new_text
             w = count_words(final_text)
 
     edited = call_chain(EDITOR_CHAIN, EDITOR_SYS,
                         editor_prompt(final_text,
-                                      style_block=ctx.get("style_block", "")),
+                                      style_block=ctx.get("style_block", ""),
+                                      target_words=target),
                         max_tokens=int(w * 2.0) + 800)
-    edited = apply_text_patch(final_text, edited, args.genre, tag="润色")
+    edited = apply_text_patch(final_text, edited, args.genre, tag="润色",
+                              max_words=chapter_word_limit(target))
     if edited != final_text:
         final_text = edited
         w = count_words(final_text)
@@ -636,21 +656,24 @@ def generate_appended_chapter(ch, ctx):
     rv = review_chapter(final_text, trackers["last_summary"], idx, args.genre,
                         ctx["protagonist"], ctx["review_world_terms"])
     if needs_fix(rv, args.review_pass):
-        fp = fix_prompt(rv, final_text, ctx["review_world_terms"])
+        fp = fix_prompt(rv, final_text, ctx["review_world_terms"],
+                        max_words=chapter_word_limit(target))
         if fp.strip():
             print(f"  [评审] {rv['score']} 分，定点修…")
             fixed = call_chain(EDITOR_CHAIN, SYSTEM_PROMPT, fp,
                                max_tokens=int(count_words(final_text) * 2.2) + 800)
-            fixed = apply_text_patch(final_text, fixed, args.genre, tag="评审修")
+            fixed = apply_text_patch(final_text, fixed, args.genre, tag="评审修",
+                                     max_words=chapter_word_limit(target))
             if fixed != final_text:
                 rv2 = review_chapter(fixed, trackers["last_summary"], idx, args.genre,
                                      ctx["protagonist"], ctx["review_world_terms"])
-                if rv2["score"] >= rv["score"] and \
-                        len(rv2.get("blockers") or []) <= len(rv.get("blockers") or []):
+                accepted, reason = quality_repair_candidate(
+                    final_text, fixed, rv, rv2, target, require_dialogue_gain=False)
+                if accepted:
                     final_text, rv = fixed, rv2
                     print(f"  [评审] 修后 {rv2['score']} 分")
                 else:
-                    print(f"  [评审] 修后 {rv2['score']} 分（未改善/新增阻断项），丢弃")
+                    print(f"  [评审] 修后 {rv2['score']} 分（{reason}），丢弃")
     print(f"  [评审] {rv['score']} 分")
 
     rv["words"] = count_words(final_text)
@@ -675,6 +698,12 @@ def generate_appended_chapter(ch, ctx):
                 desc = f"{fb.get('type', 'fabricated')}: {str(fb.get('claim', ''))[:60]}"
                 fab_issues.append({"type": "fabrication", "desc": desc})
 
+    final_word_count = count_words(final_text)
+    issues = []
+    if final_word_count > chapter_word_limit(target):
+        issues.append({"type": "overlong",
+                       "desc": f"本章 {final_word_count} 字，超过上限 {chapter_word_limit(target)} 字"})
+        print(f"  [WARN] 本章仍超长：{final_word_count} > {chapter_word_limit(target)}")
     record = {"idx": idx, "title": title_ok, "content": final_text,
               "words": count_words(final_text), "raw_words": w,
               "scenes": len(scenes), "scene_plan": plan_source,
@@ -1198,6 +1227,7 @@ def main():
 
         # 2) 逐场景正文（writer，带故障转移）
         scene_texts = []
+        lost_scenes = []
         prev_text = last_summary
         for si, sc in enumerate(scenes):
             stage = sc.get("stage", "承")
@@ -1210,10 +1240,10 @@ def main():
             beats = sc.get("beats", [])
             tw = sc.get("targetWords", 600)
             print(f"  [场景 {si+1}/{len(scenes)}] {stage}：{goal_s}（目标 {tw} 字）")
-            # 空输出快速重试：glm/pro 在长 prompt 下会触发思考死循环
-            # （reasoning 吃满 max_tokens、正文为空），重试常能命中正常输出。
             text = ""
-            for sretry in range(3):
+            rejection = ""
+            completed_goals = [str(s.get("goal", "")) for s in scenes[:si]]
+            for attempt in range(3):
                 text = call_chain(WRITER_CHAIN, SYSTEM_PROMPT,
                                   scene_prompt(si + 1, len(scenes), stage, goal_s, beats, prev_text, args.genre,
                                                write_state_main, protagonist=protagonist, world=world_str,
@@ -1222,28 +1252,40 @@ def main():
                                                registry=registry_block(registry),
                                                facts=facts_block(registry),
                                                world_terms=review_world_terms,
-                                               style_block=STYLE_BLOCK),
+                                               style_block=STYLE_BLOCK,
+                                               target_words=tw,
+                                               completed_scenes=completed_goals,
+                                               rejection_reason=rejection),
                                   max_tokens=scene_budget(tw))
-                if text.strip():
+                text = text.strip()
+                if text and scene_texts:
+                    text = dedup_scene_join(scene_texts[-1], text)
+                rejection = scene_output_issue(text, tw, "\n\n".join(scene_texts))
+                if not rejection:
                     break
-                if sretry < 2:
-                    print(f"    [重试 {sretry+1}/3] 场景空输出（thinking 死循环），10s 后再试")
+                print(f"  [场景拒收 {attempt+1}/3] {rejection}")
+                text = ""
+                if attempt < 2:
                     time.sleep(10)
-            text = text.strip()
-            # 场景衔接去重：裁掉与上一场景结尾重复的开头
-            if scene_texts:
-                text = dedup_scene_join(scene_texts[-1], text)
             w = count_words(text)
             print(f"    -> {w} 字")
-            if text:
-                scene_texts.append(text)
-                prev_text = text
-            if w < tw * 0.4 and len(text) > 50:
+            if text and w < tw * 0.4 and len(text) > 50:
                 add = call_chain(WRITER_CHAIN, SYSTEM_PROMPT,
                                  f"请续写 300 字，承接：\n{text[-100:]}\n\n只输出续写正文：",
                                  max_tokens=THINKING_FLOOR_TOKENS)
                 if add.strip():
-                    scene_texts.append("\n\n" + add.strip())
+                    combined = f"{text}\n\n{add.strip()}"
+                    if not scene_output_issue(combined, tw, "\n\n".join(scene_texts)):
+                        text = combined
+                    else:
+                        print("  [续写] 补写会超长或重复，保留已验收场景")
+            if text:
+                scene_texts.append(text)
+                prev_text = text
+            else:
+                lost_scenes.append(si + 1)
+                print(f"  [WARN] 场景 {stage} 三次重试仍无合格正文，"
+                      f"本章将残缺 {len(scene_texts)}/{len(scenes)} 场景")
             time.sleep(args.chapter_wait)
 
         full_text = "\n\n".join(scene_texts)
@@ -1258,12 +1300,12 @@ def main():
                              max_tokens=int(target * 1.8))
             if add.strip():
                 ok_c, why_c = patch_gate(add, base_text=full_text, genre=args.genre,
-                                         max_words=int(target * 2.5))
-                if ok_c:
+                                         max_words=chapter_word_limit(target))
+                if ok_c and not scene_output_issue(f"{full_text}\n\n{add.strip()}", target):
                     full_text += "\n\n" + add.strip()
                     w = count_words(full_text)
                 else:
-                    print(f"  [续写] 产出被拒（{why_c}），保留原文")
+                    print(f"  [续写] 产出被拒（{why_c or '合并后超长或重复'}），保留原文")
 
         # 空章节保护：场景全部失败且续写也失败（通常为全线限流）时，
         # 跳过本章——避免空正文喂给编辑产生「解释性回复」被误存为正文。
@@ -1275,16 +1317,20 @@ def main():
         # 3) 去AI味润色（editor）——字数下限守卫：润色是去AI味不是删内容，
         #    低于原文 85% 视为过度压缩（实测曾有 3805→1921 砍半案例），拒绝采纳
         edited = call_chain(EDITOR_CHAIN, EDITOR_SYS,
-                            editor_prompt(full_text, style_block=STYLE_BLOCK),
+                            editor_prompt(full_text, style_block=STYLE_BLOCK,
+                                          target_words=target),
                             max_tokens=int(w * 2.0) + 800)
         if edited:
             w_edited = count_words(edited)
             ok_ed, why_ed = patch_gate(edited, genre=args.genre, max_words=10 ** 9)
-            if w_edited >= w * EDITOR_MIN_RATIO and ok_ed:
+            if w_edited >= w * EDITOR_MIN_RATIO and w_edited <= chapter_word_limit(target):
                 print(f"  [编辑] 润色完成 {w} -> {w_edited} 字（AI味密度对比见质检）")
                 final_text = edited
             elif not ok_ed:
                 print(f"  [编辑] ⚠ 润色产出被拒（{why_ed}），保留原文")
+                final_text = full_text
+            elif w_edited > chapter_word_limit(target):
+                print(f"  [编辑] 润色产出超长（{w_edited} 字 > 上限 {chapter_word_limit(target)} 字），保留原文")
                 final_text = full_text
             else:
                 print(f"  [编辑] {compress_warn_label(full_text, edited)}")
@@ -1405,7 +1451,8 @@ def main():
                     rw = call_chain(EDITOR_CHAIN, EDITOR_SYS,
                                     rewrite_prompt(final_text, comment, scores),
                                     max_tokens=int(w * 1.6) + 500)
-                    rw = apply_text_patch(final_text, rw, args.genre, tag="自动重写")
+                    rw = apply_text_patch(final_text, rw, args.genre, tag="自动重写",
+                                         max_words=chapter_word_limit(target))
                     if rw != final_text:
                         w_old = count_words(final_text)
                         final_text = rw
@@ -1423,7 +1470,8 @@ def main():
         rv = review_chapter(final_text, last_summary, idx, args.genre, protagonist,
                             review_world_terms, has_hook=has_ending_hook(final_text))
         if needs_fix(rv, args.review_pass):
-            fp = fix_prompt(rv, final_text, review_world_terms)
+            fp = fix_prompt(rv, final_text, review_world_terms,
+                            max_words=chapter_word_limit(target))
             if not fp.strip():
                 # 只剩「建议」级问题：不值得为它花一次 LLM 调用
                 print(f"  [评审] {rv['score']} 分（仅剩建议项，不触发定点修）")
@@ -1435,16 +1483,18 @@ def main():
                     EDITOR_CHAIN, SYSTEM_PROMPT,
                     fp,
                     max_tokens=int(count_words(final_text) * 2.2) + 800)
-                fixed = apply_text_patch(final_text, fixed, args.genre, tag="评审修")
+                fixed = apply_text_patch(final_text, fixed, args.genre, tag="评审修",
+                                     max_words=chapter_word_limit(target))
                 if fixed != final_text:
                     rv2 = review_chapter(fixed, last_summary, idx, args.genre, protagonist,
                                          review_world_terms, has_hook=has_ending_hook(fixed))
                     print(f"  [评审] 修后 {rv2['score']} 分（原 {rv['score']} 分）")
-                    if rv2["score"] >= rv["score"] and \
-                            len(rv2.get("blockers") or []) <= len(rv.get("blockers") or []):
+                    accepted, reason = quality_repair_candidate(
+                        final_text, fixed, rv, rv2, target, require_dialogue_gain=False)
+                    if accepted:
                         final_text, rv = fixed, rv2
                     else:
-                        print("  [评审] 修后未改善或新增阻断项，丢弃这次的修")
+                        print(f"  [评审] 修后未采纳（{reason}），丢弃这次的修")
         else:
             print(f"  [评审] {rv['score']} 分 达线")
         redline_veto = (rv.get("redline") or {}).get("veto") or []
@@ -1472,7 +1522,8 @@ def main():
                                          review_world_terms, has_hook=has_ending_hook(cand))
                 if rv_head["score"] >= (reviews[-1]["score"] if reviews else 0) and \
                         len(rv_head.get("blockers") or []) <= \
-                        len((reviews[-1].get("blockers") if reviews else None) or []):
+                        len((reviews[-1].get("blockers") if reviews else None) or []) and \
+                        count_words(cand) <= chapter_word_limit(target):
                     print(f"  [首屏] 已强化（评审 {rv_head['score']} 分）")
                     final_text = cand
                     if reviews:
@@ -1556,7 +1607,8 @@ def main():
                                    "ok": False})
                 else:
                     _ok, _why = accept_payoff_repair(
-                        final_text, _pf, registry=registry_block(registry))
+                        final_text, _pf, registry=registry_block(registry),
+                        max_words=chapter_word_limit(target))
                     if _ok:
                         print(f"    [爽点补修] 采纳：{_why}")
                         final_text = _pf
@@ -1590,6 +1642,11 @@ def main():
                                    "desc": f"{fb.get('type', 'fabricated')}: "
                                            f"{str(fb.get('claim', ''))[:60]}"})
 
+        final_word_count = count_words(final_text)
+        if final_word_count > chapter_word_limit(target):
+            issues.append({"type": "overlong",
+                           "desc": f"本章 {final_word_count} 字，超过上限 {chapter_word_limit(target)} 字"})
+            print(f"  [WARN] 本章仍超长：{final_word_count} > {chapter_word_limit(target)}")
         chapter_record = {
             "idx": idx,
             "title": title_ok,

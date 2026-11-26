@@ -2,8 +2,92 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:novel_writer/ai_pipeline/models/ai_pipeline_models.dart';
 import 'package:novel_writer/ai_pipeline/services/pipeline_qa.dart';
 import 'package:novel_writer/core/constants/app_constants.dart';
+import 'package:novel_writer/engine/quality/fanqie_gate_checker.dart';
 
 void main() {
+  group('PipelineQa 生成采纳闸', () {
+    test('场景超长与长块重复均拒收，边界内正常稿放行', () {
+      final String unique = List<String>.generate(
+        810,
+        (int i) => String.fromCharCode(0x4e00 + i),
+      ).join();
+      expect(
+        PipelineQa.sceneOutputIssue('字' * 900, targetWords: 600),
+        contains('场景超长'),
+      );
+      expect(PipelineQa.sceneOutputIssue(unique, targetWords: 600), isEmpty);
+      final String uniqueBlock = List<String>.generate(
+        150,
+        (int i) => String.fromCharCode(0x4e00 + i),
+      ).join();
+      expect(
+        FanqieGateChecker.hasLongExactRepeat('前缀。$uniqueBlock\n\n$uniqueBlock'),
+        isTrue,
+      );
+      final String block = '陆昭沿暗道向前，盐霜从石缝落下，他停下来听了很久。' * 6;
+      expect(
+        PipelineQa.sceneOutputIssue('$block\n\n$block', targetWords: 600),
+        contains('场景内大段重复'),
+      );
+      expect(
+        PipelineQa.sceneOutputIssue(
+          block,
+          targetWords: 600,
+          existingText: block,
+        ),
+        contains('与已完成场景大段重复'),
+      );
+    });
+
+    test('爽点补修拒绝超章上限与新增长段重复', () {
+      const String original = '他推开门。屋里空无一人。';
+      final String base = List<String>.filled(60, original).join();
+      final String block = '他推开门，当众打脸，众人骇然色变。' * 8;
+      final (bool maxOk, String maxWhy) = PipelineQa.acceptPayoffRepair(
+        base,
+        '$base打脸。',
+        maxWords: 500,
+      );
+      expect(maxOk, isFalse);
+      expect(maxWhy, contains('修复后超长'));
+      final (bool repeatOk, String repeatWhy) = PipelineQa.acceptPayoffRepair(
+        base,
+        '$base\n\n$block\n\n$block',
+      );
+      expect(repeatOk, isFalse);
+      expect(repeatWhy, contains('新增长段重复'));
+    });
+
+    test('章节清理稿不劣化才采纳', () {
+      final String original = List<String>.generate(
+        50,
+        (int i) => '“走。”陆昭推开第${i + 1}扇舱门，盐霜落在不同石阶上。',
+      ).join();
+      final String fix = List<String>.generate(
+        50,
+        (int i) => '“跟上。”陆昭点亮第${i + 1}盏油灯，潮水拍响不同船板。',
+      ).join();
+      final (bool ok, String why) = PipelineQa.acceptChapterRepair(
+        original,
+        fix,
+        maxWords: 1200,
+      );
+      expect(ok, isTrue, reason: why);
+      final String block = '陆昭沿暗道向前，盐霜从石缝落下，他停下来听了很久。' * 10;
+      expect(
+        FanqieGateChecker.intraRepeat('$original\n\n$block\n\n$block').blocks,
+        greaterThan(0),
+      );
+      final (bool badOk, String badWhy) = PipelineQa.acceptChapterRepair(
+        original,
+        '$original\n\n$block\n\n$block',
+        maxWords: 1600,
+      );
+      expect(badOk, isFalse);
+      expect(badWhy, contains('新增长段重复'));
+    });
+  });
+
   group('PipelineQa.aiEchoPct', () {
     test('AI 味密集文本密度高', () {
       const String text = '他仿佛看到了希望，嘴角勾起一抹笑意，眼底闪过一道光，似乎一切都有了转机。';
@@ -39,20 +123,17 @@ void main() {
 
     test('段尾无标点时末尾缓冲仍参与相似度', () {
       expect(
-        PipelineQa.adjacentRepetition(
-            '他走过长街风裹着雨吹落檐角灯笼\n\n他走过长街风裹着雨吹落檐角灯笼'),
+        PipelineQa.adjacentRepetition('他走过长街风裹着雨吹落檐角灯笼\n\n他走过长街风裹着雨吹落檐角灯笼'),
         greaterThan(0.5),
       );
       // 末尾只剩单字（缓冲 <2 字）也应安全清空，不参与成词。
       expect(
-        PipelineQa.adjacentRepetition(
-            '他走过长街风裹着雨吹落檐角灯笼\n\n他走过长街风裹着雨吹落檐角灯笼。甲'),
+        PipelineQa.adjacentRepetition('他走过长街风裹着雨吹落檐角灯笼\n\n他走过长街风裹着雨吹落檐角灯笼。甲'),
         greaterThan(0.5),
       );
       // 分隔符紧跟 0~1 个汉字（缓冲 <2 字）→ 走清空分支而非入集。
       expect(
-        PipelineQa.adjacentRepetition(
-            '风，停在了长街的尽头，灯还亮着。\n\n风，停在了长街的尽头，灯还亮着。'),
+        PipelineQa.adjacentRepetition('风，停在了长街的尽头，灯还亮着。\n\n风，停在了长街的尽头，灯还亮着。'),
         greaterThan(0.5),
       );
     });
@@ -120,9 +201,11 @@ void main() {
   String aiHeavyText() {
     final StringBuffer b = StringBuffer();
     for (int i = 0; i < 6; i++) {
-      b.writeln('然而他的瞳的孔的神色在灯下微微的变了。'
-          '因此他的心的底的念头在这一刻轻轻的散了。'
-          '于是他的肩的线的轮廓在风里缓缓的暗了。');
+      b.writeln(
+        '然而他的瞳的孔的神色在灯下微微的变了。'
+        '因此他的心的底的念头在这一刻轻轻的散了。'
+        '于是他的肩的线的轮廓在风里缓缓的暗了。',
+      );
       b.writeln();
       b.writeln(i.isEven ? '他的眼底的光淡淡的浮起。' : '他的掌心发烫的厉害。');
       b.writeln();
@@ -137,19 +220,18 @@ void main() {
       '他沿着长街走了一程，风从巷口吹过来，带着潮气。\n\n' * paras;
 
   PipelineChapter chapter(String content, {int idx = 1}) => PipelineChapter(
-        idx: idx,
-        title: '第$idx章',
-        content: content,
-        rawWords: 0,
-        words: AppConstants.countWords(content),
-      );
+    idx: idx,
+    title: '第$idx章',
+    content: content,
+    rawWords: 0,
+    words: AppConstants.countWords(content),
+  );
 
   group('PipelineQa.chapterReport', () {
     test('干净文本：字段齐全且判定不需润色', () {
-      final Map<String, dynamic> r = PipelineQa.chapterReport(chapter(
-        '他沿着长街走了一程，风从巷口吹过来，带着潮气。他数着砖缝，一共三百二十一道。',
-        idx: 2,
-      ));
+      final Map<String, dynamic> r = PipelineQa.chapterReport(
+        chapter('他沿着长街走了一程，风从巷口吹过来，带着潮气。他数着砖缝，一共三百二十一道。', idx: 2),
+      );
       expect(r['idx'], 2);
       expect(r['words'], isA<int>());
       expect(r['hasHook'], isFalse);
@@ -169,7 +251,9 @@ void main() {
     });
 
     test('AI 腔长文：档位 ≥3 且判定需要润色', () {
-      final Map<String, dynamic> r = PipelineQa.chapterReport(chapter(aiHeavyText()));
+      final Map<String, dynamic> r = PipelineQa.chapterReport(
+        chapter(aiHeavyText()),
+      );
       expect(r['aiDeepLevel'] as int, greaterThanOrEqualTo(3));
       expect(r['needsPolish'], isTrue);
     });
@@ -177,24 +261,29 @@ void main() {
 
   group('PipelineQa.styleFingerprintMetrics', () {
     test('空文本三项全 0', () {
-      expect(
-        PipelineQa.styleFingerprintMetrics(''),
-        <String, double>{
-          'metaphorDensity': 0.0,
-          'singleParaRate': 0.0,
-          'bodyReactionDensity': 0.0,
-        },
-      );
+      expect(PipelineQa.styleFingerprintMetrics(''), <String, double>{
+        'metaphorDensity': 0.0,
+        'singleParaRate': 0.0,
+        'bodyReactionDensity': 0.0,
+      });
     });
 
     test('AI 腔样板：比喻 / 单句成段 / 身体反应三项均超标', () {
-      final Map<String, double> m = PipelineQa.styleFingerprintMetrics(aiHeavyText());
-      expect(m['metaphorDensity']!,
-          greaterThan(PipelineQa.styleFpLimits['metaphorDensity']!));
-      expect(m['singleParaRate']!,
-          greaterThan(PipelineQa.styleFpLimits['singleParaRate']!));
-      expect(m['bodyReactionDensity']!,
-          greaterThan(PipelineQa.styleFpLimits['bodyReactionDensity']!));
+      final Map<String, double> m = PipelineQa.styleFingerprintMetrics(
+        aiHeavyText(),
+      );
+      expect(
+        m['metaphorDensity']!,
+        greaterThan(PipelineQa.styleFpLimits['metaphorDensity']!),
+      );
+      expect(
+        m['singleParaRate']!,
+        greaterThan(PipelineQa.styleFpLimits['singleParaRate']!),
+      );
+      expect(
+        m['bodyReactionDensity']!,
+        greaterThan(PipelineQa.styleFpLimits['bodyReactionDensity']!),
+      );
     });
   });
 
@@ -224,52 +313,54 @@ void main() {
 
   group('PipelineQa.chapterIssues', () {
     test('缺钩 + 开场迟缓 + 爽点过淡：三类告警同时出现', () {
-      final List<String> issues =
-          PipelineQa.chapterIssues(chapter(blandLongText()));
+      final List<String> issues = PipelineQa.chapterIssues(
+        chapter(blandLongText()),
+      );
       expect(issues.any((String e) => e.contains('章末疑似缺少钩子')), isTrue);
-      expect(
-          issues.any((String e) => e.contains('开场 300 字未检测到变故')), isTrue);
+      expect(issues.any((String e) => e.contains('开场 300 字未检测到变故')), isTrue);
       expect(issues.any((String e) => e.contains('爽点过淡')), isTrue);
     });
 
     test('含蓄变强流：有异动无直白爽点 → 只提示外显爽点偏少', () {
-      final List<String> issues =
-          PipelineQa.chapterIssues(chapter(aiHeavyText() * 4, idx: 2));
+      final List<String> issues = PipelineQa.chapterIssues(
+        chapter(aiHeavyText() * 4, idx: 2),
+      );
       expect(issues.any((String e) => e.contains('含蓄变强流')), isTrue);
       expect(issues.any((String e) => e.contains('爽点过淡')), isFalse);
       expect(issues.any((String e) => e.contains('AI 腔偏重')), isTrue);
     });
     test('爽点存在但侧面反响偏弱：提示补齐三视角震惊环', () {
-      final String thrillWithoutReaction =
-          '系统激活！恭喜宿主获得神级奖励！\n\n' * 120;
-      final List<String> issues =
-          PipelineQa.chapterIssues(chapter(thrillWithoutReaction, idx: 2));
+      final String thrillWithoutReaction = '系统激活！恭喜宿主获得神级奖励！\n\n' * 120;
+      final List<String> issues = PipelineQa.chapterIssues(
+        chapter(thrillWithoutReaction, idx: 2),
+      );
       expect(issues.any((String e) => e.contains('侧面反响偏弱')), isTrue);
     });
 
     test('侧面反响充足时不报侧面反响偏弱', () {
       final String thrillWithReaction =
           '系统激活！周围众人倒吸一口凉气，失声惊呼：“这怎么可能？！”\n\n' * 120;
-      final List<String> issues =
-          PipelineQa.chapterIssues(chapter(thrillWithReaction, idx: 2));
+      final List<String> issues = PipelineQa.chapterIssues(
+        chapter(thrillWithReaction, idx: 2),
+      );
       expect(issues.any((String e) => e.contains('侧面反响偏弱')), isFalse);
     });
 
     test('爽点前置泄洪：爽点全在前半段 → 落点告警', () {
       // 命中 2 处且都落在前半段；汉字 >1500 过落点判定的字数门。
-      final String front =
-          '顿悟。${'文字填充。' * 80}识破。${'文字填充。' * 320}';
-      final List<String> issues =
-          PipelineQa.chapterIssues(chapter(front, idx: 2));
+      final String front = '顿悟。${'文字填充。' * 80}识破。${'文字填充。' * 320}';
+      final List<String> issues = PipelineQa.chapterIssues(
+        chapter(front, idx: 2),
+      );
       expect(issues.any((String e) => e.contains('爽点前置泄洪')), isTrue);
       expect(issues.any((String e) => e.contains('压抑过长')), isFalse);
     });
 
     test('压抑过长：首个爽点晚于全章 60% → 落点告警', () {
-      final String late =
-          '${'文字填充。' * 400}顿悟。${'文字填充。' * 100}识破。';
-      final List<String> issues =
-          PipelineQa.chapterIssues(chapter(late, idx: 2));
+      final String late = '${'文字填充。' * 400}顿悟。${'文字填充。' * 100}识破。';
+      final List<String> issues = PipelineQa.chapterIssues(
+        chapter(late, idx: 2),
+      );
       expect(issues.any((String e) => e.contains('压抑过长')), isTrue);
       expect(issues.any((String e) => e.contains('爽点前置泄洪')), isFalse);
     });
@@ -277,7 +368,8 @@ void main() {
     test('章末三件套收尾 → 三件套告警 + 无钩告警（降级生效）', () {
       const String filler = '他数着砖缝，一共三百二十一道。';
       final List<String> issues = PipelineQa.chapterIssues(
-          chapter('${filler * 8}掌心发烫。', idx: 2));
+        chapter('${filler * 8}掌心发烫。', idx: 2),
+      );
       expect(issues.any((String e) => e.contains('章末三件套收尾')), isTrue);
       expect(issues.any((String e) => e.contains('章末疑似缺少钩子')), isTrue);
     });
@@ -301,8 +393,7 @@ void main() {
 
     test('全部爽点在前半段 → front_loaded', () {
       final ({String verdict, int hits, double first, double last}) p =
-          PipelineQa.releaseProfile(
-              '顿悟。${filler * 60}识破。${filler * 150}');
+          PipelineQa.releaseProfile('顿悟。${filler * 60}识破。${filler * 150}');
       expect(p.verdict, 'front_loaded');
       expect(p.hits, 2);
       expect(p.last, lessThan(0.5));
@@ -310,8 +401,7 @@ void main() {
 
     test('首个爽点晚于 60% → late_start', () {
       final ({String verdict, int hits, double first, double last}) p =
-          PipelineQa.releaseProfile(
-              '${filler * 160}顿悟。${filler * 40}识破。');
+          PipelineQa.releaseProfile('${filler * 160}顿悟。${filler * 40}识破。');
       expect(p.verdict, 'late_start');
       expect(p.first, greaterThan(0.6));
     });
@@ -319,23 +409,21 @@ void main() {
     test('爽点跨越后半段 → ok', () {
       final ({String verdict, int hits, double first, double last}) p =
           PipelineQa.releaseProfile(
-              '${filler * 70}顿悟。${filler * 60}识破。${filler * 60}');
+            '${filler * 70}顿悟。${filler * 60}识破。${filler * 60}',
+          );
       expect(p.verdict, 'ok');
       expect(p.first, lessThanOrEqualTo(0.6));
       expect(p.last, greaterThanOrEqualTo(0.5));
     });
 
     test('评审证据串：异常档带 rhythm 限分，正常档带 ✅（与 Python 同文）', () {
-      final String ok =
-          '${filler * 70}顿悟。${filler * 60}识破。${filler * 60}';
+      final String ok = '${filler * 70}顿悟。${filler * 60}识破。${filler * 60}';
       expect(PipelineQa.releaseEvFragment(ok), contains('结构正常'));
       final String late = '${filler * 160}顿悟。${filler * 40}识破。';
-      expect(PipelineQa.releaseEvFragment(late),
-          contains('rhythm 维度不应高于 60'));
+      expect(PipelineQa.releaseEvFragment(late), contains('rhythm 维度不应高于 60'));
       final String front = '顿悟。${filler * 60}识破。${filler * 150}';
       expect(PipelineQa.releaseEvFragment(front), contains('前置泄洪'));
-      expect(PipelineQa.releaseEvFragment(filler * 200),
-          contains('落点不适用'));
+      expect(PipelineQa.releaseEvFragment(filler * 200), contains('落点不适用'));
     });
   });
 
@@ -366,31 +454,23 @@ void main() {
     });
 
     test('三件套 + 真实钩子词 → 仍有钩', () {
-      expect(
-        PipelineQa.hasEndingHook('${filler * 8}掌心发烫，脚步声骤然逼近。'),
-        isTrue,
-      );
+      expect(PipelineQa.hasEndingHook('${filler * 8}掌心发烫，脚步声骤然逼近。'), isTrue);
     });
 
     test('三件套 + 问号悬念 → 仍有钩（悬念通道优先）', () {
-      expect(
-        PipelineQa.hasEndingHook('${filler * 8}掌心发烫，是谁？'),
-        isTrue,
-      );
+      expect(PipelineQa.hasEndingHook('${filler * 8}掌心发烫，是谁？'), isTrue);
     });
 
     test('常规钩子词不受降级影响', () {
-      expect(
-        PipelineQa.hasEndingHook('${filler * 8}就在这时，门外传来一阵脚步声。'),
-        isTrue,
-      );
+      expect(PipelineQa.hasEndingHook('${filler * 8}就在这时，门外传来一阵脚步声。'), isTrue);
       expect(PipelineQa.hasEndingHook(filler * 8), isFalse);
     });
   });
 
   group('PipelineQa.repetitionAndRhythm（合并入口）', () {
     test('与两个单指标入口逐值一致（共用同一份段落切分）', () {
-      const String text = '他走进院子，看见屋檐下挂着两盏灯笼。\n\n'
+      const String text =
+          '他走进院子，看见屋檐下挂着两盏灯笼。\n\n'
           '他走进院子，看见屋檐下挂着两盏灯笼。\n\n'
           '雪落下来，压弯了枝头，远处有人喊了一声。';
       final ({double repetition, double rhythm}) rr =
@@ -420,15 +500,17 @@ void main() {
     // 抓「含蓄异动把外显爽点断供掩盖」——既有「双低」闸门对此结构性漏检
     // （真实成书 14 本里 ✨ 恒高 ~2.2/千字，双低几乎永不成立）。
     test('全书有外显爽点则无断供带', () {
-      expect(PipelineQa.payoffDroughtZones(<double>[0.67, 0.79, 0.60]),
-          isEmpty);
+      expect(
+        PipelineQa.payoffDroughtZones(<double>[0.67, 0.79, 0.60]),
+        isEmpty,
+      );
     });
 
     test('连续 2 章不算断供（正常节奏起伏，不误报）', () {
       expect(
-          PipelineQa.payoffDroughtZones(
-              <double>[0.2, 0.3, 0.9, 0.2, 0.25]),
-          isEmpty);
+        PipelineQa.payoffDroughtZones(<double>[0.2, 0.3, 0.9, 0.2, 0.25]),
+        isEmpty,
+      );
     });
 
     test('连续 3 章判为断供带', () {
@@ -442,8 +524,16 @@ void main() {
 
     test('多段断供 + 末尾连低收口', () {
       final List<({int start, int end, int chapters})> z =
-          PipelineQa.payoffDroughtZones(
-              <double>[0.2, 0.2, 0.2, 1.2, 0.1, 0.1, 0.1, 0.1]);
+          PipelineQa.payoffDroughtZones(<double>[
+            0.2,
+            0.2,
+            0.2,
+            1.2,
+            0.1,
+            0.1,
+            0.1,
+            0.1,
+          ]);
       expect(z.length, 2);
       expect(z[0].chapters, 3);
       expect(z[1].start, 4);
@@ -452,15 +542,21 @@ void main() {
 
     test('阈值边界：等于 0.5 不算低', () {
       expect(PipelineQa.payoffDroughtZones(<double>[0.5, 0.5, 0.5]), isEmpty);
-      expect(PipelineQa.payoffDroughtZones(<double>[0.49, 0.49, 0.49]).length,
-          1);
+      expect(
+        PipelineQa.payoffDroughtZones(<double>[0.49, 0.49, 0.49]).length,
+        1,
+      );
     });
 
     test('minRun 可调 + 空/短输入安全', () {
-      expect(PipelineQa.payoffDroughtZones(<double>[0.1, 0.1], minRun: 3),
-          isEmpty);
-      expect(PipelineQa.payoffDroughtZones(<double>[0.1, 0.1], minRun: 2).length,
-          1);
+      expect(
+        PipelineQa.payoffDroughtZones(<double>[0.1, 0.1], minRun: 3),
+        isEmpty,
+      );
+      expect(
+        PipelineQa.payoffDroughtZones(<double>[0.1, 0.1], minRun: 2).length,
+        1,
+      );
       expect(PipelineQa.payoffDroughtZones(<double>[]), isEmpty);
       expect(PipelineQa.payoffDroughtZones(<double>[0.1]), isEmpty);
     });
@@ -478,22 +574,29 @@ void main() {
       final List<({int start, int end, int chapters})> z =
           PipelineQa.payoffDroughtZones(series);
       expect(z, isNotEmpty);
-      final int inZone =
-          z.fold<int>(0, (int s, ({int chapters, int end, int start}) v) =>
-              s + v.chapters);
+      final int inZone = z.fold<int>(
+        0,
+        (int s, ({int chapters, int end, int start}) v) => s + v.chapters,
+      );
       expect(inZone / series.length, greaterThan(0.5));
     });
   });
 
   group('PipelineQa.payoffDroughtEvFragment', () {
     test('无断供带返回空串（不污染评审证据）', () {
-      expect(PipelineQa.payoffDroughtEvFragment(<double>[1.0, 1.2, 0.9]),
-          isEmpty);
+      expect(
+        PipelineQa.payoffDroughtEvFragment(<double>[1.0, 1.2, 0.9]),
+        isEmpty,
+      );
     });
 
     test('含断供带时给出章数、区间与判档指引', () {
-      final String ev =
-          PipelineQa.payoffDroughtEvFragment(<double>[0.2, 0.2, 0.2, 0.2]);
+      final String ev = PipelineQa.payoffDroughtEvFragment(<double>[
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+      ]);
       expect(ev, contains('外显爽点断供'));
       expect(ev, contains('连续 4 章'));
       expect(ev, contains('第1-4章(4章)'));
@@ -558,15 +661,14 @@ void main() {
       final singleChapter = <String>[
         for (int c = 0; c < 8; c++) '青苔。\n\n${'石砖与风灌进巷子。' * 200}',
       ];
-      final terms = PipelineQa.crossChapterImagery(singleChapter)
-          .map((h) => h.term)
-          .toList();
+      final terms = PipelineQa.crossChapterImagery(
+        singleChapter,
+      ).map((h) => h.term).toList();
       expect(terms, isNot(contains('青苔')));
     });
 
     test('章数不足 spreadChapters 时不判（样本太小无统计意义）', () {
-      final few = List<String>.generate(
-          2, (int _) => '青苔。\n\n${'石砖。' * 200}');
+      final few = List<String>.generate(2, (int _) => '青苔。\n\n${'石砖。' * 200}');
       expect(PipelineQa.crossChapterImagery(few), isEmpty);
     });
 
@@ -584,13 +686,16 @@ void main() {
       ];
       final varied = <String>[
         for (int c = 0; c < banks.length; c++)
-            '${banks[c][0]}映着光。\n\n'
-            '${banks[c][1]}压出影子。\n\n'
-            '${banks[c][2]}渗进水痕。',
+          '${banks[c][0]}映着光。\n\n'
+              '${banks[c][1]}压出影子。\n\n'
+              '${banks[c][2]}渗进水痕。',
       ];
       for (final h in PipelineQa.crossChapterImagery(varied)) {
-        expect(h.chapters, lessThan(6),
-            reason: '「${h.term}」x${h.total} 不该被判为跨章复读');
+        expect(
+          h.chapters,
+          lessThan(6),
+          reason: '「${h.term}」x${h.total} 不该被判为跨章复读',
+        );
       }
     });
 
@@ -599,16 +704,16 @@ void main() {
       // 与「青苔」性质完全不同，故必须被 imageryCommonStop 拦掉。
       final commonWord = <String>[
         for (int c = 0; c < 10; c++)
-            '他走上台阶。\n\n'
-            '台阶下站着人。\n\n'
-            '台阶很窄。\n\n'
-            '扶着台阶站住。\n\n'
-            '台阶尽头有光。'
-            '${'台阶一级一级往上。' * 4}',
+          '他走上台阶。\n\n'
+              '台阶下站着人。\n\n'
+              '台阶很窄。\n\n'
+              '扶着台阶站住。\n\n'
+              '台阶尽头有光。'
+              '${'台阶一级一级往上。' * 4}',
       ];
-      final terms = PipelineQa.crossChapterImagery(commonWord)
-          .map((h) => h.term)
-          .toList();
+      final terms = PipelineQa.crossChapterImagery(
+        commonWord,
+      ).map((h) => h.term).toList();
       expect(terms, isNot(contains('台阶')));
     });
 
@@ -618,29 +723,26 @@ void main() {
       // 那是夹具密度不够，不是检测器漏报。
       final withHero = <String>[
         for (int c = 0; c < 10; c++)
-            '青苔爬上墙根，青苔很滑，青苔发苦。\n\n'
-            '青苔沿着裂缝长，青苔边缘发白，青苔下藏着一枚钉。\n\n'
-            '陆沉走进巷子，陆沉抬头，陆沉停下。\n\n'
-            '风从巷口灌进来，陆沉咳了一声，陆沉退了半步。\n\n'
-            '灯灭了，陆沉站在原地，陆沉没动。'
-            '${'陆沉的影子被拉长，陆沉抬手，陆沉咬牙。' * (c + 2)}',
+          '青苔爬上墙根，青苔很滑，青苔发苦。\n\n'
+              '青苔沿着裂缝长，青苔边缘发白，青苔下藏着一枚钉。\n\n'
+              '陆沉走进巷子，陆沉抬头，陆沉停下。\n\n'
+              '风从巷口灌进来，陆沉咳了一声，陆沉退了半步。\n\n'
+              '灯灭了，陆沉站在原地，陆沉没动。'
+              '${'陆沉的影子被拉长，陆沉抬手，陆沉咬牙。' * (c + 2)}',
       ];
       // 不排除：人名也在候选里（频次远高于青苔，会排在前面）
-      final withName = PipelineQa.crossChapterImagery(withHero)
-          .map((h) => h.term)
-          .toList();
-      expect(withName, contains('陆沉'),
-          reason: '未排除时人名应出现在候选里（频次够高）');
+      final withName = PipelineQa.crossChapterImagery(
+        withHero,
+      ).map((h) => h.term).toList();
+      expect(withName, contains('陆沉'), reason: '未排除时人名应出现在候选里（频次够高）');
 
       // 排除人名后：人名消失，真正的意象复读浮出水面
-      final withoutName = PipelineQa.crossChapterImagery(withHero,
-              exclude: <String>['陆沉'])
-          .map((h) => h.term)
-          .toList();
-      expect(withoutName, isNot(contains('陆沉')),
-          reason: 'exclude 应把人名剔出候选');
-      expect(withoutName, contains('青苔'),
-          reason: '排除人名后应抓出真正的意象复读');
+      final withoutName = PipelineQa.crossChapterImagery(
+        withHero,
+        exclude: <String>['陆沉'],
+      ).map((h) => h.term).toList();
+      expect(withoutName, isNot(contains('陆沉')), reason: 'exclude 应把人名剔出候选');
+      expect(withoutName, contains('青苔'), reason: '排除人名后应抓出真正的意象复读');
     });
 
     test('空书不抛异常', () {
@@ -660,55 +762,67 @@ void main() {
     // 夹具须过 minWords=800 的门槛（与真机章 2500~4000 字同量级），
     // 否则会被「短章不判」的护栏挡掉——那不是缺陷，是刻意的降噪。
     // 30 段 ×22 汉字 = 660，不够；40 段才过线，故这里用 40。
-    String narration() => List<String>.filled(
-        40, '他沿着长廊慢慢走下来，青砖在脚下发出沉闷的声响。').join();
+    String narration() =>
+        List<String>.filled(40, '他沿着长廊慢慢走下来，青砖在脚下发出沉闷的声响。').join();
 
-    String talky() => List<String>.filled(
-        20, '“你到底想做什么？”他问。“我没想做什么。”她答。').join();
+    String talky() =>
+        List<String>.filled(20, '“你到底想做什么？”他问。“我没想做什么。”她答。').join();
 
     test('抓出零对白章（真机第 5/9 章形态）', () {
       // 先确认夹具规模达标，避免误判成「没抓到」实为「被护栏挡掉」。
       // 门槛 minWords 判的是**汉字数**（AppConstants.countWords），
       // 故此处用汉字数自查，不能用 String.length（含标点会偏大）。
       final int nan = AppConstants.countWords(narration());
-      expect(nan, greaterThan(800),
-          reason: '夹具需过 minWords=800（汉字数），否则零对白章会被护栏挡掉');
+      expect(
+        nan,
+        greaterThan(800),
+        reason: '夹具需过 minWords=800（汉字数），否则零对白章会被护栏挡掉',
+      );
       final List<({int idx, String content})> chapters =
           <({int idx, String content})>[
-        for (int i = 1; i <= 4; i++)
-          (idx: i, content: i.isEven ? narration() : talky()),
-      ];
+            for (int i = 1; i <= 4; i++)
+              (idx: i, content: i.isEven ? narration() : talky()),
+          ];
       final hits = PipelineQa.dialogueCollapseChapters(chapters);
       expect(hits.map((h) => h.idx), <int>[2, 4]);
     });
 
     test('对白充足的章不判塌陷', () {
-      final List<({int idx, String content})> chapters = <({int idx, String content})>[
-        for (int i = 1; i <= 3; i++) (idx: i, content: talky()),
-      ];
+      final List<({int idx, String content})> chapters =
+          <({int idx, String content})>[
+            for (int i = 1; i <= 3; i++) (idx: i, content: talky()),
+          ];
       expect(PipelineQa.dialogueCollapseChapters(chapters), isEmpty);
     });
 
     test('短章不判（样本太小，对白占比天然低）', () {
-      final List<({int idx, String content})> chapters = <({int idx, String content})>[
-        (idx: 1, content: '他走。'),
-        (idx: 2, content: '又走了。'),
-        (idx: 3, content: '还在走。'),
-      ];
-      expect(PipelineQa.dialogueCollapseChapters(chapters), isEmpty,
-          reason: '不足 minWords 的章不该判塌陷');
+      final List<({int idx, String content})> chapters =
+          <({int idx, String content})>[
+            (idx: 1, content: '他走。'),
+            (idx: 2, content: '又走了。'),
+            (idx: 3, content: '还在走。'),
+          ];
+      expect(
+        PipelineQa.dialogueCollapseChapters(chapters),
+        isEmpty,
+        reason: '不足 minWords 的章不该判塌陷',
+      );
     });
 
     test('空书不抛异常', () {
-      expect(PipelineQa.dialogueCollapseChapters(<({int idx, String content})>[]),
-          isEmpty);
+      expect(
+        PipelineQa.dialogueCollapseChapters(<({int idx, String content})>[]),
+        isEmpty,
+      );
     });
   });
 
   group('PipelineQa.dialogueCollapseEvFragment', () {
     test('无塌陷时返回空串，不污染 qaEvidence', () {
-      final String talky =
-          List<String>.filled(20, '“你到底想做什么？”他问。“我没想做什么。”她答。').join();
+      final String talky = List<String>.filled(
+        20,
+        '“你到底想做什么？”他问。“我没想做什么。”她答。',
+      ).join();
       expect(
         PipelineQa.dialogueCollapseEvFragment(<({int idx, String content})>[
           (idx: 1, content: talky),
@@ -721,14 +835,15 @@ void main() {
     test('有塌陷时给出章号与占比，并带可执行的判档指引', () {
       // 同样要过 800 汉字门槛（30 段只有 660，不够）
       final String narration = List<String>.filled(
-          40, '他沿着长廊慢慢走下来，青砖在脚下发出沉闷的声响。').join();
-      final String ev = PipelineQa.dialogueCollapseEvFragment(
-        <({int idx, String content})>[
-          (idx: 1, content: narration),
-          (idx: 2, content: narration),
-          (idx: 3, content: narration),
-        ],
-      );
+        40,
+        '他沿着长廊慢慢走下来，青砖在脚下发出沉闷的声响。',
+      ).join();
+      final String ev =
+          PipelineQa.dialogueCollapseEvFragment(<({int idx, String content})>[
+            (idx: 1, content: narration),
+            (idx: 2, content: narration),
+            (idx: 3, content: narration),
+          ]);
       expect(ev, contains('对白塌陷'));
       expect(ev, contains('第1章'));
       expect(ev, contains('3/3'));

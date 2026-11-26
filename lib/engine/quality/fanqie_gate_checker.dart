@@ -46,7 +46,8 @@ class FanqieGateChecker {
   static final RegExp _sentSplit = RegExp(r'[。！？…；]+');
   static final RegExp _weatherOpen = RegExp(r'^\s*[^\n]{0,16}[雨雪霜雾风]');
   static final RegExp _namePat = RegExp(
-      r'([\u4e00-\u9fff]{2,3})[，,、]?(?:说|道|问|答|笑|喊|盯|看|抬头|转身|点头|摇头|皱眉|站|蹲|伸手|开口)');
+    r'([\u4e00-\u9fff]{2,3})[，,、]?(?:说|道|问|答|笑|喊|盯|看|抬头|转身|点头|摇头|皱眉|站|蹲|伸手|开口)',
+  );
 
   /// 空白扁平化（去空白用）。旧实现在 6 处内联 `RegExp(r'\s+')`，
   /// 其中两处位于段落两两比对的 O(n²) 循环里，每次配对都重编一次正则。
@@ -54,19 +55,17 @@ class FanqieGateChecker {
 
   /// 专名合法性校验 / 引号内片段 / 尾缀虚词（编译一次常驻）。
   static final RegExp _termOk = RegExp(r'^[\u4e00-\u9fffA-Za-z0-9·]{2,12}$');
-  static final RegExp _quotedTerm =
-      RegExp('[「『《“‘]([^\\n」』”’]{2,10})[」』”’]');
+  static final RegExp _quotedTerm = RegExp('[「『《“‘]([^\\n」』”’]{2,10})[」』”’]');
   static final RegExp _termTail = RegExp(r'[的地了]+$');
 
   /// 对白引号内片段（编译一次常驻）。
-  static final RegExp _dialogueQuote =
-      RegExp('[“"「『]([^”"」』]{1,200})[”"」』]');
+  static final RegExp _dialogueQuote = RegExp('[“"「『]([^”"」』]{1,200})[”"」』]');
 
   /// 冲突信号：首屏要带包袋。
-/// 值来自 [QualityRules.conflictWords]（rules/quality_rules.json 生成，40 词）。
-/// 2026-10-03 收编：本表原为 31 词硬编码，是 Python 表的真子集——实测
-/// Python 独有的 9 词在 123 份真实成书上命中 66 份（53.7%），即过半成书
-/// Dart 会漏判首屏冲突。收编后两端同源，不再有「子集漂移」。
+  /// 值来自 [QualityRules.conflictWords]（rules/quality_rules.json 生成，40 词）。
+  /// 2026-10-03 收编：本表原为 31 词硬编码，是 Python 表的真子集——实测
+  /// Python 独有的 9 词在 123 份真实成书上命中 66 份（53.7%），即过半成书
+  /// Dart 会漏判首屏冲突。收编后两端同源，不再有「子集漂移」。
   static const List<String> _conflict = QualityRules.conflictWords;
 
   /// 网文高频套句（同质化风险）。
@@ -76,22 +75,114 @@ class FanqieGateChecker {
 
   /// 「推进力」词：段落里出现即视为该段在推进剧情。
   static const List<String> _drive = <String>[
-    '说', '道', '问', '答', '喊', '笑', '看', '抓', '推', '砸', '拔', '转身',
-    '走', '跑', '冲', '拿', '递', '写', '敲', '点', '掀', '摸', '掏', '塞',
-    '死', '伤', '血', '钱', '字', '信', '刀', '枪', '门', '窗', '牌', '图',
-    '答应', '拒绝', '决定', '必须', '马上', '今晚', '三天', '名字',
+    '说',
+    '道',
+    '问',
+    '答',
+    '喊',
+    '笑',
+    '看',
+    '抓',
+    '推',
+    '砸',
+    '拔',
+    '转身',
+    '走',
+    '跑',
+    '冲',
+    '拿',
+    '递',
+    '写',
+    '敲',
+    '点',
+    '掀',
+    '摸',
+    '掏',
+    '塞',
+    '死',
+    '伤',
+    '血',
+    '钱',
+    '字',
+    '信',
+    '刀',
+    '枪',
+    '门',
+    '窗',
+    '牌',
+    '图',
+    '答应',
+    '拒绝',
+    '决定',
+    '必须',
+    '马上',
+    '今晚',
+    '三天',
+    '名字',
   ];
 
   static const List<String> _active = <String>[
-    '我决定', '我选', '我接', '我应', '我来', '我先', '当场', '主动', '开口',
-    '提出', '要求', '接下', '应下', '带着人', '连夜', '先把', '他决定', '他选',
-    '她要', '他要', '我偏', '我会', '我自己', '不靠', '就算', '也要', '给我',
-    '等着', '记住', '他反问', '他拒绝', '他点头', '他开口', '他伸手', '他站起身',
-    '他抢', '他夺', '他扫', '他赌', '他押', '他扯', '他拆开', '他抬手', '他推开', '他回', '他接',
+    '我决定',
+    '我选',
+    '我接',
+    '我应',
+    '我来',
+    '我先',
+    '当场',
+    '主动',
+    '开口',
+    '提出',
+    '要求',
+    '接下',
+    '应下',
+    '带着人',
+    '连夜',
+    '先把',
+    '他决定',
+    '他选',
+    '她要',
+    '他要',
+    '我偏',
+    '我会',
+    '我自己',
+    '不靠',
+    '就算',
+    '也要',
+    '给我',
+    '等着',
+    '记住',
+    '他反问',
+    '他拒绝',
+    '他点头',
+    '他开口',
+    '他伸手',
+    '他站起身',
+    '他抢',
+    '他夺',
+    '他扫',
+    '他赌',
+    '他押',
+    '他扯',
+    '他拆开',
+    '他抬手',
+    '他推开',
+    '他回',
+    '他接',
   ];
   static const List<String> _passive = <String>[
-    '不得不', '只能', '只好', '由不得', '被人', '无从', '无处可',
-    '听天由命', '没办法', '被拖', '被推', '被换', '被安排',
+    '不得不',
+    '只能',
+    '只好',
+    '由不得',
+    '被人',
+    '无从',
+    '无处可',
+    '听天由命',
+    '没办法',
+    '被拖',
+    '被推',
+    '被换',
+    '被安排',
   ];
 
   /// 骨架/提示词泄漏（漏进正文即判废）。
@@ -145,8 +236,20 @@ class FanqieGateChecker {
     '时政敏感': QualityRules.redlinePolitics,
     // 宗教民族：故意保留 Dart 自有词表（见上方说明），不引生成物。
     '宗教民族': <String>[
-      '邪教徒', '圣战', '异教徒该死', '侮辱', '藏传佛教活佛转世', '请神', '问米',
-      '通灵', '招魂', '借尸还魂', '苗疆蛊', '蛊毒', '降头', '养小鬼',
+      '邪教徒',
+      '圣战',
+      '异教徒该死',
+      '侮辱',
+      '藏传佛教活佛转世',
+      '请神',
+      '问米',
+      '通灵',
+      '招魂',
+      '借尸还魂',
+      '苗疆蛊',
+      '蛊毒',
+      '降头',
+      '养小鬼',
     ],
     '未成年风险': QualityRules.redlineMinorRisk,
     '现实品牌与真人': QualityRules.redlineBrandCelebrity,
@@ -179,7 +282,11 @@ class FanqieGateChecker {
   /// - `教唆细节`：番茄专有红线（[_extraRedline]）；
   /// - `违法违规`：编辑自查词库（[SensitiveWordsService]）里的违法操作类。
   static const Set<String> _narrativeOkCategories = <String>{
-    '教唆细节', '违法违规', '宗教民族', '现实品牌与真人', '广告引流',
+    '教唆细节',
+    '违法违规',
+    '宗教民族',
+    '现实品牌与真人',
+    '广告引流',
   };
 
   /// 用 [index] 预筛后取 [words] 中命中的子集（保持 [words] 原有顺序）。
@@ -191,8 +298,9 @@ class FanqieGateChecker {
     List<String> words,
     String text,
     TextIndex index,
-  ) =>
-      words.where((String w) => index.mayContain(w) && text.contains(w)).toList();
+  ) => words
+      .where((String w) => index.mayContain(w) && text.contains(w))
+      .toList();
 
   /// 执行检查。[prevContent] 用于跨章自我重复比对（可空）。
   FanqieGateReport check(
@@ -218,75 +326,134 @@ class FanqieGateChecker {
     }
 
     if (words < 1800) {
-      issues.add(FanqieGateIssue('结构', '本章仅 $words 字（番茄单章建议 2000~3000）',
-          FanqieGateAction.rewrite));
+      issues.add(
+        FanqieGateIssue(
+          '结构',
+          '本章仅 $words 字（番茄单章建议 2000~3000）',
+          FanqieGateAction.rewrite,
+        ),
+      );
     } else if (words > 3800) {
-      issues.add(FanqieGateIssue('结构', '本章 $words 字偏长，建议压到 3000 内',
-          FanqieGateAction.note));
+      issues.add(
+        FanqieGateIssue(
+          '结构',
+          '本章 $words 字偏长，建议压到 3000 内',
+          FanqieGateAction.note,
+        ),
+      );
     }
 
     // ---- 首屏 ----
     final String head = text.length > 320 ? text.substring(0, 320) : text;
     if (_weatherOpen.hasMatch(head)) {
-      issues.add(const FanqieGateIssue('首屏', '以天气起手（模板化，且未进入事件）',
-          FanqieGateAction.revise));
+      issues.add(
+        const FanqieGateIssue(
+          '首屏',
+          '以天气起手（模板化，且未进入事件）',
+          FanqieGateAction.revise,
+        ),
+      );
     }
     if (!_hasQuote(head)) {
-      issues.add(const FanqieGateIssue('首屏', '无对白：纯描述开场完读率风险高',
-          FanqieGateAction.rewrite));
+      issues.add(
+        const FanqieGateIssue(
+          '首屏',
+          '无对白：纯描述开场完读率风险高',
+          FanqieGateAction.rewrite,
+        ),
+      );
     }
     if (!_namePat.hasMatch(head) && !_hasQuote(head)) {
-      issues.add(const FanqieGateIssue('首屏', '看不到「谁在做什么」——缺具体主语+动作',
-          FanqieGateAction.revise));
+      issues.add(
+        const FanqieGateIssue(
+          '首屏',
+          '看不到「谁在做什么」——缺具体主语+动作',
+          FanqieGateAction.revise,
+        ),
+      );
     }
     if (!_conflict.any(head.contains)) {
-      issues.add(const FanqieGateIssue('首屏', '无冲突信号（无威胁/无要求/无损失）',
-          FanqieGateAction.revise));
+      issues.add(
+        const FanqieGateIssue(
+          '首屏',
+          '无冲突信号（无威胁/无要求/无损失）',
+          FanqieGateAction.revise,
+        ),
+      );
     }
-    final int headLong =
-        _sentences(head).where((String s) => s.length > 32).length;
+    final int headLong = _sentences(
+      head,
+    ).where((String s) => s.length > 32).length;
     if (headLong >= 3) {
-      issues.add(FanqieGateIssue('首屏', '有 $headLong 句超 32 字（移动端一行放不下）',
-          FanqieGateAction.revise));
+      issues.add(
+        FanqieGateIssue(
+          '首屏',
+          '有 $headLong 句超 32 字（移动端一行放不下）',
+          FanqieGateAction.revise,
+        ),
+      );
     }
 
     // ---- 完读率格式 ----
     final double dialogue = dialogueRatioOf(text);
     if (dialogue < minDialogue) {
-      issues.add(FanqieGateIssue('对白',
+      issues.add(
+        FanqieGateIssue(
+          '对白',
           '对话占比仅 ${(dialogue * 100).toStringAsFixed(0)}%（建议 25~45%）',
-          FanqieGateAction.rewrite));
+          FanqieGateAction.rewrite,
+        ),
+      );
     }
     final List<String> sents = _sentences(text);
     final double over30 = sents.isEmpty
         ? 0
-        : sents.where((String s) => s.length > 30).length * 100.0 / sents.length;
+        : sents.where((String s) => s.length > 30).length *
+              100.0 /
+              sents.length;
     if (over30 > 18) {
-      issues.add(FanqieGateIssue('句长',
+      issues.add(
+        FanqieGateIssue(
+          '句长',
           '${over30.toStringAsFixed(1)}% 的句子超 30 字，移动端阅读吃力',
-          FanqieGateAction.revise));
+          FanqieGateAction.revise,
+        ),
+      );
     }
     final List<String> paras = _paragraphs(text);
     final double bigPara = paras.isEmpty
         ? 0
-        : paras.where((String p) => _hanCount(p) > 160).length * 100.0 / paras.length;
+        : paras.where((String p) => _hanCount(p) > 160).length *
+              100.0 /
+              paras.length;
     if (bigPara > 12) {
-      issues.add(FanqieGateIssue('段落',
+      issues.add(
+        FanqieGateIssue(
+          '段落',
           '${bigPara.toStringAsFixed(1)}% 的段落超 160 字，需要拆分',
-          FanqieGateAction.revise));
+          FanqieGateAction.revise,
+        ),
+      );
     }
 
     // ---- 水段 / 套句 / 自我重复 ----
-    final ({double ratio, int counted}) filler = fillerStats(text, paras: paras);
+    final ({double ratio, int counted}) filler = fillerStats(
+      text,
+      paras: paras,
+    );
     if (filler.ratio > maxFiller) {
       // 长段样本不足 8 个时，百分比会说谎（短章可能一共就 4 个长段）。
-      final FanqieGateAction act =
-          filler.counted >= 8 ? FanqieGateAction.rewrite : FanqieGateAction.note;
-      issues.add(FanqieGateIssue(
+      final FanqieGateAction act = filler.counted >= 8
+          ? FanqieGateAction.rewrite
+          : FanqieGateAction.note;
+      issues.add(
+        FanqieGateIssue(
           '水段',
           '水段率 ${filler.ratio.toStringAsFixed(1)}%（统计自 ${filler.counted} 个 ≥40 字段落），'
-          '删掉不影响剧情的一律重写',
-          act));
+              '删掉不影响剧情的一律重写',
+          act,
+        ),
+      );
     }
     // 全文只建一次 TextIndex，供本章所有「词表 × 全文 contains」扫描预筛复用。
     // 旧实现在 genreDrift / _redline / _countAny / 套句·泄漏·元话语 各建一次，
@@ -295,55 +462,90 @@ class FanqieGateChecker {
     final TextIndex textIndex = TextIndex(text);
     final List<String> hits = _hitsOf(_cliche, text, textIndex);
     if (hits.length * 1000.0 / math.max(words, 1) > 1.2) {
-      issues.add(FanqieGateIssue('同质化',
+      issues.add(
+        FanqieGateIssue(
+          '同质化',
           '套句 ${hits.take(4).join('、')}（每千字 ${(hits.length * 1000.0 / words).toStringAsFixed(2)} 处）',
-          FanqieGateAction.revise));
+          FanqieGateAction.revise,
+        ),
+      );
     }
     final double selfRepeat = _selfRepeat(sents);
     if (selfRepeat > 1.0) {
-      issues.add(FanqieGateIssue('重复',
+      issues.add(
+        FanqieGateIssue(
+          '重复',
           '整句重复率 ${selfRepeat.toStringAsFixed(2)}%（同句复用，读者会判定为凑字）',
-          FanqieGateAction.rewrite));
+          FanqieGateAction.rewrite,
+        ),
+      );
     }
     if (prevContent.trim().isNotEmpty) {
       final double dup = _gramOverlap(text, prevContent);
       if (dup > 4) {
-        issues.add(FanqieGateIssue('自我重复',
+        issues.add(
+          FanqieGateIssue(
+            '自我重复',
             '与上一章 8-gram 重合 ${dup.toStringAsFixed(1)}%',
-            FanqieGateAction.revise));
+            FanqieGateAction.revise,
+          ),
+        );
       }
     }
     final List<String> leak = _hitsOf(_leak, text, textIndex);
     if (leak.isNotEmpty) {
-      issues.add(FanqieGateIssue('泄漏',
+      issues.add(
+        FanqieGateIssue(
+          '泄漏',
           '提示词/骨架残留漏进正文：${leak.take(4).join('、')}',
-          FanqieGateAction.rewrite));
+          FanqieGateAction.rewrite,
+        ),
+      );
     }
     // 元话语/指令残留：补写与定点修把「我在干什么」写进正文（实测被拼进成书）
     final List<String> meta = _hitsOf(_metaTalk, text, textIndex);
     if (meta.isNotEmpty) {
-      issues.add(FanqieGateIssue('泄漏',
+      issues.add(
+        FanqieGateIssue(
+          '泄漏',
           '模型操作说明/元话语混进正文：${meta.take(3).join('、')}'
-          '（补写或定点修的说明文字被当成正文采纳）',
-          FanqieGateAction.rewrite));
+              '（补写或定点修的说明文字被当成正文采纳）',
+          FanqieGateAction.rewrite,
+        ),
+      );
     }
     // 题材漂移：玄幻书写成都市悬疑（终审官抓到的整章跑题，旧规则看不见）
-    final ({String level, List<String> hits, int count}) drift =
-        genreDrift(text, genre, index: textIndex);
+    final ({String level, List<String> hits, int count}) drift = genreDrift(
+      text,
+      genre,
+      index: textIndex,
+    );
     if (drift.level.isNotEmpty) {
-      issues.add(FanqieGateIssue('一致性',
+      issues.add(
+        FanqieGateIssue(
+          '一致性',
           '题材漂移：$genre 题材出现现代标志词 ${drift.hits.take(4).join('、')}'
-          '（共 ${drift.count} 处）——补写/改写把正文带出了本书世界观',
-          drift.level == '重写' ? FanqieGateAction.rewrite : FanqieGateAction.revise));
+              '（共 ${drift.count} 处）——补写/改写把正文带出了本书世界观',
+          drift.level == '重写'
+              ? FanqieGateAction.rewrite
+              : FanqieGateAction.revise,
+        ),
+      );
     }
     // 章内大段重复：复制粘贴级事故（实测第 3 章开头 800 字整块两遍）
-    final ({int blocks, int words, String sample}) inrep =
-        intraRepeat(text, paras: paras);
+    final ({int blocks, int words, String sample}) inrep = intraRepeat(
+      text,
+      paras: paras,
+    );
     if (inrep.blocks > 0) {
-      issues.add(FanqieGateIssue('重复',
+      issues.add(
+        FanqieGateIssue(
+          '重复',
           '章内大段重复：${inrep.words} 字整块出现两次（如「${inrep.sample}…」），'
-          '属复制粘贴级事故',
-          FanqieGateAction.rewrite));
+              '属复制粘贴级事故',
+          FanqieGateAction.rewrite,
+        ),
+      );
     }
 
     // ---- 一致性与主角性 ----
@@ -358,24 +560,36 @@ class FanqieGateChecker {
       // 待补清单：评审只报「专名一个都没出现」时，模型不知道补哪几个（与 Python 同口径）
       final String pending = worldMissing.take(6).join('、');
       if (hit == 0) {
-        issues.add(FanqieGateIssue('一致性',
+        issues.add(
+          FanqieGateIssue(
+            '一致性',
             '大纲世界观专名 ${worldTerms.length} 个在正文一个都没出现'
-            '（写手没接住设定，已另起故事；待补：$pending）',
-            FanqieGateAction.rewrite));
+                '（写手没接住设定，已另起故事；待补：$pending）',
+            FanqieGateAction.rewrite,
+          ),
+        );
       } else if (hit <= 1) {
-        issues.add(FanqieGateIssue('一致性',
+        issues.add(
+          FanqieGateIssue(
+            '一致性',
             '世界观专名仅命中 $hit/${worldTerms.length}，题材锁定不够紧（待补：$pending）',
-            FanqieGateAction.revise));
+            FanqieGateAction.revise,
+          ),
+        );
       }
     }
     final int active = _countAny(text, _active, index: textIndex);
     final int passive = _countAny(text, _passive, index: textIndex);
     if ((passive >= 3 && active == 0) ||
         (passive >= 5 && active < passive * 0.4)) {
-      issues.add(FanqieGateIssue('主角性',
+      issues.add(
+        FanqieGateIssue(
+          '主角性',
           '主角主动句 $active 处 / 被动 $passive 处（代理指标：'
-          '本章建议安排一次有代价的主动选择）',
-          FanqieGateAction.revise));
+              '本章建议安排一次有代价的主动选择）',
+          FanqieGateAction.revise,
+        ),
+      );
     }
 
     // ---- 红线 ----
@@ -412,10 +626,37 @@ class FanqieGateChecker {
   /// 一致性检查形同虚设；不收纯 ASCII 是因为 JSON 键名（galaxy/faction）会混进来。
   static List<String> worldTermsFrom(Iterable<String> settingTexts) {
     const Set<String> generic = <String>{
-      '主舞台', '城市', '势力', '等级', '体系', '境界', '科技', '能源', '联赛', '舞台',
-      '俱乐部', '国家队', '朝代名', '大陆名', '星域名', '游戏世界', '职业', '出身',
-      '性格特征', '竞技场', '背景', '主要', '门派', '世家', '组织', '机构',
-      '主要势力', '自拟', '三大势力', '自拟专名', '能源为',
+      '主舞台',
+      '城市',
+      '势力',
+      '等级',
+      '体系',
+      '境界',
+      '科技',
+      '能源',
+      '联赛',
+      '舞台',
+      '俱乐部',
+      '国家队',
+      '朝代名',
+      '大陆名',
+      '星域名',
+      '游戏世界',
+      '职业',
+      '出身',
+      '性格特征',
+      '竞技场',
+      '背景',
+      '主要',
+      '门派',
+      '世家',
+      '组织',
+      '机构',
+      '主要势力',
+      '自拟',
+      '三大势力',
+      '自拟专名',
+      '能源为',
     };
     const String sepChars =
         '，。、；：！？（）()《》〈〉“”‘’「」『』【】[]{}\\/"\':;,·—-与和及／｜ \t\r\n';
@@ -473,8 +714,10 @@ class FanqieGateChecker {
   ///
   /// [paras] 可由调用方传入已切好的段落（[check] 里同一章要切三次，见
   /// [intraRepeat] 注释）；不传则现场切分，口径完全一致。
-  static ({double ratio, int counted}) fillerStats(String text,
-      {List<String>? paras}) {
+  static ({double ratio, int counted}) fillerStats(
+    String text, {
+    List<String>? paras,
+  }) {
     final List<String> list = paras ?? _paragraphs(text);
     int bad = 0;
     int counted = 0;
@@ -502,8 +745,9 @@ class FanqieGateChecker {
     List<String>? paras,
   }) {
     final String flat = text.replaceAll(_ws, '');
-    final List<List<int>> spans =
-        flat.length >= intraRepeatMinBlock * 2 ? _dupSpans(flat) : <List<int>>[];
+    final List<List<int>> spans = flat.length >= intraRepeatMinBlock * 2
+        ? _dupSpans(flat)
+        : <List<int>>[];
     if (spans.isNotEmpty) {
       int words = 0;
       for (final List<int> s in spans) {
@@ -511,7 +755,11 @@ class FanqieGateChecker {
       }
       final int head = spans.first[0];
       final int end = head + 24 > flat.length ? flat.length : head + 24;
-      return (blocks: spans.length, words: words, sample: flat.substring(head, end));
+      return (
+        blocks: spans.length,
+        words: words,
+        sample: flat.substring(head, end),
+      );
     }
     // 近似重复通道：段落级二元组相似度 ≥0.85（标点/个别用词微调也算）
     // [paras] 由调用方传入时省掉重复切分（[check] 里同一章还要用它算段长与水段率）。
@@ -520,8 +768,9 @@ class FanqieGateChecker {
         .toList();
     // 二元组集合按段落只算一次：旧实现在下面的 O(n²) 配对里，
     // 每一对都把这两段重新扁平化 + 重切一遍二元组（O(n²·L) 次冗余工作）。
-    final List<Set<int>> parasGrams =
-        longParas.map(_bigrams).toList(growable: false);
+    final List<Set<int>> parasGrams = longParas
+        .map(_bigrams)
+        .toList(growable: false);
     for (int i = 1; i < longParas.length; i++) {
       final Set<int> gi = parasGrams[i];
       final int li = gi.length;
@@ -544,6 +793,10 @@ class FanqieGateChecker {
     return (blocks: 0, words: 0, sample: '');
   }
 
+  /// 是否存在至少一个完全相同的长块（跨场景只认精确复制，避免误伤同类动作）。
+  static bool hasLongExactRepeat(String text) =>
+      _dupSpans(text.replaceAll(_ws, '')).isNotEmpty;
+
   /// 滑动指纹找长重复块：返回 [起点, 终点] 列表（第二次出现的区间）。
   ///
   /// 窗口指纹用滚动哈希（旧实现是每个窗口 `substring` 出一个 12 字串当 Map 键：
@@ -564,15 +817,11 @@ class FanqieGateChecker {
     for (int k = 1; k < _intraGram; k++) {
       pow = (pow * _hashBase) & _hashMask;
     }
-    for (int i = 0; i + _intraGram <= n; i += 3) {
+    for (int i = 0; i + _intraGram <= n; i++) {
       if (i > 0) {
-        // 窗口右移 3（步长与旧实现一致），滚动 3 次：h ← (h - 出窗*base^11)*base + 入窗
-        for (int s = 0; s < 3; s++) {
-          final int out = t.codeUnitAt(i - 3 + s);
-          h = ((h - out * pow) * _hashBase +
-                  t.codeUnitAt(i + _intraGram - 3 + s)) &
-              _hashMask;
-        }
+        final int out = t.codeUnitAt(i - 1);
+        final int incoming = t.codeUnitAt(i + _intraGram - 1);
+        h = ((h - out * pow) * _hashBase + incoming) & _hashMask;
       }
       int first = -1;
       final List<int>? bucket = seen[h];
@@ -660,12 +909,17 @@ class FanqieGateChecker {
       ..._metaTalk.where(p.contains),
     ];
     if (leak.isNotEmpty) return '指令/元话语残留「${leak.first}」';
-    final ({String level, List<String> hits, int count}) gd = genreDrift(p, genre);
+    final ({String level, List<String> hits, int count}) gd = genreDrift(
+      p,
+      genre,
+    );
     if (gd.level.isNotEmpty) return '题材漂移：${gd.hits.take(3).join('、')}';
     if (baseText.trim().isNotEmpty) {
       final String flatP = p.replaceAll(_ws, '');
       final String base = baseText.replaceAll(_ws, '');
-      final String tail = base.length > 400 ? base.substring(base.length - 400) : base;
+      final String tail = base.length > 400
+          ? base.substring(base.length - 400)
+          : base;
       final int top = flatP.length < 80 ? flatP.length : 80;
       for (int k = top; k > 19; k -= 5) {
         if (k <= flatP.length && tail.contains(flatP.substring(0, k))) {
@@ -783,8 +1037,9 @@ class FanqieGateChecker {
 
   /// 整句重复率。
   static double _selfRepeat(List<String> sentences) {
-    final List<String> pool =
-        sentences.where((String s) => s.length >= 10).toList();
+    final List<String> pool = sentences
+        .where((String s) => s.length >= 10)
+        .toList();
     if (pool.isEmpty) return 0;
     final Set<String> seen = <String>{};
     int dup = 0;
@@ -852,14 +1107,15 @@ class FanqieGateChecker {
     final Map<String, int> cnt = <String, int>{};
     for (final RegExpMatch m in _namePat.allMatches(text)) {
       final String nm = m.group(1)!;
-      final bool isName = _surnameSet.contains(nm.isEmpty ? '' : nm[0]) ||
-          nm == protagonist;
+      final bool isName =
+          _surnameSet.contains(nm.isEmpty ? '' : nm[0]) || nm == protagonist;
       if (!isName) continue;
       cnt[nm] = (cnt[nm] ?? 0) + 1;
     }
     final List<String> hot = cnt.entries
-        .where((MapEntry<String, int> e) =>
-            e.value >= 3 && e.key != protagonist)
+        .where(
+          (MapEntry<String, int> e) => e.value >= 3 && e.key != protagonist,
+        )
         .map((MapEntry<String, int> e) => '${e.key}×${e.value}')
         .toList();
     final List<String> out = <String>[];
@@ -882,8 +1138,7 @@ class FanqieGateChecker {
     for (final SensitiveHit h in r.hits) {
       final bool narrativeOk = _narrativeOkCategories.contains(h.category);
       final String wide = _window(text, h.start, h.word.length);
-      final bool veto =
-          !narrativeOk || _instructionMark.any(wide.contains);
+      final bool veto = !narrativeOk || _instructionMark.any(wide.contains);
       hits.add(FanqieRedlineHit(h.category, h.word, h.context, veto));
     }
     // 2) 番茄专有类别
@@ -896,12 +1151,14 @@ class FanqieGateChecker {
         while (i != -1) {
           final String wide = _window(text, i, w.length);
           final bool narrativeOk = _narrativeOkCategories.contains(cat);
-          hits.add(FanqieRedlineHit(
-            cat,
-            w,
-            _context(text, i, w.length),
-            !narrativeOk || _instructionMark.any(wide.contains),
-          ));
+          hits.add(
+            FanqieRedlineHit(
+              cat,
+              w,
+              _context(text, i, w.length),
+              !narrativeOk || _instructionMark.any(wide.contains),
+            ),
+          );
           i = text.indexOf(w, i + w.length);
         }
       }

@@ -338,6 +338,7 @@ class ScenePlanReliabilityTest(unittest.TestCase):
         self.assertEqual(source, "llm")
         self.assertEqual(len(scenes), 1)
         self.assertEqual(scenes[0]["stage"], "起")
+        self.assertEqual(sum(s["targetWords"] for s in scenes), 1200)
         self.assertEqual(cc.call_count, 1)
         self.assertEqual(cc.call_args.kwargs.get("max_tokens"), pipeline.SCENE_PLAN_BUDGETS[0])
 
@@ -659,6 +660,15 @@ class OutputDegenerateLabelTest(unittest.TestCase):
         """边界写死在这里：正好 10%（且 ≥100 字）算压缩，不算退化。"""
         orig = "字" * 3000
         self.assertFalse(pipeline.is_degenerate_output(orig, "字" * 300))
+
+    def test_apply_text_patch_rejects_output_above_explicit_limit(self):
+        orig = "原" * 1000
+        out = io.StringIO()
+        with redirect_stdout(out):
+            kept = pipeline.apply_text_patch(orig, "新" * 1200, "玄幻",
+                                             tag="评审修", max_words=1100)
+        self.assertEqual(orig, kept)
+        self.assertIn("产出超长", out.getvalue())
 
     def test_apply_text_patch_prints_degenerate_for_near_empty(self):
         orig = "原" * 2000

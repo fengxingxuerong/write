@@ -13,6 +13,12 @@ from generate_novel import (  # noqa: E402
     _quality_repair_in_chunks,
     _quality_repair_prompt,
     dedup_chapters_by_idx,
+    scene_prompt,
+)
+from fanqie_review import (  # noqa: E402
+    chapter_word_limit,
+    normalize_scene_targets,
+    scene_output_issue,
 )
 
 
@@ -23,7 +29,7 @@ class QualityRepairCandidateTest(unittest.TestCase):
         before_review = {'score': 60, 'blockers': []}
         after_review = {'score': 80, 'blockers': []}
         accepted, reason = _quality_repair_candidate(
-            before, after, before_review, after_review, 1000)
+            before, after, before_review, after_review, 2000)
         self.assertTrue(accepted, reason)
 
     def test_rejects_score_drop(self):
@@ -33,7 +39,7 @@ class QualityRepairCandidateTest(unittest.TestCase):
             before, after,
             {'score': 80, 'blockers': []},
             {'score': 70, 'blockers': []},
-            1000)
+            2000)
         self.assertFalse(accepted)
         self.assertIn('质量分下降', reason)
 
@@ -44,9 +50,32 @@ class QualityRepairCandidateTest(unittest.TestCase):
             before, after,
             {'score': 60, 'blockers': []},
             {'score': 80, 'blockers': []},
-            1000)
+            2000)
         self.assertFalse(accepted)
         self.assertIn('字数偏离', reason)
+
+    def test_rejects_repair_above_chapter_budget(self):
+        before = '主角推门。' * 600
+        after = '主角推门。' * 800
+        accepted, reason = _quality_repair_candidate(
+            before, after,
+            {'score': 60, 'blockers': []},
+            {'score': 80, 'blockers': []},
+            2000)
+        self.assertFalse(accepted)
+        self.assertIn('修复后超长', reason)
+
+    def test_rejects_new_large_duplicated_block(self):
+        before = '“继续。”主角推门。' * 300
+        block = '陆昭沿着暗道向前，石块上的盐霜发出细微的崩响，他停下来听了很久。' * 4
+        after = '“继续。”主角推门。' * 150 + block + '\n\n' + block
+        accepted, reason = _quality_repair_candidate(
+            before, after,
+            {'score': 60, 'blockers': []},
+            {'score': 80, 'blockers': []},
+            2000)
+        self.assertFalse(accepted)
+        self.assertIn('新增长段重复', reason)
 
     def test_prompt_contains_quality_constraints(self):
         review = {
@@ -69,7 +98,7 @@ class QualityRepairCandidateTest(unittest.TestCase):
             before, after,
             {'score': 60, 'blockers': []},
             {'score': 80, 'blockers': []},
-            500)
+            1000)
         self.assertFalse(accepted)
         self.assertIn('对白占比没有改善', reason)
 
@@ -115,6 +144,48 @@ class QualityRepairCandidateTest(unittest.TestCase):
             fail_second_call, max_chars=5)
         self.assertEqual(failed, '')
         self.assertEqual(len(failed_calls), 2)
+
+
+class SceneOutputGateTest(unittest.TestCase):
+    def test_rejects_scene_above_target_budget(self):
+        issue = scene_output_issue('字' * 900, 600)
+        self.assertIn('场景超长', issue)
+        self.assertEqual(scene_output_issue(''.join(chr(0x4e00 + i) for i in range(810)), 600), '')
+
+    def test_rejects_internal_and_cross_scene_large_repeat(self):
+        block = '这是一段用于复现复制粘贴事故的长正文，包含完整动作与场景细节。' * 6
+        self.assertIn('场景内大段重复', scene_output_issue(f'{block}\n\n{block}', 600))
+        self.assertIn('与已完成场景大段重复',
+                      scene_output_issue(block, 600, existing_text=f'前情。\n\n{block}'))
+
+    def test_repeat_detection_does_not_depend_on_sampling_alignment(self):
+        block = ''.join(chr(0x4e00 + i) for i in range(150))
+        self.assertIn('场景内大段重复',
+                      scene_output_issue(f'前缀。{block}\n\n{block}', 600))
+
+    def test_normal_scene_passes(self):
+        text = '陆昭推开舱门，盐霜从门轴落下。他听见身后有人低声喊他的名字。'
+        self.assertEqual(scene_output_issue(text, 600), '')
+
+    def test_scene_targets_sum_to_chapter_budget(self):
+        scenes = normalize_scene_targets([
+            {'targetWords': 5000}, {'targetWords': 1}, {'targetWords': -3},
+        ], 2000)
+        self.assertEqual(sum(s['targetWords'] for s in scenes), 2000)
+        self.assertTrue(all(400 <= s['targetWords'] <= 1200 for s in scenes))
+
+    def test_chapter_limit_has_fixed_headroom(self):
+        self.assertEqual(chapter_word_limit(2000), 2700)
+
+    def test_scene_prompt_carries_budget_and_retry_feedback(self):
+        prompt = scene_prompt(
+            2, 3, '承', '推进冲突', [], '前文', target_words=600,
+            completed_scenes=['已取得工牌'], rejection_reason='场景超长')
+        self.assertIn('目标 600 字', prompt)
+        self.assertIn('810 字', prompt)
+        self.assertIn('已取得工牌', prompt)
+        self.assertIn('上一稿已被拒收', prompt)
+        self.assertIn('信息密度', prompt)
 
 
 class SideReactionMetricTest(unittest.TestCase):

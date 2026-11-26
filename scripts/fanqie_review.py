@@ -87,6 +87,7 @@ from fanqie_metrics import (  # noqa: E402,F401
     _para_dup,
     agency_check,
     blocking_reasons,
+    chapter_word_limit,
     cliche_overlap,
     dedup_intra_repeat,
     ending_ev_fragment,
@@ -98,9 +99,11 @@ from fanqie_metrics import (  # noqa: E402,F401
     looks_like_name,
     meta_talk,
     name_drift,
+    normalize_scene_targets,
     pacing_stats,
     prompt_leak,
     repeat_with_prev,
+    scene_output_issue,
     self_repeat_ratio,
 )
 from fanqie_text import (  # noqa: E402,F401
@@ -505,7 +508,7 @@ def review_book(chapters, genre="", protagonist="", world_terms=()):
 FIX_MIN_RATIO = FIX_MIN_RATIO  # 值来自 rules/quality_rules.json -> 生成物（0.92）
 
 
-def fix_prompt(review, content, world_terms=()):
+def fix_prompt(review, content, world_terms=(), max_words=None):
     """把评估结果转成「定点修」提示（只改问题处，保留已写好的剧情与文字）。
 
     达线且无阻断项（无重写/修改级问题）时返回空串——与 Dart 侧 fixPrompt 同一约定。
@@ -513,7 +516,8 @@ def fix_prompt(review, content, world_terms=()):
     于是修复链跳过，脏文本一路留到成书）。
     world_terms 传大纲专名时会点名「正文还缺哪些专名」——评审只报「专名一个都没出现」，
     模型拿不到清单就无从下手（门禁 v7 第 13 项「世界观未落地」定点修一轮后仍残留，
-    直接原因是修复提示词里根本没有世界观专名）。不传时行为与旧版完全一致。"""
+    直接原因是修复提示词里根本没有世界观专名）。max_words 传章预算上限时，
+    超长原章允许删除重复与无推进铺陈，避免「只准扩写」的旧约束挡住压缩修复。"""
     probs = [p for p in review["problems"] if p["action"] in ("重写", "修改")]
     if not probs or (review.get("verdict") == "可投" and not review.get("blockers")):
         return ""
@@ -541,14 +545,28 @@ def fix_prompt(review, content, world_terms=()):
     # 产出低于 apply_text_patch 的下限被整份拒绝（门禁 v7 四次全如此）→ 定点修白跑。
     words = count_words(content or "")
     floor = int(words * FIX_MIN_RATIO)
+    limit = int(max_words) if max_words else 0
+    if limit and words > limit:
+        floor = min(floor, max(400, int(limit * 0.9)))
     floor_block = ""
     if floor:
+        ceiling = f"，且不得超过 {limit} 字" if limit else ""
+        compression_rule = (
+            "原章已超长，允许删去整段重复与无推进铺陈，但保留主线、人物、关键证据和章末钩子。"
+            if limit and words > limit else
+            "「删水段」只许删与剧情无关的段落，且删掉多少就要用冲突/对白/动作/细节补足同等篇幅——**总字数不得下降**。"
+        )
         floor_block = (
             f"\n【字数硬约束·先看这条】改写后正文不得少于 {floor} 字（原文 {words} 字，"
-            f"最多允许压缩 {round((1 - FIX_MIN_RATIO) * 100)}%）。「删水段」只许删与剧情无关的段落，"
-            "且删掉多少就要用冲突/对白/动作/细节补足同等篇幅——**总字数不得下降**。"
-            "若评审意见（如「篇幅偏长」）与本下限冲突，以本下限为准：压缩诉求请用「改写」"
-            "（并句、去修饰、换更短的表达）满足，不靠删段。\n")
+            f"最多允许压缩 {round((1 - FIX_MIN_RATIO) * 100)}%）{ceiling}。"
+            + compression_rule
+            + "若评审意见（如「篇幅偏长」）与本下限冲突，以本下限为准：压缩诉求请用「改写」"
+              "（并句、去修饰、换更短的表达）满足，不靠删段。\n")
+    if limit and words > limit:
+        floor_block += (
+            f"【超长压缩】原章 {words} 字已超过上限 {limit} 字，允许删去整段重复、"
+            "无推进铺陈与同义反复；保留主线、人物、关键证据和章末钩子，"
+            "改写后必须落在 {floor}~{limit} 字。\n")
 
 
     return (

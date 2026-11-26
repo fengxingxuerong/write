@@ -87,8 +87,10 @@ class SceneBuilder {
     // 与 Python `scene_planning_prompt` 同口径：goal 被限死 20 字内时模型倾向写
     // 「局势逆转，危机爆发」这类不含爽点关键词的文案，写手侧按关键词触发的
     // 外显爽点硬约束因此收不到（实测 108 章仅 16 章 goal 含爽点键）。
-    b.writeln('- 该爽点场景的 goal 必须以「外显爽点：」开头（写手按此关键词触发'
-        '「必须写出外部可见反应」的硬约束）；');
+    b.writeln(
+      '- 该爽点场景的 goal 必须以「外显爽点：」开头（写手按此关键词触发'
+      '「必须写出外部可见反应」的硬约束）；',
+    );
     b.writeln('- 最后一个场景必须是「合」：收束本章并埋下章末钩子（未落地悬念）。');
     b.writeln();
     b.writeln('题材：$genre | 基调：$tone');
@@ -106,8 +108,10 @@ class SceneBuilder {
     b.writeln(chapterOutline.trim());
     b.writeln();
     b.writeln('请严格输出 JSON，不要 Markdown 包裹，格式：');
-    b.writeln('{"scenes": [{"index":0,"stage":"起","goal":"...",'
-        '"beats":["节拍1"],"targetWords":600}, ...]}');
+    b.writeln(
+      '{"scenes": [{"index":0,"stage":"起","goal":"...",'
+      '"beats":["节拍1"],"targetWords":600}, ...]}',
+    );
     return b.toString();
   }
 
@@ -125,9 +129,23 @@ class SceneBuilder {
         jsonDecode(cleaned) as Map<String, dynamic>;
     final List<dynamic> arr = json['scenes'] as List<dynamic>? ?? <dynamic>[];
     if (arr.isEmpty) return _fallback(fallbackTotal);
-    return arr
+    final List<ScenePlan> scenes = arr
         .map((dynamic e) => ScenePlan.fromJson(e as Map<String, dynamic>))
         .toList();
+    final List<int> targets = normalizedSceneTargets(
+      scenes.map((ScenePlan scene) => scene.targetWords),
+      fallbackTotal,
+    );
+    return <ScenePlan>[
+      for (int i = 0; i < scenes.length; i++)
+        ScenePlan(
+          index: scenes[i].index,
+          stage: scenes[i].stage,
+          goal: scenes[i].goal,
+          beats: scenes[i].beats,
+          targetWords: targets[i],
+        ),
+    ];
   }
 
   List<ScenePlan> _fallback(int chapterTargetWords) {

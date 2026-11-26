@@ -11,11 +11,26 @@ void main() {
         chapterOutline: 'o',
         scenes: <ScenePlan>[
           ScenePlan(
-              index: 0, stage: 'a', goal: '', beats: <String>[], targetWords: 100),
+            index: 0,
+            stage: 'a',
+            goal: '',
+            beats: <String>[],
+            targetWords: 100,
+          ),
           ScenePlan(
-              index: 1, stage: 'b', goal: '', beats: <String>[], targetWords: 200),
+            index: 1,
+            stage: 'b',
+            goal: '',
+            beats: <String>[],
+            targetWords: 200,
+          ),
           ScenePlan(
-              index: 2, stage: 'c', goal: '', beats: <String>[], targetWords: 300),
+            index: 2,
+            stage: 'c',
+            goal: '',
+            beats: <String>[],
+            targetWords: 300,
+          ),
         ],
       );
       expect(cs.totalTargetWords, 600);
@@ -32,11 +47,12 @@ void main() {
     test('回调 builder 被正确调用', () async {
       final _StubBuilder builder = _StubBuilder(<ScenePlan>[
         const ScenePlan(
-            index: 0,
-            stage: '起',
-            goal: '开场',
-            beats: <String>['节拍'],
-            targetWords: 500),
+          index: 0,
+          stage: '起',
+          goal: '开场',
+          beats: <String>['节拍'],
+          targetWords: 500,
+        ),
       ]);
       final List<ScenePlan> scenes = await builder.build(
         '大纲内容',
@@ -46,6 +62,25 @@ void main() {
       );
       expect(scenes.length, 1);
       expect(scenes.first.targetWords, 500);
+    });
+  });
+
+  group('场景预算归一化', () {
+    test('字数按章预算分配且单场不失控', () {
+      final List<int> targets = normalizedSceneTargets(<int>[
+        5000,
+        1,
+        -3,
+      ], 2000);
+      expect(targets.fold<int>(0, (int a, int b) => a + b), 2000);
+      expect(
+        targets.every((int value) => value >= 400 && value <= 1200),
+        isTrue,
+      );
+    });
+
+    test('单场景也不得超过质量上限', () {
+      expect(normalizedSceneTargets(<int>[500], 2000), <int>[1200]);
     });
   });
 
@@ -84,6 +119,5 @@ class _StubBuilder implements SceneBuilder {
     required String tone,
     String? prevSceneSummary,
     String storyContext = '',
-  }) async =>
-      _scenes;
+  }) async => _scenes;
 }

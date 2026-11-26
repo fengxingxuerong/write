@@ -9,6 +9,7 @@ quality_rules_generated（rules/quality_rules.json 的生成物），本文件�
 对外接口：调用方仍从 fanqie_review 取同名转发。拆分红线：只降维护成本，
 不改对外契约，函数体逐字搬运。
 """
+import math
 import os
 import re
 import sys
@@ -99,6 +100,87 @@ INTRA_REPEAT_MIN_BLOCK = INTRA_REPEAT_MIN_BLOCK  # 值来自 rules/quality_rules
 
 
 INTRA_REPEAT_GRAM = INTRA_REPEAT_GRAM  # 值来自 rules/quality_rules.json 生成物
+
+
+SCENE_MAX_RATIO = 1.35
+
+
+def chapter_word_limit(target_words):
+    """章节目标字数的硬上限；给钩子与局部修复留出少量余量。"""
+    try:
+        target = int(target_words)
+    except (TypeError, ValueError):
+        target = 2000
+    return max(1, math.ceil(max(1, min(target, 20000)) * SCENE_MAX_RATIO))
+
+
+def normalize_scene_targets(scenes, chapter_target):
+    """把不可信的场景字数分配收敛到章预算内，且不让单场吃掉整章。"""
+    items = [dict(sc) for sc in list(scenes or [])[:8] if isinstance(sc, dict)]
+    if not items:
+        return items
+    try:
+        total = int(chapter_target)
+    except (TypeError, ValueError):
+        total = 2000
+    total = max(60, min(20000, total), len(items))
+    count = len(items)
+    minimum = max(1, min(400, total // count))
+    maximum = max(minimum, min(1200, total - minimum * (count - 1)))
+    weights = []
+    for sc in items:
+        try:
+            value = float(sc.get("targetWords", 600))
+        except (TypeError, ValueError):
+            value = 600.0
+        weights.append(value if math.isfinite(value) and value > 0 else 600.0)
+    weight_sum = sum(weights)
+    values = [
+        max(minimum, min(maximum, round(total * weight / weight_sum)))
+        for weight in weights
+    ]
+    for _ in range(total * 2 + 2):
+        delta = total - sum(values)
+        if delta == 0:
+            break
+        eligible = [i for i, value in enumerate(values)
+                    if (value < maximum if delta > 0 else value > minimum)]
+        if not eligible:
+            break
+        step = max(1, abs(delta) // len(eligible))
+        for i in eligible:
+            if delta > 0:
+                add = min(step, maximum - values[i], delta)
+                values[i] += add
+                delta -= add
+            else:
+                cut = min(step, values[i] - minimum, -delta)
+                values[i] -= cut
+                delta += cut
+            if delta == 0:
+                break
+    for sc, value in zip(items, values):
+        sc["targetWords"] = value
+    return items
+
+
+def scene_output_issue(text, target_words, existing_text=""):
+    """场景产出的硬拒收原因；空串表示可接纳。"""
+    content = (text or "").strip()
+    if not content:
+        return "空产出"
+    words = count_words(content)
+    limit = chapter_word_limit(target_words)
+    if words > limit:
+        return f"场景超长（{words} 字 > 上限 {limit} 字）"
+    repeated = intra_repeat(content)
+    if repeated["blocks"]:
+        return f"场景内大段重复（{repeated['words']} 字）"
+    if existing_text:
+        combined = re.sub(r"\s+", "", f"{existing_text}\n\n{content}")
+        if _dup_spans(combined, step=1):
+            return "与已完成场景大段重复"
+    return ""
 
 
 BLOCKING_MIN_WORDS = 1500
@@ -362,7 +444,7 @@ def intra_repeat(text):
     返回 {"blocks", "words", "sample"}。
     """
     t = re.sub(r"\s+", "", text or "")
-    spans = _dup_spans(t) if len(t) >= INTRA_REPEAT_MIN_BLOCK * 2 else []
+    spans = _dup_spans(t, step=1) if len(t) >= INTRA_REPEAT_MIN_BLOCK * 2 else []
     words = sum(b - a for a, b in spans)
     sample = t[spans[0][0]:spans[0][0] + 24] if spans else ""
     fuzzy = _para_dup(text) if not spans else []
