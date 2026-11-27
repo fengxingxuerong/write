@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -62,7 +63,7 @@ class SmokeStartupTest(unittest.TestCase):
     def test_first_frame_and_stability_are_required(self):
         process = FakeProcess()
         with mock.patch.object(smoke, "ROOT", Path(self.temp.name)), \
-                mock.patch.object(smoke.os, "name", "nt"), \
+                mock.patch.object(smoke, "os", SimpleNamespace(name="nt")), \
                 mock.patch.object(smoke, "existing_instance", return_value=False), \
                 mock.patch.object(smoke.subprocess, "Popen", return_value=process), \
                 mock.patch.object(smoke, "wait_for_window") as wait, \
@@ -77,7 +78,7 @@ class SmokeStartupTest(unittest.TestCase):
         self.assertIn("stable_for=6s", log)
 
     def test_existing_instance_is_rejected_before_launch(self):
-        with mock.patch.object(smoke.os, "name", "nt"), \
+        with mock.patch.object(smoke, "os", SimpleNamespace(name="nt")), \
                 mock.patch.object(smoke, "existing_instance", return_value=True), \
                 mock.patch.object(smoke.subprocess, "Popen") as popen:
             with self.assertRaisesRegex(RuntimeError, "already running"):
@@ -87,7 +88,7 @@ class SmokeStartupTest(unittest.TestCase):
     def test_failed_window_wait_still_cleans_up_process(self):
         process = FakeProcess()
         with mock.patch.object(smoke, "ROOT", Path(self.temp.name)), \
-                mock.patch.object(smoke.os, "name", "nt"), \
+                mock.patch.object(smoke, "os", SimpleNamespace(name="nt")), \
                 mock.patch.object(smoke, "existing_instance", return_value=False), \
                 mock.patch.object(smoke.subprocess, "Popen", return_value=process), \
                 mock.patch.object(smoke, "wait_for_window", side_effect=RuntimeError("no window")):
@@ -97,7 +98,7 @@ class SmokeStartupTest(unittest.TestCase):
 
     def test_missing_executable_fails_before_launch(self):
         self.executable.unlink()
-        with mock.patch.object(smoke.os, "name", "nt"), \
+        with mock.patch.object(smoke, "os", SimpleNamespace(name="nt")), \
                 mock.patch.object(smoke.subprocess, "Popen") as popen:
             with self.assertRaisesRegex(FileNotFoundError, "executable missing"):
                 smoke.smoke_startup(self.executable)
@@ -143,7 +144,7 @@ class DeliverySmokeTest(unittest.TestCase):
             return subprocess.CompletedProcess(command, verify_code, "verify smoke output")
 
         with mock.patch.object(smoke, "ROOT", Path(self.temp.name)), \
-                mock.patch.object(smoke.os, "name", "nt"), \
+                mock.patch.object(smoke, "os", SimpleNamespace(name="nt")), \
                 mock.patch.object(smoke, "existing_instance", return_value=False), \
                 mock.patch.object(smoke.subprocess, "run", side_effect=fake_run) as run:
             result = smoke.smoke_delivery(self.executable)
