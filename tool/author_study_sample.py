@@ -36,6 +36,12 @@ PROFILES = {
         "base_url": "https://bailucode.com/openapi/v1",
         "model": "bailu-2.8",
         "key_envs": ("INKSMITH_BAILU_KEY_1", "INKSMITH_BAILU_KEY_2"),
+        "headers": {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+            ),
+        },
     },
 }
 RETRY_STATUSES = {0, 401, 403, 404, 408, 409, 425, 429, 500, 502, 503, 504}
@@ -47,11 +53,16 @@ def reasoning_leak(text):
     return bool(re.search(r"</?think>|^The user asks:", text or "", re.IGNORECASE | re.MULTILINE))
 
 
-def request_chat(base_url, key, payload, timeout, stream):
+def request_chat(base_url, key, payload, timeout, stream, headers=None):
     request = urllib.request.Request(
         base_url + "/chat/completions",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json"},
+        headers={
+            "Authorization": "Bearer " + key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            **(headers or {}),
+        },
         method="POST",
     )
     started = time.monotonic()
@@ -146,7 +157,7 @@ def call_with_failover(profile_name, profile, keys, messages, args, root):
     prompt_hash = text_sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
     last = None
     for attempt_number, (key_alias, key) in enumerate(keys, 1):
-        result = request_chat(profile["base_url"], key, payload, args.timeout, args.stream)
+        result = request_chat(profile["base_url"], key, payload, args.timeout, args.stream, profile.get("headers"))
         reason = failure_reason(result)
         attempt = {
             "schema_version": SCHEMA_VERSION,
@@ -232,6 +243,10 @@ def resolve_keys(profile, require):
 def run(args):
     root = Path(args.out_dir) / args.study_id
     prompts = load_prompts(args.prompts_file)
+    if args.prompt_id:
+        prompts = [prompt for prompt in prompts if prompt["id"] == args.prompt_id]
+        if not prompts:
+            raise ValueError(f"提示词文件中没有 id={args.prompt_id}")
     profiles = selected_profiles(args.profile)
     for name in profiles:
         validate_base_url(PROFILES[name]["base_url"])
@@ -328,6 +343,7 @@ def build_parser():
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--profile", choices=["all", *PROFILES], default="all")
     parser.add_argument("--prompts-file", type=Path, required=True)
+    parser.add_argument("--prompt-id")
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--max-tokens", type=int, default=12000)

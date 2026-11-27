@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """作者研究采集脚本的脱敏、失败留痕、续跑与盲审回归。"""
+import contextlib
 import io
 import json
 import os
@@ -116,6 +117,17 @@ class SamplerTest(unittest.TestCase):
         ], [row["id"] for row in rows])
         self.assertTrue(all(len(row["messages"]) == 2 for row in rows))
 
+    def test_prompt_id_filters_dry_run_plan(self):
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(sample, "request_chat") as request, \
+                contextlib.redirect_stdout(output):
+            code = sample.main([*self.base_args, "--prompt-id", "scene1"])
+        self.assertEqual(0, code)
+        plan = json.loads(output.getvalue())
+        self.assertEqual(1, plan["prompt_count"])
+        self.assertEqual(1, plan["planned_requests"])
+        request.assert_not_called()
+
     def test_dry_run_never_calls_network_or_requires_keys(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(sample, "request_chat") as request:
             self.assertEqual(0, sample.main([*self.base_args]))
@@ -176,6 +188,28 @@ class SamplerTest(unittest.TestCase):
             self.assertEqual(1, request.call_count)
             self.assertEqual(2, sample.main([*self.base_args, "--yes"]))
             self.assertEqual(1, request.call_count)
+
+    def test_bailu_request_uses_browser_user_agent(self):
+        body = json.dumps({"choices": [{"message": {"content": "正文"}, "finish_reason": "stop"}], "usage": {}}).encode("utf-8")
+        response = io.BytesIO(body)
+        response.status = 200
+        seen = {}
+
+        def fake_urlopen(request, timeout):
+            seen["user_agent"] = request.get_header("User-agent")
+            return response
+
+        with mock.patch.object(sample.urllib.request, "urlopen", side_effect=fake_urlopen):
+            result = sample.request_chat(
+                sample.PROFILES["bailu"]["base_url"],
+                "sk-short",
+                {"model": "bailu-2.8", "messages": []},
+                1,
+                False,
+                sample.PROFILES["bailu"]["headers"],
+            )
+        self.assertEqual("正文", result["content"])
+        self.assertIn("Mozilla/5.0", seen["user_agent"])
 
     def test_stream_records_first_content_and_usage(self):
         body = (

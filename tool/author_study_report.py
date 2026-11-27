@@ -49,10 +49,14 @@ def sample_content(root, row):
     return ""
 
 
-def analyze_profile(root, profile, rows, calls, args):
+def analyze_profile(root, profile, rows, calls, args, all_rows):
     ok_rows = [row for row in rows if row.get("status") == "ok"]
     failed_rows = [row for row in rows if row.get("status") != "ok"]
-    logical_ids = {row.get("logical_request_id") for row in rows if row.get("logical_request_id")}
+    logical_ids = {
+        row.get("logical_request_id")
+        for row in all_rows
+        if row.get("profile") == profile and row.get("logical_request_id")
+    }
     profile_calls = [row for row in calls if row.get("logical_request_id") in logical_ids]
     attempts_by_request = Counter(row.get("logical_request_id") for row in profile_calls)
     failover_attempts = sum(max(0, count - 1) for count in attempts_by_request.values())
@@ -70,7 +74,7 @@ def analyze_profile(root, profile, rows, calls, args):
             prompt_mismatches.append(row.get("sample_id", "?"))
     empty_ok = []
     out_of_range = []
-    usage_rows = [normalize_usage(row.get("usage")) for row in rows]
+    usage_rows = [normalize_usage(row.get("usage")) for row in profile_calls]
     for row in ok_rows:
         sample_id = row.get("sample_id", "?")
         content = sample_content(root, row)
@@ -97,8 +101,8 @@ def analyze_profile(root, profile, rows, calls, args):
     ]
     duplicate_extras = sum(group["count"] - 1 for group in duplicate_groups)
     failure_rate = len(failed_rows) / len(rows) if rows else 1.0
-    out_of_range_rate = len(out_of_range) / len(ok_rows) if ok_rows else 1.0
-    duplicate_rate = duplicate_extras / len(ok_rows) if ok_rows else 1.0
+    out_of_range_rate = len(out_of_range) / len(ok_rows) if ok_rows else None
+    duplicate_rate = duplicate_extras / len(ok_rows) if ok_rows else None
     p95_latency = percentile(latency, 0.95)
     gates = [
         {"name": "min_samples", "passed": len(rows) >= args.min_samples, "actual": len(rows), "threshold": args.min_samples},
@@ -107,8 +111,8 @@ def analyze_profile(root, profile, rows, calls, args):
         {"name": "missing_text_files", "passed": not missing_files, "actual": len(missing_files), "threshold": 0},
         {"name": "word_count_mismatches", "passed": not word_mismatches, "actual": len(word_mismatches), "threshold": 0},
         {"name": "prompt_hash_mismatches", "passed": not prompt_mismatches, "actual": len(prompt_mismatches), "threshold": 0},
-        {"name": "out_of_range_rate", "passed": out_of_range_rate <= args.max_out_of_range_rate, "actual": round(out_of_range_rate, 4), "threshold": args.max_out_of_range_rate},
-        {"name": "duplicate_rate", "passed": duplicate_rate <= args.max_duplicate_rate, "actual": round(duplicate_rate, 4), "threshold": args.max_duplicate_rate},
+        {"name": "out_of_range_rate", "passed": out_of_range_rate is None or out_of_range_rate <= args.max_out_of_range_rate, "actual": None if out_of_range_rate is None else round(out_of_range_rate, 4), "threshold": args.max_out_of_range_rate},
+        {"name": "duplicate_rate", "passed": duplicate_rate is None or duplicate_rate <= args.max_duplicate_rate, "actual": None if duplicate_rate is None else round(duplicate_rate, 4), "threshold": args.max_duplicate_rate},
     ]
     if args.max_p95_ms is not None:
         gates.append({
@@ -130,17 +134,17 @@ def analyze_profile(root, profile, rows, calls, args):
         "first_content_ms": {"p50": percentile(first_content, 0.50), "p95": percentile(first_content, 0.95)},
         "words": {"min": min(word_counts) if word_counts else None, "max": max(word_counts) if word_counts else None, "avg": average(word_counts)},
         "usage": {
-            "known_samples": sum(row["known"] for row in usage_rows),
-            "unknown_samples": sum(not row["known"] for row in usage_rows),
+            "known_attempts": sum(row["known"] for row in usage_rows),
+            "unknown_attempts": sum(not row["known"] for row in usage_rows),
             "input_tokens": sum(row["input_tokens"] or 0 for row in usage_rows),
             "output_tokens": sum(row["output_tokens"] or 0 for row in usage_rows),
             "total_tokens": sum(row["total_tokens"] or 0 for row in usage_rows),
         },
         "failure_reasons": dict(sorted(Counter(row.get("failure_reason", "unknown") for row in failed_rows).items())),
         "duplicate_groups": duplicate_groups,
-        "duplicate_rate": round(duplicate_rate, 4),
+        "duplicate_rate": None if duplicate_rate is None else round(duplicate_rate, 4),
         "out_of_range_sample_ids": out_of_range,
-        "out_of_range_rate": round(out_of_range_rate, 4),
+        "out_of_range_rate": None if out_of_range_rate is None else round(out_of_range_rate, 4),
         "empty_ok_sample_ids": empty_ok,
         "missing_text_file_ids": missing_files,
         "word_count_mismatch_ids": word_mismatches,
@@ -151,17 +155,27 @@ def analyze_profile(root, profile, rows, calls, args):
 
 def analyze(root, args):
     rows = load_jsonl(root / "samples.jsonl")
+    if args.run_id:
+        rows = [row for row in rows if row.get("run_id") == args.run_id]
+    all_rows = rows
+    latest_samples = {}
+    for row in rows:
+        latest_samples[row.get("sample_id", "?")] = row
+    rows = list(latest_samples.values())
     if not rows:
-        raise ValueError(f"没有样本: {root / 'samples.jsonl'}")
+        raise ValueError(f"没有样本: {root / 'samples.jsonl'}" + (f"（run_id={args.run_id}）" if args.run_id else ""))
     calls = load_jsonl(root / "api_calls.jsonl")
+    if args.run_id:
+        calls = [row for row in calls if row.get("run_id") == args.run_id]
     grouped = defaultdict(list)
     for row in rows:
         grouped[row.get("profile", "unknown")].append(row)
-    profiles = [analyze_profile(root, name, grouped[name], calls, args) for name in sorted(grouped)]
+    profiles = [analyze_profile(root, name, grouped[name], calls, args, all_rows) for name in sorted(grouped)]
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at": utc_now(),
         "study_id": args.study_id,
+        "run_id": args.run_id,
         "root": str(root),
         "status": "PASS" if all(item["status"] == "PASS" for item in profiles) else "FAIL",
         "profiles": profiles,
@@ -169,6 +183,9 @@ def analyze(root, args):
 
 
 def render_markdown(report):
+    def rate(value):
+        return "N/A" if value is None else f"{value:.1%}"
+
     lines = [
         "# 作者研究采样验收报告",
         "",
@@ -182,8 +199,8 @@ def render_markdown(report):
         lines.append(
             f"| {item['profile']} | {item['status']} | {item['samples']} | {item['ok_samples']} | "
             f"{item['failure_rate']:.1%} | {item['failover_attempts']} | {item['latency_ms']['p50']} ms | "
-            f"{item['latency_ms']['p95']} ms | {item['usage']['total_tokens']} | {item['usage']['unknown_samples']} | "
-            f"{item['duplicate_rate']:.1%} |"
+            f"{item['latency_ms']['p95']} ms | {item['usage']['total_tokens']} | {item['usage']['unknown_attempts']} | "
+            f"{rate(item['duplicate_rate'])} |"
         )
     for item in report["profiles"]:
         lines.extend(["", f"## {item['profile']}", ""])
@@ -194,14 +211,15 @@ def render_markdown(report):
             lines.append(f"- 失败原因：`{json.dumps(item['failure_reasons'], ensure_ascii=False)}`")
         if item["duplicate_groups"]:
             lines.append(f"- 完全重复稿：{len(item['duplicate_groups'])} 组")
-        if item["usage"]["unknown_samples"]:
-            lines.append(f"- {item['usage']['unknown_samples']} 个样本未返回 usage；token 总数只统计已知部分，不能当总成本。")
+        if item["usage"]["unknown_attempts"]:
+            lines.append(f"- {item['usage']['unknown_attempts']} 次调用未返回 usage；token 总数只统计已知部分，不能当总成本。")
     return "\n".join(lines) + "\n"
 
 
 def build_parser():
     parser = argparse.ArgumentParser(description="作者研究模型采样验收报告")
     parser.add_argument("--study-id", required=True)
+    parser.add_argument("--run-id")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "data" / "author-study")
     parser.add_argument("--min-samples", type=int, default=6)
     parser.add_argument("--max-failure-rate", type=float, default=0.10)

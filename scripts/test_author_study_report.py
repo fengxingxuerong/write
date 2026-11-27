@@ -22,14 +22,15 @@ class AuthorStudyReportTest(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def add_sample(self, sample_id, content, status="ok", usage=None, prompt_messages=None, write_file=True):
+    def add_sample(self, sample_id, content, status="ok", usage=None, prompt_messages=None, write_file=True, run_id="run1", profile="intern-flash"):
         messages = prompt_messages or [{"role": "user", "content": "写场景"}]
         relative = f"samples/{sample_id}.txt"
         if write_file:
             common.write_text_atomic(self.root / relative, content)
         row = {
             "sample_id": sample_id,
-            "profile": "intern-flash",
+            "run_id": run_id,
+            "profile": profile,
             "status": status,
             "content": content,
             "text_file": relative if write_file else None,
@@ -48,6 +49,7 @@ class AuthorStudyReportTest(unittest.TestCase):
             "profile": row["profile"],
             "status": status,
             "failure_reason": row["failure_reason"],
+            "usage": row["usage"],
         })
         return row
 
@@ -69,7 +71,7 @@ class AuthorStudyReportTest(unittest.TestCase):
         item = data["profiles"][0]
         self.assertEqual(2, item["ok_samples"])
         self.assertEqual(30, item["usage"]["total_tokens"])
-        self.assertEqual(0, item["usage"]["unknown_samples"])
+        self.assertEqual(0, item["usage"]["unknown_attempts"])
         self.assertEqual(1000, item["latency_ms"]["p95"])
 
     def test_failure_duplicates_missing_file_and_prompt_drift_fail(self):
@@ -86,8 +88,51 @@ class AuthorStudyReportTest(unittest.TestCase):
         self.assertEqual(1, len(item["duplicate_groups"]))
         self.assertIn("d", item["missing_text_file_ids"])
         self.assertIn("c", item["prompt_hash_mismatch_ids"])
-        self.assertEqual(1, item["usage"]["unknown_samples"])
+        self.assertEqual(1, item["usage"]["unknown_attempts"])
         self.assertEqual(45, item["usage"]["total_tokens"])
+
+    def test_run_id_filter_separates_iterations(self):
+        self.add_sample("old", "旧" * 1300, run_id="run1")
+        self.add_sample("new", "新" * 1300, run_id="run2")
+        code, data = self.run_report(["--run-id", "run2", "--min-samples", "1"])
+        self.assertEqual(0, code)
+        self.assertEqual("run2", data["run_id"])
+        self.assertEqual(1, data["profiles"][0]["samples"])
+
+    def test_latest_sample_wins_and_all_failed_rates_are_na(self):
+        self.add_sample("same", "", status="failed")
+        self.add_sample("same", "新" * 1300, status="ok")
+        code, data = self.run_report(["--min-samples", "1"])
+        self.assertEqual(0, code)
+        self.assertEqual(1, data["profiles"][0]["samples"])
+        self.assertEqual(1, data["profiles"][0]["ok_samples"])
+        self.assertEqual(0, data["profiles"][0]["failed_samples"])
+        self.assertEqual(2, data["profiles"][0]["attempts"])
+        self.assertEqual(30, data["profiles"][0]["usage"]["total_tokens"])
+
+    def test_all_failed_rates_are_not_reported_as_100_percent(self):
+        self.add_sample("a", "", status="failed")
+        self.add_sample("b", "", status="failed")
+        code, data = self.run_report(["--max-failure-rate", "1.0"])
+        self.assertEqual(0, code)
+        item = data["profiles"][0]
+        self.assertIsNone(item["duplicate_rate"])
+        self.assertIsNone(item["out_of_range_rate"])
+
+    def test_profiles_do_not_share_usage_or_attempts(self):
+        self.add_sample(
+            "intern", "甲" * 1300, profile="intern-flash",
+            usage={"known": True, "input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+        )
+        self.add_sample(
+            "bailu", "乙" * 1300, profile="bailu",
+            usage={"known": True, "input_tokens": 20, "output_tokens": 10, "total_tokens": 30},
+        )
+        code, data = self.run_report(["--min-samples", "1"])
+        self.assertEqual(0, code)
+        totals = {item["profile"]: item["usage"]["total_tokens"] for item in data["profiles"]}
+        self.assertEqual({"intern-flash": 15, "bailu": 30}, totals)
+        self.assertTrue(all(item["attempts"] == 1 for item in data["profiles"]))
 
     def test_no_samples_is_input_error(self):
         code, _ = self.run_report()
