@@ -121,6 +121,12 @@ def analyze_profile(root, profile, rows, calls, args, all_rows):
             "actual": p95_latency,
             "threshold": args.max_p95_ms,
         })
+    reasoning_chars = sum(row.get("reasoning_chars", 0) or 0 for row in profile_calls)
+    content_chars = sum(row.get("content_chars", 0) or 0 for row in profile_calls)
+    reasoning_ratio = reasoning_chars / (reasoning_chars + content_chars) if reasoning_chars + content_chars else None
+    total_tokens = sum(row["total_tokens"] or 0 for row in usage_rows)
+    total_words = sum(word_counts)
+    known_tokens_per_1k_words = round(total_tokens * 1000 / total_words, 2) if total_tokens and total_words else None
     return {
         "profile": profile,
         "status": "PASS" if all(gate["passed"] for gate in gates) else "FAIL",
@@ -138,8 +144,12 @@ def analyze_profile(root, profile, rows, calls, args, all_rows):
             "unknown_attempts": sum(not row["known"] for row in usage_rows),
             "input_tokens": sum(row["input_tokens"] or 0 for row in usage_rows),
             "output_tokens": sum(row["output_tokens"] or 0 for row in usage_rows),
-            "total_tokens": sum(row["total_tokens"] or 0 for row in usage_rows),
+            "total_tokens": total_tokens,
+            "known_tokens_per_1k_words": known_tokens_per_1k_words,
         },
+        "reasoning_chars": reasoning_chars,
+        "content_chars": content_chars,
+        "reasoning_char_ratio": None if reasoning_ratio is None else round(reasoning_ratio, 4),
         "failure_reasons": dict(sorted(Counter(row.get("failure_reason", "unknown") for row in failed_rows).items())),
         "duplicate_groups": duplicate_groups,
         "duplicate_rate": None if duplicate_rate is None else round(duplicate_rate, 4),
@@ -186,20 +196,24 @@ def render_markdown(report):
     def rate(value):
         return "N/A" if value is None else f"{value:.1%}"
 
+    def number(value):
+        return "N/A" if value is None else value
+
     lines = [
         "# 作者研究采样验收报告",
         "",
         f"- 总体：**{report['status']}**",
         f"- 生成时间：{report['generated_at']}",
         "",
-        "| 模型 | 结果 | 样本 | 成功 | 失败率 | 切换 Key | P50 耗时 | P95 耗时 | 总 token | 未知用量 | 重复率 |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| 模型 | 结果 | 样本 | 成功 | 失败率 | 切换 Key | P50 耗时 | P95 耗时 | 总 token | 未知用量 | 已知token/千字 | 思考字符占比 | 重复率 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in report["profiles"]:
         lines.append(
             f"| {item['profile']} | {item['status']} | {item['samples']} | {item['ok_samples']} | "
             f"{item['failure_rate']:.1%} | {item['failover_attempts']} | {item['latency_ms']['p50']} ms | "
             f"{item['latency_ms']['p95']} ms | {item['usage']['total_tokens']} | {item['usage']['unknown_attempts']} | "
+            f"{number(item['usage']['known_tokens_per_1k_words'])} | {rate(item['reasoning_char_ratio'])} | "
             f"{rate(item['duplicate_rate'])} |"
         )
     for item in report["profiles"]:

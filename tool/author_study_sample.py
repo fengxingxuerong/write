@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import random
 import sys
 import time
 import urllib.error
@@ -143,6 +144,12 @@ def failure_reason(result):
     return ""
 
 
+def is_retryable(result):
+    if result["http_status"] not in RETRY_STATUSES:
+        return False
+    return '"retryable":false' not in result.get("error", "").replace(" ", "")
+
+
 def call_with_failover(profile_name, profile, keys, messages, args, root):
     logical_request_id = new_id()
     attempts = []
@@ -156,38 +163,48 @@ def call_with_failover(profile_name, profile, keys, messages, args, root):
     }
     prompt_hash = text_sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
     last = None
-    for attempt_number, (key_alias, key) in enumerate(keys, 1):
-        result = request_chat(profile["base_url"], key, payload, args.timeout, args.stream, profile.get("headers"))
-        reason = failure_reason(result)
-        attempt = {
-            "schema_version": SCHEMA_VERSION,
-            "recorded_at": utc_now(),
-            "study_id": args.study_id,
-            "run_id": args.run_id,
-            "logical_request_id": logical_request_id,
-            "attempt": attempt_number,
-            "profile": profile_name,
-            "model": profile["model"],
-            "base_url": profile["base_url"],
-            "key_env": key_alias,
-            "prompt_sha256": prompt_hash,
-            "status": "ok" if not reason else "failed",
-            "http_status": result["http_status"],
-            "elapsed_ms": result["elapsed_ms"],
-            "first_content_ms": result["first_content_ms"],
-            "content_chars": len(result["content"]),
-            "reasoning_chars": result["reasoning_chars"],
-            "usage": result["usage"],
-            "finish": result["finish"],
-            "failure_reason": reason,
-            "error": result["error"],
-        }
-        append_api_call(root, attempt, secrets)
-        attempts.append(attempt)
-        last = result
-        if not reason:
-            break
-        if result["http_status"] not in RETRY_STATUSES:
+    attempt_number = 0
+    succeeded = False
+    for key_alias, key in keys:
+        for key_attempt in range(1, args.max_retries_per_key + 2):
+            attempt_number += 1
+            result = request_chat(profile["base_url"], key, payload, args.timeout, args.stream, profile.get("headers"))
+            reason = failure_reason(result)
+            attempt = {
+                "schema_version": SCHEMA_VERSION,
+                "recorded_at": utc_now(),
+                "study_id": args.study_id,
+                "run_id": args.run_id,
+                "logical_request_id": logical_request_id,
+                "attempt": attempt_number,
+                "key_attempt": key_attempt,
+                "profile": profile_name,
+                "model": profile["model"],
+                "base_url": profile["base_url"],
+                "key_env": key_alias,
+                "prompt_sha256": prompt_hash,
+                "status": "ok" if not reason else "failed",
+                "http_status": result["http_status"],
+                "elapsed_ms": result["elapsed_ms"],
+                "first_content_ms": result["first_content_ms"],
+                "content_chars": len(result["content"]),
+                "reasoning_chars": result["reasoning_chars"],
+                "usage": result["usage"],
+                "finish": result["finish"],
+                "failure_reason": reason,
+                "error": result["error"],
+            }
+            append_api_call(root, attempt, secrets)
+            attempts.append(attempt)
+            last = result
+            if not reason:
+                succeeded = True
+                break
+            if not is_retryable(result) or key_attempt > args.max_retries_per_key:
+                break
+            delay = args.retry_base_seconds * (2 ** (key_attempt - 1))
+            time.sleep(delay + random.uniform(0, args.retry_base_seconds * 0.2))
+        if succeeded:
             break
     return {
         "logical_request_id": logical_request_id,
@@ -269,6 +286,8 @@ def run(args):
             "stream": args.stream,
             "max_tokens": args.max_tokens,
             "temperature": args.temperature,
+            "max_retries_per_key": args.max_retries_per_key,
+            "retry_base_seconds": args.retry_base_seconds,
         }, ensure_ascii=False, indent=2))
         return 0
     existing_rows = load_jsonl(root / "samples.jsonl")
@@ -348,6 +367,8 @@ def build_parser():
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--max-tokens", type=int, default=12000)
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--max-retries-per-key", type=int, default=1)
+    parser.add_argument("--retry-base-seconds", type=float, default=1.5)
     parser.add_argument("--stream", action="store_true")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--resume", action="store_true")
@@ -360,6 +381,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.repeat < 1 or args.max_tokens < 1 or args.timeout < 1 or not 0 <= args.temperature <= 2:
         parser.error("repeat/max-tokens/timeout 必须大于 0，temperature 必须在 0～2")
+    if args.max_retries_per_key < 0 or args.max_retries_per_key > 5 or args.retry_base_seconds <= 0:
+        parser.error("max-retries-per-key 必须在 0～5，retry-base-seconds 必须大于 0")
     args.run_id = args.run_id or utc_now().replace(":", "").replace("-", "").replace(".", "")
     try:
         require_id(args.study_id, "study_id")

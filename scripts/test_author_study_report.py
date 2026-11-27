@@ -50,6 +50,8 @@ class AuthorStudyReportTest(unittest.TestCase):
             "status": status,
             "failure_reason": row["failure_reason"],
             "usage": row["usage"],
+            "content_chars": len(content),
+            "reasoning_chars": 0,
         })
         return row
 
@@ -71,6 +73,8 @@ class AuthorStudyReportTest(unittest.TestCase):
         item = data["profiles"][0]
         self.assertEqual(2, item["ok_samples"])
         self.assertEqual(30, item["usage"]["total_tokens"])
+        self.assertEqual(11.11, item["usage"]["known_tokens_per_1k_words"])
+        self.assertEqual(0, item["reasoning_char_ratio"])
         self.assertEqual(0, item["usage"]["unknown_attempts"])
         self.assertEqual(1000, item["latency_ms"]["p95"])
 

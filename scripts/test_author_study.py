@@ -46,6 +46,24 @@ class CommonTest(unittest.TestCase):
             common.normalize_usage({"prompt_eval_count": 5, "eval_count": 6}),
         )
 
+    def test_research_outputs_are_excluded_from_quality_corpus(self):
+        import ab_rules_parity as ab
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = [
+                root / "data" / "author-study" / "pilot30" / "sample.txt",
+                root / "data" / "generated" / "novel.txt",
+                root / "docs" / "human-eval" / "samples" / "chapter.txt",
+                root / "verify-logs" / "smoke.txt",
+            ]
+            for path in paths:
+                common.write_text_atomic(path, "正文")
+            with mock.patch.object(ab, "ROOT", root):
+                names = {name for name, _ in ab.load_corpus()}
+        self.assertNotIn("sample.txt", names)
+        self.assertEqual({"novel.txt", "chapter.txt", "smoke.txt"}, names)
+
     def test_append_jsonl_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "events.jsonl"
@@ -145,7 +163,7 @@ class SamplerTest(unittest.TestCase):
         }
         env = {"INKSMITH_INTERN_KEY_1": "sk-short", "INKSMITH_INTERN_KEY_2": "sk-other"}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(sample, "request_chat", side_effect=[failed, succeeded]):
-            self.assertEqual(0, sample.main([*self.base_args, "--yes"]))
+            self.assertEqual(0, sample.main([*self.base_args, "--yes", "--max-retries-per-key", "0"]))
         root = self.directory / "study1"
         calls = common.load_jsonl(root / "api_calls.jsonl")
         self.assertEqual(2, len(calls))
@@ -162,6 +180,28 @@ class SamplerTest(unittest.TestCase):
         self.assertEqual("ok", rows[0]["status"])
         self.assertEqual(2, rows[0]["attempt_count"])
 
+    def test_transient_failure_retries_same_key_with_backoff(self):
+        failed = {
+            "http_status": 503, "elapsed_ms": 10, "first_content_ms": None, "content": "",
+            "reasoning_chars": 0, "usage": common.normalize_usage({}), "finish": None,
+            "error": '{"error":"gateway_unavailable"}',
+        }
+        succeeded = {
+            "http_status": 200, "elapsed_ms": 20, "first_content_ms": 5, "content": "正文",
+            "reasoning_chars": 0, "usage": common.normalize_usage({}), "finish": "stop", "error": "",
+        }
+        env = {"INKSMITH_INTERN_KEY_1": "sk-short"}
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(sample, "request_chat", side_effect=[failed, succeeded]) as request, \
+                mock.patch.object(sample.time, "sleep") as sleep, \
+                mock.patch.object(sample.random, "uniform", return_value=0):
+            self.assertEqual(0, sample.main([*self.base_args, "--yes"]))
+        self.assertEqual(2, request.call_count)
+        sleep.assert_called_once_with(1.5)
+        calls = common.load_jsonl(self.directory / "study1" / "api_calls.jsonl")
+        self.assertEqual([1, 2], [row["key_attempt"] for row in calls])
+        self.assertEqual(["INKSMITH_INTERN_KEY_1", "INKSMITH_INTERN_KEY_1"], [row["key_env"] for row in calls])
+
     def test_all_failed_is_nonzero_and_keeps_failure_sample(self):
         failed = {
             "http_status": 500, "elapsed_ms": 10, "first_content_ms": None, "content": "",
@@ -169,7 +209,7 @@ class SamplerTest(unittest.TestCase):
         }
         env = {"INKSMITH_INTERN_KEY_1": "sk-short", "INKSMITH_INTERN_KEY_2": "sk-other"}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(sample, "request_chat", return_value=failed):
-            self.assertEqual(1, sample.main([*self.base_args, "--yes"]))
+            self.assertEqual(1, sample.main([*self.base_args, "--yes", "--max-retries-per-key", "0"]))
         root = self.directory / "study1"
         self.assertEqual(2, len(common.load_jsonl(root / "api_calls.jsonl")))
         row = common.load_jsonl(root / "samples.jsonl")[0]

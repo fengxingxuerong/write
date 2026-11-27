@@ -166,6 +166,8 @@ def load_corpus(limit: int = 0):
     files += sorted((ROOT / "docs" / "human-eval" / "samples").glob("*.txt"))
     files += sorted((ROOT / "verify-logs").rglob("*.txt"))
     files = [p for p in files if p.is_file()]
+    research_root = (ROOT / "data" / "author-study").resolve()
+    files = [p for p in files if research_root not in p.resolve().parents]
     if limit:
         files = files[:limit]
     out = []
