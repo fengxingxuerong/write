@@ -28,6 +28,11 @@ def print(*args, **kwargs):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+BAILU_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+)
+
 
 def is_reasoning_model(model):
     """判断模型是否需要额外的 options.Thinking 参数。"""
@@ -38,6 +43,8 @@ def is_reasoning_model(model):
 def call_llm(base_url, model, system, user, api_key, max_tokens, temperature=0.8,
              retries=3, extra_wait=0, timeout=300):
     """流式调用 OpenAI 兼容 LLM。retries 含 4 次指数退避，额外支持 reasoning 模型 throatle。"""
+    if "bailu" in model.lower():
+        max_tokens = max(max_tokens, 20000)
     payload = {
         "model": model,
         "messages": [
@@ -61,6 +68,8 @@ def call_llm(base_url, model, system, user, api_key, max_tokens, temperature=0.8
             req = urllib.request.Request(url, data=body, method="POST")
             req.add_header("Content-Type", "application/json")
             req.add_header("Accept", "text/event-stream")
+            if "bailucode.com" in url:
+                req.add_header("User-Agent", BAILU_USER_AGENT)
             if api_key:
                 req.add_header("Authorization", f"Bearer {api_key}")
             with urllib.request.urlopen(req, timeout=timeout) as resp:

@@ -835,6 +835,23 @@ def _sidecar_path(path, suffix):
     return (root if ext.lower() == ".jsonl" else path) + suffix
 
 
+def normalize_chapter_title(title, idx=None):
+    text = str(title or "").strip()
+    text = re.sub(r"^第\s*\d+\s*章[\s:：、.．-]*", "", text)
+    text = re.sub(r"^chapter\s+\d+[\s:._-]*", "", text, flags=re.IGNORECASE)
+    text = text.strip()
+    return text or (f"第{idx}章" if idx else "")
+
+
+def chapter_block_reason(lost_scenes, words, target):
+    if lost_scenes:
+        return f"缺失 {lost_scenes} 个场景"
+    minimum = max(800, int(target * 0.5))
+    if words < minimum:
+        return f"字数 {words} 低于完整章节下限 {minimum}"
+    return ""
+
+
 def export_txt(path, title, chapters):
     txt_path = _sidecar_path(path, ".txt")
     # 按 idx 升序写（2026-09-30 修复章序错乱）：defense in depth。
@@ -844,7 +861,7 @@ def export_txt(path, title, chapters):
     with open(txt_path, "w", encoding="utf-8") as f:
         f.write(f"《{title}》\n\n")
         for ch in ordered:
-            f.write(f"\n\n第 {ch['idx']} 章  {ch.get('title', '')}\n")
+            f.write(f"\n\n第 {ch['idx']} 章  {normalize_chapter_title(ch.get('title', ''), ch['idx'])}\n")
             f.write("—" * 20 + "\n\n")
             f.write(ch.get("content", ""))
             f.write("\n")
@@ -973,7 +990,7 @@ def main():
         if idx > args.max_chapters:
             break
 
-        chapter_title = ch.get("title", f"第{idx}章")
+        chapter_title = normalize_chapter_title(ch.get("title", ""), idx)
         goal = ch.get("goal", "")
         target = ch.get("target", 2000)
         # 承接前一章（按章号取，而非生成顺序——补写中间章时绝不能拿最后一章的尾巴，
@@ -1005,8 +1022,8 @@ def main():
             if plan and plan.get("scenes"):
                 break
         if not plan or not plan.get("scenes"):
-            print("  [SKIP] 场景规划失败，跳过本章")
-            continue
+            print(f"  [BLOCK] 第 {idx} 章场景规划失败，不落库并停止后续章节")
+            return 2
 
         scenes = normalize_scene_targets(plan["scenes"], target)
         print(f"  [规划] {len(scenes)} 个场景：{'/'.join(s['stage'] for s in scenes)}")
@@ -1063,6 +1080,10 @@ def main():
                 lost_scenes += 1
                 print(f"    [WARN] 场景 {stage} 三次重试仍无合格正文")
 
+        if lost_scenes:
+            print(f"  [BLOCK] 第 {idx} 章缺失 {lost_scenes} 个场景，不落库并停止后续章节")
+            return 2
+
         # 拼接 & 质检 & 记录
         full_text = "\n\n".join(scene_texts)
         w = count_words(full_text)
@@ -1077,6 +1098,10 @@ def main():
                 print(f"    续写后 {w} 字")
             elif add.strip():
                 print("    [续写] 补写会超长或重复，保留原文")
+        block_reason = chapter_block_reason(lost_scenes, w, target)
+        if block_reason:
+            print(f"  [BLOCK] 第 {idx} 章{block_reason}，不落库并停止后续章节")
+            return 2
         # 情绪闸门：零爽点章触发一轮情绪强化定点修（验收通过才采纳，绝不劣化原文）
         # 断供口径：旧条件是「双低」（💥<0.5 且 ✨<1.0），而 ✨ 含蓄异动恒高
         # （~2.2/千字）使双低几乎永不成立——实测 116 章只触发 7 章。补跨章通道：
@@ -1250,4 +1275,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
