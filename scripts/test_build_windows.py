@@ -13,6 +13,9 @@ import build_windows as build  # noqa: E402
 
 
 class BuildWindowsTest(unittest.TestCase):
+    def test_console_text_replaces_unencodable_characters(self):
+        self.assertEqual("?", build.console_text("√", "ascii"))
+
     def test_successful_flutter_build_validates_artifacts(self):
         with mock.patch.object(build, "resolve_flutter", return_value="flutter.bat"), \
                 mock.patch.object(build, "run_command", return_value=subprocess.CompletedProcess([], 0, "Built")) as run, \

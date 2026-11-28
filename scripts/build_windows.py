@@ -16,6 +16,11 @@ GENERATED_CONFIG = ROOT / "windows" / "flutter" / "ephemeral" / "generated_confi
 VS_DETECTION_ERROR = "Unable to find suitable Visual Studio toolchain"
 
 
+def console_text(value, encoding=None):
+    encoding = encoding or getattr(sys.stdout, "encoding", None) or "utf-8"
+    return value.encode(encoding, "replace").decode(encoding)
+
+
 def resolve_flutter(value=None):
     if value:
         return str(Path(value).resolve())
@@ -29,7 +34,7 @@ def resolve_flutter(value=None):
 
 
 def run_command(command, env):
-    print("+ " + subprocess.list2cmdline([str(part) for part in command]), flush=True)
+    print("+ " + console_text(subprocess.list2cmdline([str(part) for part in command])), flush=True)
     return subprocess.run(
         [str(part) for part in command],
         cwd=ROOT,
@@ -44,7 +49,8 @@ def run_command(command, env):
 
 def print_result(result):
     if result.stdout:
-        print(result.stdout, end="" if result.stdout.endswith("\n") else "\n", flush=True)
+        text = console_text(result.stdout)
+        print(text, end="" if text.endswith("\n") else "\n", flush=True)
 
 
 def validate_release(release=RELEASE):
