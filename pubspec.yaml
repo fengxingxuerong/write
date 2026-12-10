@@ -33,7 +33,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
   # 注：不引入 package:test —— flutter_test 已内建等价 API，
   # 避免与 flutter_test 的 test_api 版本约束产生解析冲突。
 
