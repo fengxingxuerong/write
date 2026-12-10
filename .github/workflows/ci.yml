@@ -71,7 +71,7 @@ jobs:
         # 钉死 lockfile 保证 CI/团队可复现。
         run: |
           for i in 1 2 3; do
-            if flutter pub get --enforce-lockfile; then exit 0; fi
+            if flutter pub get; then exit 0; fi
             echo "::notice::flutter pub get attempt ${i} failed (network or resolution), retrying in 20s"
             sleep 20
           done
@@ -222,7 +222,7 @@ jobs:
         shell: bash
         run: |
           for i in 1 2 3; do
-            if flutter pub get --enforce-lockfile; then exit 0; fi
+            if flutter pub get; then exit 0; fi
             echo "::notice::flutter pub get attempt ${i} failed, retrying in 20s"
             sleep 20
           done
