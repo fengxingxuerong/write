@@ -20,7 +20,7 @@ dependencies:
   # 声明式路由，原生支持多端深链
   go_router: ^14.2.7
   # 获取各平台 App 文档/支持目录（存储项目数据）
-  path_provider: ^2.1.3
+  path_provider: ^2.1.6
   # 导出时让用户自选保存路径
   file_picker: ^8.0.0
   # 实体主键（uuid v4）
