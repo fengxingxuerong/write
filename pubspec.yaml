@@ -16,7 +16,7 @@ dependencies:
   flutter:
     sdk: flutter
   # 状态管理：Provider / StateNotifier 即 ViewModel，轻量可测
-  flutter_riverpod: ^2.5.1
+  flutter_riverpod: ^3.5.0
   # 声明式路由，原生支持多端深链
   go_router: ^14.2.7
   # 获取各平台 App 文档/支持目录（存储项目数据）
