@@ -31,8 +31,6 @@ jobs:
                   s = s.replace("import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';\nimport 'package:flutter_riverpod/legacy.dart';", 1)
               if s != orig:
                   p.write_text(s); print('patched:', p)
-          # riverpod 3 的 Ref 是 sealed class，不能手写 fake Ref。
-          # GenerateViewModel 改为注入 reader 函数（llm + sensitive 两个依赖的现读值）。
           p = pathlib.Path('lib/features/generate/generate_viewmodel.dart'); s = p.read_text()
           if '_readDeps' not in s:
               s = s.replace('this._ref,', 'this._readDeps,')
@@ -43,7 +41,7 @@ jobs:
               p.write_text(s); print('patched:', p)
           p = pathlib.Path('lib/core/di/providers.dart'); s = p.read_text()
           if '_readDeps' not in s and 'GenerateViewModel(' in s:
-              s2, n = re.subn(r'(GenerateViewModel\(\n\s*)ref,', r'\1() => (llm: ref.read(llmSettingsProvider), sensitive: ref.read(sensitiveWordsProvider)),', s)
+              s2, n = re.subn(r'(novelId,\n\s*)ref,', r'\1() => (llm: ref.read(llmSettingsProvider), sensitive: ref.read(sensitiveWordsProvider)),', s)
               assert n == 1, n
               p.write_text(s2); print('patched:', p)
           p = pathlib.Path('test/features/generate_viewmodel_test.dart'); s = p.read_text()
