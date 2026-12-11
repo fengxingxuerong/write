@@ -49,8 +49,10 @@ jobs:
               s = s.replace('Ref _fakeRef({LlmSettingsState? llm}) {', '({LlmSettingsState llm, SensitiveWordsService sensitive}) Function() _fakeRef({LlmSettingsState? llm}) {')
               s = s.replace('return _InjectedRef(llm);', 'return () => (llm: llm ?? const LlmSettingsState(), sensitive: SensitiveWordsService());')
               s = s.replace('return _ContainerRef(container);', 'return () => (llm: container.read(llmSettingsProvider), sensitive: container.read(sensitiveWordsProvider));')
-              s, n = re.subn(r'class _InjectedRef.*?^}\n\nclass _ContainerRef.*?^}\n', '', s, flags=re.S | re.M)
-              assert n == 1, n
+              for cls in ['_InjectedRef', '_ContainerRef']:
+                  s, n = re.subn(r'(?m)^class ' + cls + r'\b.*?^}\n', '', s, flags=re.S)
+                  print(cls, 'removed', n)
+                  assert n == 1, cls
               assert '_InjectedRef' not in s and '_ContainerRef' not in s
               p.write_text(s); print('patched:', p)
           PY
