@@ -130,9 +130,18 @@ class InstructionMarkVerdictTest(unittest.TestCase):
         既有约定（test_narrative_ok_scope.py / test_count_words.py）SkipTest，
         既不让缺语料伪装成断言失败，也不让它伪装成断言通过。
         """
-        corpus = ab.load_corpus()
-        if not corpus:
+        # 基线 5 条是在真实成书语料（data/ + 人评样本章）上测的。load_corpus
+        # 还会收 verify-logs/ 的生成物（demo 冒烟产物），那不是基线语料：
+        # 只剩生成物时语料非空、否决数却必然不是 5，先跑冒烟再跑本测试
+        # 就会误红。故按基线语料来源判空，生成物不算数。
+        research_root = (ROOT / "data" / "author-study").resolve()
+        real_files = [
+            p for p in (ROOT / "data").rglob("*.txt")
+            if p.is_file() and research_root not in p.resolve().parents
+        ] + list((ROOT / "docs" / "human-eval" / "samples").glob("*.txt"))
+        if not real_files:
             raise unittest.SkipTest("真实语料为空（data/ 与人评样本章缺失）")
+        corpus = ab.load_corpus()
         r = ab.analyze(corpus)["instructionMarks"]
         self.assertEqual(5, r["veto_with_dart_table"],
                          "否决条数与收编前基线（5）不符——收编改了判定，"
