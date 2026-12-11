@@ -1,7 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:novel_writer/ai_pipeline/fixed_workflow_preset.dart';
 import 'package:novel_writer/ai_pipeline/models/ai_pipeline_models.dart';
@@ -172,7 +173,9 @@ class LlmSettingsController extends StateNotifier<LlmSettingsState> {
     try {
       final LlmConfig config = await _repo.load();
       final LlmEngineFlags flags = await _repo.loadFlags();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       state = state.copyWith(
         config: config,
         useLlm: flags.useLlm,
@@ -250,13 +253,19 @@ Future<bool> autoEnableLlmFromLocalKeys(
   Map<String, String> Function()? loadLocalKeys,
 }) async {
   try {
-    if (await repo.hasPersistedFlags()) return false;
+    if (await repo.hasPersistedFlags()) {
+      return false;
+    }
     final Map<String, String> keys = (loadLocalKeys ?? EnvKeysLoader.load)();
-    if (keys.isEmpty) return false;
+    if (keys.isEmpty) {
+      return false;
+    }
     final LlmConfig writer =
         FixedWorkflowPreset.roles(keys)[AiRole.writer]?.llm ??
-            const LlmConfig();
-    if (!writer.isConfigured) return false;
+        const LlmConfig();
+    if (!writer.isConfigured) {
+      return false;
+    }
     await repo.save(writer);
     await repo.saveFlags(const LlmEngineFlags(useLlm: true));
     return true;
@@ -289,7 +298,9 @@ class ReaderSettingsController extends StateNotifier<ReaderSettings> {
   Future<void> _load() async {
     try {
       final ReaderSettings s = await _repo.load();
-      if (!mounted || _hasUserMutation) return;
+      if (!mounted || _hasUserMutation) {
+        return;
+      }
       state = s;
     } catch (_) {
       // 读取失败用默认，不阻塞 UI。
@@ -348,6 +359,9 @@ generateViewModelProvider =
         ref.watch(chapterRepositoryProvider),
         ref.watch(settingRepositoryProvider),
         novelId,
-        ref,
+        () => (
+          llm: ref.read(llmSettingsProvider),
+          sensitive: ref.read(sensitiveWordsProvider),
+        ),
       ),
     );

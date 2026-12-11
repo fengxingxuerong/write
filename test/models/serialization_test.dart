@@ -93,7 +93,10 @@ void main() {
     });
 
     test('GenerationConstraints', () {
-      const c = GenerationConstraints(maxWordsPerChapter: 5000, allowRepeat: true);
+      const c = GenerationConstraints(
+        maxWordsPerChapter: 5000,
+        allowRepeat: true,
+      );
       final back = GenerationConstraints.fromJson(c.toJson());
       expect(back.maxWordsPerChapter, equals(5000));
       expect(back.allowRepeat, isTrue);
@@ -367,8 +370,7 @@ void main() {
     });
 
     test('未知主题名回退 light', () {
-      final back =
-          ReaderSettings.fromJson(<String, dynamic>{'theme': 'neon'});
+      final back = ReaderSettings.fromJson(<String, dynamic>{'theme': 'neon'});
       expect(back.theme, equals(ReaderTheme.light));
     });
 

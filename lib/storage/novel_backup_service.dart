@@ -66,28 +66,18 @@ class NovelBackupService {
       title: source.title.trim().isEmpty ? '未命名作品' : source.title.trim(),
       updatedAt: importedAt,
       chapters: source.chapters
-          .map((chapter) => chapter.copyWith(
-                id: uuid.v4(),
-                novelId: novelId,
-              ))
+          .map((chapter) => chapter.copyWith(id: uuid.v4(), novelId: novelId))
           .toList(),
       characters: source.characters
-          .map((character) => character.copyWith(
-                id: uuid.v4(),
-                novelId: novelId,
-              ))
+          .map(
+            (character) => character.copyWith(id: uuid.v4(), novelId: novelId),
+          )
           .toList(),
       worldSettings: source.worldSettings
-          .map((setting) => setting.copyWith(
-                id: uuid.v4(),
-                novelId: novelId,
-              ))
+          .map((setting) => setting.copyWith(id: uuid.v4(), novelId: novelId))
           .toList(),
       drafts: source.drafts
-          .map((draft) => draft.copyWith(
-                id: uuid.v4(),
-                novelId: novelId,
-              ))
+          .map((draft) => draft.copyWith(id: uuid.v4(), novelId: novelId))
           .toList(),
     );
   }

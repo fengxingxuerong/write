@@ -10,14 +10,14 @@ import 'package:novel_writer/models/character.dart';
 /// `acceptPayoffRepair` 四件套。
 void main() {
   Character charOf(String name) => Character(
-        id: name,
-        novelId: 'n1',
-        name: name,
-        role: '配角',
-        traits: '',
-        background: '',
-        relationships: '',
-      );
+    id: name,
+    novelId: 'n1',
+    name: name,
+    role: '配角',
+    traits: '',
+    background: '',
+    relationships: '',
+  );
 
   ChapterPayoff p(double t, double s) =>
       ChapterPayoff(thrillPerK: t, sidePerK: s);
@@ -43,16 +43,34 @@ void main() {
   group('PipelineQa.trailingDroughtLen', () {
     test('末尾连续无兑现才计数', () {
       expect(PipelineQa.trailingDroughtLen(<ChapterPayoff>[]), 0);
-      expect(PipelineQa.trailingDroughtLen(
-          <ChapterPayoff>[p(0.1, 0.0), p(0.1, 0.0), p(0.1, 0.0)]), 3);
-      expect(PipelineQa.trailingDroughtLen(
-          <ChapterPayoff>[p(0.1, 0.0), p(0.1, 0.0), p(1.2, 0.8)]), 0);
+      expect(
+        PipelineQa.trailingDroughtLen(<ChapterPayoff>[
+          p(0.1, 0.0),
+          p(0.1, 0.0),
+          p(0.1, 0.0),
+        ]),
+        3,
+      );
+      expect(
+        PipelineQa.trailingDroughtLen(<ChapterPayoff>[
+          p(0.1, 0.0),
+          p(0.1, 0.0),
+          p(1.2, 0.8),
+        ]),
+        0,
+      );
     });
 
     test('侧面反响逃生：末章有在场者反应则不算断供', () {
       // 真机实测形态：不写套话的好稿 💥=0 但侧反达标
-      expect(PipelineQa.trailingDroughtLen(
-          <ChapterPayoff>[p(0.0, 0.0), p(0.0, 0.0), p(0.0, 0.79)]), 0);
+      expect(
+        PipelineQa.trailingDroughtLen(<ChapterPayoff>[
+          p(0.0, 0.0),
+          p(0.0, 0.0),
+          p(0.0, 0.79),
+        ]),
+        0,
+      );
     });
   });
 
@@ -63,29 +81,44 @@ void main() {
 
     test('断供通道抓高✨（旧口径漏修的形态）', () {
       expect(PipelineQa.needsPayoffRepair(thrill: 0.2, surge: 2.2), isFalse);
-      expect(PipelineQa.needsPayoffRepair(thrill: 0.2, surge: 2.2, droughtLen: 3),
-          isTrue);
+      expect(
+        PipelineQa.needsPayoffRepair(thrill: 0.2, surge: 2.2, droughtLen: 3),
+        isTrue,
+      );
     });
 
     test('无历史时行为与旧版一致', () {
-      expect(PipelineQa.needsPayoffRepair(thrill: 0.2, surge: 2.2, droughtLen: 0),
-          isFalse);
+      expect(
+        PipelineQa.needsPayoffRepair(thrill: 0.2, surge: 2.2, droughtLen: 0),
+        isFalse,
+      );
     });
 
     test('侧面反响达标直接跳过（不白烧 LLM 调用）', () {
       expect(
-          PipelineQa.needsPayoffRepair(
-              thrill: 0.0, surge: 2.4, droughtLen: 5, side: 0.79),
-          isFalse);
+        PipelineQa.needsPayoffRepair(
+          thrill: 0.0,
+          surge: 2.4,
+          droughtLen: 5,
+          side: 0.79,
+        ),
+        isFalse,
+      );
     });
 
     test('健康章不修 + 过短章不修', () {
-      expect(PipelineQa.needsPayoffRepair(thrill: 1.2, surge: 2.0, droughtLen: 9),
-          isFalse);
       expect(
-          PipelineQa.needsPayoffRepair(
-              thrill: 0.1, surge: 0.1, minWordsOk: false),
-          isFalse);
+        PipelineQa.needsPayoffRepair(thrill: 1.2, surge: 2.0, droughtLen: 9),
+        isFalse,
+      );
+      expect(
+        PipelineQa.needsPayoffRepair(
+          thrill: 0.1,
+          surge: 0.1,
+          minWordsOk: false,
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -105,9 +138,7 @@ void main() {
     test('角色名册注入后姓名出现在提示词里', () {
       final String p = PipelineQa.payoffRepairPrompt(
         '正文',
-        characters: <Character>[
-          charOf('荆寒骨'),
-        ],
+        characters: <Character>[charOf('荆寒骨')],
       );
       expect(p, contains('荆寒骨'));
     });
@@ -120,14 +151,18 @@ void main() {
     final String withSide = '满堂哗然，众人惊呼，他推开门。' * 60;
 
     test('真补上外显兑现则采纳', () {
-      final (bool ok, String why) =
-          PipelineQa.acceptPayoffRepair(orig, withCliche);
+      final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
+        orig,
+        withCliche,
+      );
       expect(ok, isTrue, reason: why);
     });
 
     test('只涨✨（含蓄异动）不算修好', () {
-      final (bool ok, String why) =
-          PipelineQa.acceptPayoffRepair(orig, surgeOnly);
+      final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
+        orig,
+        surgeOnly,
+      );
       expect(ok, isFalse);
       // ✨ 确实涨了，故「未提升」不成立；真正拦下它的是「未补上外显爽点」——
       // 💥 仍 0 且侧反 0，拿含蓄异动冒充外显兑现正是断供成因本身。
@@ -135,13 +170,18 @@ void main() {
     });
 
     test('只涨侧反也算修好（真机好稿形态）', () {
-      final (bool ok, String why) =
-          PipelineQa.acceptPayoffRepair(orig, withSide);
+      final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
+        orig,
+        withSide,
+      );
       expect(ok, isTrue, reason: why);
     });
 
     test('字数越界拒绝', () {
-      final (bool ok, String why) = PipelineQa.acceptPayoffRepair(orig, '打脸。' * 5);
+      final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
+        orig,
+        '打脸。' * 5,
+      );
       expect(ok, isFalse);
       expect(why, contains('字数越界'));
     });
@@ -150,17 +190,17 @@ void main() {
       final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
         orig,
         withCliche,
-        characters: <Character>[
-          charOf('薛启'),
-        ],
+        characters: <Character>[charOf('薛启')],
       );
       expect(ok, isFalse);
       expect(why, contains('角色丢失'));
     });
 
     test('无变化拒绝', () {
-      final (bool ok, _) =
-          PipelineQa.acceptPayoffRepair(withCliche, withCliche);
+      final (bool ok, _) = PipelineQa.acceptPayoffRepair(
+        withCliche,
+        withCliche,
+      );
       expect(ok, isFalse);
     });
   });

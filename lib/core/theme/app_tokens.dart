@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 字体栈。
 ///
@@ -112,7 +112,10 @@ class AppTokens {
   static const EdgeInsets padCard = EdgeInsets.all(s4);
 
   /// 页面统一外边距。
-  static const EdgeInsets padPage = EdgeInsets.symmetric(horizontal: s4, vertical: s3);
+  static const EdgeInsets padPage = EdgeInsets.symmetric(
+    horizontal: s4,
+    vertical: s3,
+  );
 
   /// 内容区最大宽度：宽屏下居中，避免正文一行拉到 200 字。
   static const double maxWidthReading = 760;
@@ -141,7 +144,9 @@ class AppTokens {
   static const BorderRadius radiusCard = BorderRadius.all(Radius.circular(r3));
 
   /// 对话框圆角。
-  static const BorderRadius radiusDialog = BorderRadius.all(Radius.circular(r4));
+  static const BorderRadius radiusDialog = BorderRadius.all(
+    Radius.circular(r4),
+  );
 
   // ---------------------------------------------------------------- 线条 / 动效
 
@@ -334,16 +339,17 @@ class AppInk {
 
   /// 从最近的主题扩展中取出语义色板。
   static AppInk of(BuildContext context) {
-    final _AppInkScope? scope =
-        context.dependOnInheritedWidgetOfExactType<_AppInkScope>();
-    return scope?.ink ?? (Theme.of(context).brightness == Brightness.dark
-        ? darkMode
-        : light);
+    final _AppInkScope? scope = context
+        .dependOnInheritedWidgetOfExactType<_AppInkScope>();
+    return scope?.ink ??
+        (Theme.of(context).brightness == Brightness.dark ? darkMode : light);
   }
 
   /// 卡片阴影：浅色用极淡投影，深色用纯描边（阴影在黑底上无意义）。
   List<BoxShadow> shadow({bool raised = false}) {
-    if (dark) return const <BoxShadow>[];
+    if (dark) {
+      return const <BoxShadow>[];
+    }
     return <BoxShadow>[
       BoxShadow(
         color: Color.fromRGBO(35, 33, 30, raised ? 0.13 : 0.06),
@@ -378,9 +384,9 @@ class AppInkTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AppInkScope(
-        ink: brightness == Brightness.dark ? AppInk.darkMode : AppInk.light,
-        child: child,
-      );
+    ink: brightness == Brightness.dark ? AppInk.darkMode : AppInk.light,
+    child: child,
+  );
 }
 
 /// 题材色：让首页卡片、章节列表、统计图在视觉上按题材区分。

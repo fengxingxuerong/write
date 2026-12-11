@@ -38,16 +38,19 @@ void main() {
 
     test('与非 Character 类型不相等', () {
       expect(base == Object(), isFalse);
-      expect(base == const Character(
-            id: 'c1',
-            novelId: 'n1',
-            name: '林晚',
-            role: '女主',
-            traits: '冷静',
-            background: '出身医学世家',
-            relationships: '与男主青梅竹马',
-          ),
-          isFalse);
+      expect(
+        base ==
+            const Character(
+              id: 'c1',
+              novelId: 'n1',
+              name: '林晚',
+              role: '女主',
+              traits: '冷静',
+              background: '出身医学世家',
+              relationships: '与男主青梅竹马',
+            ),
+        isFalse,
+      );
     });
   });
 

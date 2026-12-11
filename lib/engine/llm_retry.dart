@@ -83,8 +83,7 @@ class RetryPolicy {
         if (isCancelled?.call() ?? false) {
           throw const GenerationCancelledException();
         }
-        final Duration delay =
-            backoffFor(attempt, serverHint: retryAfterOf(e));
+        final Duration delay = backoffFor(attempt, serverHint: retryAfterOf(e));
         onRetry?.call(attempt, delay, e);
         await _sleepOrCancel(delay, isCancelled);
       }
@@ -115,7 +114,9 @@ class RetryPolicy {
     });
     try {
       await Future.any<void>(<Future<void>>[sleep(delay), cancelled.future]);
-      if (isCancelled()) throw const GenerationCancelledException();
+      if (isCancelled()) {
+        throw const GenerationCancelledException();
+      }
     } finally {
       poll.cancel();
       if (!cancelled.isCompleted) cancelled.complete();
@@ -137,13 +138,17 @@ class RetryPolicy {
   /// 解析 `Retry-After`：既支持秒数，也支持 HTTP-date。
   static Duration? parseRetryAfter(String? headerValue, {DateTime? now}) {
     final String? v = headerValue?.trim();
-    if (v == null || v.isEmpty) return null;
+    if (v == null || v.isEmpty) {
+      return null;
+    }
     final int? seconds = int.tryParse(v);
     if (seconds != null) {
       return seconds <= 0 ? Duration.zero : Duration(seconds: seconds);
     }
     final DateTime? when = HttpDate.tryParse(v);
-    if (when == null) return null;
+    if (when == null) {
+      return null;
+    }
     final Duration d = when.difference(now ?? DateTime.now());
     return d.isNegative ? Duration.zero : d;
   }
@@ -156,8 +161,18 @@ class HttpDate {
   const HttpDate._();
 
   static const List<String> _months = <String>[
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   /// 解析失败返回 null。
@@ -165,7 +180,9 @@ class HttpDate {
     final RegExpMatch? m = RegExp(
       r'^[A-Za-z]{3}, (\d{2}) ([A-Za-z]{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
     ).firstMatch(value.trim());
-    if (m == null) return null;
+    if (m == null) {
+      return null;
+    }
     final int? day = int.tryParse(m.group(1)!);
     final int month = _months.indexOf(m.group(2)!);
     final int? year = int.tryParse(m.group(3)!);

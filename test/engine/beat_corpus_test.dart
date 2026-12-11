@@ -14,16 +14,22 @@ void main() {
     test('10 个功能组每组 >= 12 条（头注释承诺的规模）', () {
       expect(corpus.all.length, 10);
       for (final MapEntry<String, List<String>> e in corpus.all.entries) {
-        expect(e.value.length, greaterThanOrEqualTo(12),
-            reason: '功能组 ${e.key} 只有 ${e.value.length} 条');
+        expect(
+          e.value.length,
+          greaterThanOrEqualTo(12),
+          reason: '功能组 ${e.key} 只有 ${e.value.length} 条',
+        );
       }
     });
 
     test('各组模板池内部无重复条目（重复率治理护栏）', () {
       for (final MapEntry<String, List<String>> e in corpus.all.entries) {
         final Set<String> dedup = e.value.toSet();
-        expect(dedup.length, e.value.length,
-            reason: '功能组 ${e.key} 存在重复模板，会抬高整句重复率');
+        expect(
+          dedup.length,
+          e.value.length,
+          reason: '功能组 ${e.key} 存在重复模板，会抬高整句重复率',
+        );
       }
     });
 
@@ -59,13 +65,16 @@ void main() {
   group('groupsForStage 阶段权重映射', () {
     test('起：开篇为主、首屏有对白（闸门硬指标）', () {
       final Map<String, int> g = BeatCorpus.groupsForStage('起');
-      expect(g.keys, containsAll(<String>[
-        'openers',
-        'sensory',
-        'development',
-        'dialoguePairs',
-        'innerThoughts',
-      ]));
+      expect(
+        g.keys,
+        containsAll(<String>[
+          'openers',
+          'sensory',
+          'development',
+          'dialoguePairs',
+          'innerThoughts',
+        ]),
+      );
       expect(g['openers'], 4);
     });
 
@@ -77,12 +86,10 @@ void main() {
 
     test('转：张力/高潮/转折为主', () {
       final Map<String, int> g = BeatCorpus.groupsForStage('转');
-      expect(g.keys, containsAll(<String>[
-        'tension',
-        'climax',
-        'twist',
-        'dialoguePairs',
-      ]));
+      expect(
+        g.keys,
+        containsAll(<String>['tension', 'climax', 'twist', 'dialoguePairs']),
+      );
       expect(g.containsKey('openers'), isFalse);
     });
 
@@ -132,9 +139,15 @@ void main() {
       for (final String stage in <String>['起', '承', '转', '合', '未知阶段']) {
         final Set<String> allowed = allowedFor(stage);
         for (int seed = 0; seed < 60; seed++) {
-          final String picked = corpus.pickForStage(stage, SeededRandom(seed: seed));
-          expect(allowed, contains(picked),
-              reason: '阶段「$stage」种子 $seed 取到了候选池外的模板');
+          final String picked = corpus.pickForStage(
+            stage,
+            SeededRandom(seed: seed),
+          );
+          expect(
+            allowed,
+            contains(picked),
+            reason: '阶段「$stage」种子 $seed 取到了候选池外的模板',
+          );
         }
       }
       // 转阶段不应取到开篇句（阶段映射确实不同，而不是恒同一池）。
@@ -153,8 +166,10 @@ void main() {
     test('大批量取样不抛异常（权重和为正、无空池）', () {
       for (final String stage in <String>['起', '承', '转', '合']) {
         for (int seed = 0; seed < 300; seed++) {
-          expect(corpus.pickForStage(stage, SeededRandom(seed: seed)),
-              isNotEmpty);
+          expect(
+            corpus.pickForStage(stage, SeededRandom(seed: seed)),
+            isNotEmpty,
+          );
         }
       }
     });

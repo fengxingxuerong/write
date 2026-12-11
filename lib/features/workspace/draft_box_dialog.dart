@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -11,10 +11,7 @@ import 'package:novel_writer/widgets/app_feedback.dart';
 /// 存稿箱弹窗：查看暂存的草稿，可预览、转正为正式章节或删除。
 class DraftBoxDialog extends ConsumerStatefulWidget {
   /// 构造存稿箱。
-  const DraftBoxDialog({
-    super.key,
-    required this.novel,
-  });
+  const DraftBoxDialog({super.key, required this.novel});
 
   /// 当前项目。
   final Novel novel;
@@ -27,8 +24,7 @@ class _DraftBoxDialogState extends ConsumerState<DraftBoxDialog> {
   List<ChapterDraft> _drafts = const <ChapterDraft>[];
   bool _loading = true;
 
-  ChapterRepository get _repo =>
-      ref.read(chapterRepositoryProvider);
+  ChapterRepository get _repo => ref.read(chapterRepositoryProvider);
 
   @override
   void initState() {
@@ -37,9 +33,10 @@ class _DraftBoxDialogState extends ConsumerState<DraftBoxDialog> {
   }
 
   Future<void> _load() async {
-    final List<ChapterDraft> drafts =
-        await _repo.listDrafts(widget.novel.id);
-    if (!mounted) return;
+    final List<ChapterDraft> drafts = await _repo.listDrafts(widget.novel.id);
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _drafts = drafts;
       _loading = false;
@@ -64,14 +61,20 @@ class _DraftBoxDialogState extends ConsumerState<DraftBoxDialog> {
         ],
       ),
     );
-    if (confirm != true) return;
+    if (confirm != true) {
+      return;
+    }
     try {
       await _repo.promoteDraft(widget.novel.id, draftId);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.success(context, '已转为正式章节');
       await _load();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.error(context, '转正失败：$e');
     }
   }
@@ -97,9 +100,13 @@ class _DraftBoxDialogState extends ConsumerState<DraftBoxDialog> {
         ],
       ),
     );
-    if (confirm != true) return;
+    if (confirm != true) {
+      return;
+    }
     await _repo.deleteDraft(widget.novel.id, draftId);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     AppToast.success(context, '已删除存稿');
     await _load();
   }
@@ -138,52 +145,48 @@ class _DraftBoxDialogState extends ConsumerState<DraftBoxDialog> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _drafts.isEmpty
-                ? Center(
-                    child: Text(
-                      '暂无存稿\n\n不满意的 AI 生成结果可先存入这里，\n之后决定保留或删除',
-                      textAlign: TextAlign.center,
-                      style:
-                          AppFonts.text(AppInk.of(context).inkFaint, size: 14),
+            ? Center(
+                child: Text(
+                  '暂无存稿\n\n不满意的 AI 生成结果可先存入这里，\n之后决定保留或删除',
+                  textAlign: TextAlign.center,
+                  style: AppFonts.text(AppInk.of(context).inkFaint, size: 14),
+                ),
+              )
+            : ListView.separated(
+                itemCount: _drafts.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (BuildContext context, int index) {
+                  final ChapterDraft d = _drafts[index];
+                  return ListTile(
+                    dense: true,
+                    title: Text(d.title, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      '${d.wordCount()} 字 · ${d.createdAt.toLocal().toString().substring(0, 16)}',
                     ),
-                  )
-                : ListView.separated(
-                    itemCount: _drafts.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (BuildContext context, int index) {
-                      final ChapterDraft d = _drafts[index];
-                      return ListTile(
-                        dense: true,
-                        title: Text(
-                          d.title,
-                          overflow: TextOverflow.ellipsis,
+                    onTap: () => _preview(d),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        IconButton(
+                          icon: const Icon(Icons.visibility, size: 18),
+                          tooltip: '预览',
+                          onPressed: () => _preview(d),
                         ),
-                        subtitle: Text(
-                          '${d.wordCount()} 字 · ${d.createdAt.toLocal().toString().substring(0, 16)}',
+                        IconButton(
+                          icon: const Icon(Icons.library_add, size: 18),
+                          tooltip: '转为正式章节',
+                          onPressed: () => _promote(d.id),
                         ),
-                        onTap: () => _preview(d),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            IconButton(
-                              icon: const Icon(Icons.visibility, size: 18),
-                              tooltip: '预览',
-                              onPressed: () => _preview(d),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.library_add, size: 18),
-                              tooltip: '转为正式章节',
-                              onPressed: () => _promote(d.id),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 18),
-                              tooltip: '删除',
-                              onPressed: () => _delete(d.id),
-                            ),
-                          ],
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          tooltip: '删除',
+                          onPressed: () => _delete(d.id),
                         ),
-                      );
-                    },
-                  ),
+                      ],
+                    ),
+                  );
+                },
+              ),
       ),
       actions: <Widget>[
         TextButton(

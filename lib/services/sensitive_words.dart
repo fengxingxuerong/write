@@ -113,26 +113,36 @@ class SensitiveWordsService {
   /// 全书体检按章调用时纯属重复劳动（实测该项占闸门耗时 18%）。
   static final List<({String raw, String norm, String category})> _builtinNorm =
       <({String raw, String norm, String category})>[
-    for (final MapEntry<String, List<String>> e in builtinWords.entries)
-      for (final String w in e.value)
-        (raw: w, norm: _normalize(w), category: e.key),
-  ];
+        for (final MapEntry<String, List<String>> e in builtinWords.entries)
+          for (final String w in e.value)
+            (raw: w, norm: _normalize(w), category: e.key),
+      ];
 
   /// 历史累计命中统计（只读快照，按次数降序）。
   Map<String, int> get hitStats => Map<String, int>.unmodifiable(_hitStats);
 
   /// 全部词（内置 + 自定义）。
-  List<String> get allWords =>
-      <String>[...builtinWords.values.expand((l) => l), ..._customWords];
+  List<String> get allWords => <String>[
+    ...builtinWords.values.expand((l) => l),
+    ..._customWords,
+  ];
 
   void _loadCustom() {
-    if (_customPath == null) return;
+    if (_customPath == null) {
+      return;
+    }
     try {
       final File file = File(_customPath);
-      if (!file.existsSync()) return;
+      if (!file.existsSync()) {
+        return;
+      }
       final String raw = file.readAsStringSync();
       final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
-      _customWords = list.whereType<String>().map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      _customWords = list
+          .whereType<String>()
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
     } catch (_) {
       // 加载失败忽略（用内置词库）。
     }
@@ -159,9 +169,13 @@ class SensitiveWordsService {
   /// 添加用户词并持久化（按归一化结果去重）。
   Future<void> addCustomWord(String word) async {
     final String w = word.trim();
-    if (w.isEmpty) return;
+    if (w.isEmpty) {
+      return;
+    }
     final String norm = _normalize(w);
-    if (_customWords.any((String x) => _normalize(x) == norm)) return;
+    if (_customWords.any((String x) => _normalize(x) == norm)) {
+      return;
+    }
     _customWords = <String>[..._customWords, w];
     await _saveCustom();
   }
@@ -173,7 +187,9 @@ class SensitiveWordsService {
   }
 
   Future<void> _saveCustom() async {
-    if (_customPath == null) return;
+    if (_customPath == null) {
+      return;
+    }
     try {
       final File file = File(_customPath);
       await file.parent.create(recursive: true);
@@ -184,22 +200,29 @@ class SensitiveWordsService {
   }
 
   void _loadStats() {
-    if (_statsPath == null) return;
+    if (_statsPath == null) {
+      return;
+    }
     try {
       final File file = File(_statsPath);
-      if (!file.existsSync()) return;
+      if (!file.existsSync()) {
+        return;
+      }
       final String raw = file.readAsStringSync();
-      final Map<String, dynamic> map =
-          jsonDecode(raw) as Map<String, dynamic>;
-      _hitStats = map.map((String k, dynamic v) =>
-          MapEntry<String, int>(k, (v as num?)?.toInt() ?? 0));
+      final Map<String, dynamic> map = jsonDecode(raw) as Map<String, dynamic>;
+      _hitStats = map.map(
+        (String k, dynamic v) =>
+            MapEntry<String, int>(k, (v as num?)?.toInt() ?? 0),
+      );
     } catch (_) {
       // 统计加载失败忽略。
     }
   }
 
   Future<void> _saveStats() async {
-    if (_statsPath == null) return;
+    if (_statsPath == null) {
+      return;
+    }
     try {
       final File file = File(_statsPath);
       await file.parent.create(recursive: true);
@@ -225,7 +248,9 @@ class SensitiveWordsService {
   /// 匹配前对文本与词表做大小写/全半角归一化（1:1 字符映射，索引不漂移），
   /// 因此「ＶＸ：」也能命中内置词「vx:」，但存储原文与词表原文均不被改写。
   SensitiveCheckResult check(String text) {
-    if (text.isEmpty) return const SensitiveCheckResult(<SensitiveHit>[]);
+    if (text.isEmpty) {
+      return const SensitiveCheckResult(<SensitiveHit>[]);
+    }
     final String normText = _normalize(text);
     // 归一化文本的码元/二元组索引：130 个内置词里绝大多数首二元组根本不在文中，
     // 先 O(1) 挡掉，避免逐词 indexOf 扫全文（口径与命中顺序都不变）。
@@ -233,8 +258,12 @@ class SensitiveWordsService {
     final List<SensitiveHit> hits = <SensitiveHit>[];
 
     void scan(String word, String normWord, String category) {
-      if (word.isEmpty || normWord.isEmpty) return;
-      if (!index.mayContain(normWord)) return;
+      if (word.isEmpty || normWord.isEmpty) {
+        return;
+      }
+      if (!index.mayContain(normWord)) {
+        return;
+      }
       int idx = normText.indexOf(normWord);
       while (idx >= 0) {
         // 白名单校验用原文（归一化为 1:1 映射，索引一致）。
@@ -242,12 +271,14 @@ class SensitiveWordsService {
           idx = normText.indexOf(normWord, idx + normWord.length);
           continue;
         }
-        hits.add(SensitiveHit(
-          word: word,
-          category: category,
-          start: idx,
-          context: _contextAround(text, idx, word.length),
-        ));
+        hits.add(
+          SensitiveHit(
+            word: word,
+            category: category,
+            start: idx,
+            context: _contextAround(text, idx, word.length),
+          ),
+        );
         idx = normText.indexOf(normWord, idx + normWord.length);
       }
     }
@@ -266,12 +297,15 @@ class SensitiveWordsService {
   ///
   /// 规则：在命中词前后各 6 字符窗口内拼接出上下文片段，若 [word] 注册了
   /// 白名单正则且匹配该片段 → 返回 true（跳过命中）。
-  static bool _isWhitelisted(
-      String text, int start, int len, String word) {
+  static bool _isWhitelisted(String text, int start, int len, String word) {
     final RegExp? rule = contextWhitelist[word];
-    if (rule == null) return false;
+    if (rule == null) {
+      return false;
+    }
     final int from = start - 6 < 0 ? 0 : start - 6;
-    final int to = start + len + 6 > text.length ? text.length : start + len + 6;
+    final int to = start + len + 6 > text.length
+        ? text.length
+        : start + len + 6;
     final String window = text.substring(from, to);
     return rule.hasMatch(window);
   }
@@ -279,7 +313,9 @@ class SensitiveWordsService {
   /// 取命中词附近的上下文（前后各 12 字符，用 … 截断）。
   String _contextAround(String text, int start, int len) {
     final int from = start - 12 < 0 ? 0 : start - 12;
-    final int to = start + len + 12 > text.length ? text.length : start + len + 12;
+    final int to = start + len + 12 > text.length
+        ? text.length
+        : start + len + 12;
     final String prefix = from > 0 ? '…' : '';
     final String suffix = to < text.length ? '…' : '';
     return '$prefix${text.substring(from, to)}$suffix';

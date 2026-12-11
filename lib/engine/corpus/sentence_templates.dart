@@ -158,8 +158,7 @@ class SentenceTemplates {
   ];
 
   /// 题材专属句式池（每个 ≥32）。
-  static const Map<String, List<String>> _byGenre =
-      <String, List<String>>{
+  static const Map<String, List<String>> _byGenre = <String, List<String>>{
     'xuanhuan': <String>[
       '灵气自{name}丹田涌动，周天运转。',
       '{place}深处，一道古老的封印正在松动。',

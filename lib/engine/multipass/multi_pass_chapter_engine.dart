@@ -78,8 +78,9 @@ class MultiPassChapterEngine {
     Object? lastSceneError;
 
     for (int i = 0; i < scenes.length; i++) {
-      if (cancelToken?.isCancelled == true) break;
-
+      if (cancelToken?.isCancelled == true) {
+        break;
+      }
       final ScenePlan scene = scenes[i];
       onProgress?.call(
         GenerationProgress(
@@ -113,7 +114,9 @@ class MultiPassChapterEngine {
       }
 
       prevSummary = LlmContextBrief.sceneHandoff(sceneText, tailChars: 120);
-      if (totalWords >= chapterConfig.targetWords) break;
+      if (totalWords >= chapterConfig.targetWords) {
+        break;
+      }
     }
 
     // 一个场景都没写出来：这不是「短」，是挂了。别吐一个空章节给 UI 当好结果。
@@ -238,7 +241,9 @@ class MultiPassChapterEngine {
       engine.dispose();
     }
     final String fix = out.trim();
-    if (fix.isEmpty) return null;
+    if (fix.isEmpty) {
+      return null;
+    }
     final (bool ok, String why) = PipelineQa.acceptPayoffRepair(
       content,
       fix,
@@ -268,7 +273,9 @@ class MultiPassChapterEngine {
         targetWords: maxWords,
       );
       final String fix = out.trim();
-      if (fix.isEmpty) return null;
+      if (fix.isEmpty) {
+        return null;
+      }
       final (bool ok, String why) = PipelineQa.acceptChapterRepair(
         content,
         fix,
@@ -363,7 +370,9 @@ class MultiPassChapterEngine {
   /// 用异常类型而非字符串嗅探——之前 `msg.contains('500')` 会把
   /// "第 500 章" 之类的正文误判成服务端错误。
   bool _isRetryableError(Object e) {
-    if (LlmHttpErrors.retryable(e)) return true;
+    if (LlmHttpErrors.retryable(e)) {
+      return true;
+    }
     return e is EngineException &&
         (e.message.contains('空内容') || e.message.contains('场景产出未过质检'));
   }
@@ -387,9 +396,13 @@ class MultiPassChapterEngine {
   /// 兜底，使「每章至少一个外显爽点场景」不再依赖模型是否恰好用了那三个词。
   static bool isPayoffScene(String goal, String stage, int index, int total) {
     for (final String k in payoffSceneKeys) {
-      if (goal.contains(k)) return true;
+      if (goal.contains(k)) {
+        return true;
+      }
     }
-    if (total <= 0) return false;
+    if (total <= 0) {
+      return false;
+    }
     // 后半段（进度 >= 55%）且 stage 为「转」——起承转合的第三拍
     return stage == '转' && (index + 1) / total >= 0.55;
   }

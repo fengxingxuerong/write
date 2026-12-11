@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:characters/characters.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:novel_writer/core/constants/app_constants.dart';
 import 'package:novel_writer/core/errors/app_exceptions.dart';
@@ -178,14 +178,15 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
     this._chapterRepo,
     this._settingRepo,
     this._novelId,
-    this._ref,
+    this._readDeps,
   ) : super(const GenerateState());
 
   final GenerationEngine _engine;
   final ChapterRepository _chapterRepo;
   final SettingRepository _settingRepo;
   final String _novelId;
-  final Ref _ref;
+  final ({LlmSettingsState llm, SensitiveWordsService sensitive}) Function()
+  _readDeps;
   final CancelToken _cancelToken = CancelToken();
 
   /// 前情提要有序条目（每章一条，仅保留最近数条以控制 prompt 体积）。
@@ -325,7 +326,7 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
 
         // 多 pass 生成路径：LLM 已配置 + enableMultiPass=true 时，
         // 走 MultiPassChapterEngine（场景拆解 → 逐场景生成 → 拼接）。
-        final LlmSettingsState llmSnaphot = _ref.read(llmSettingsProvider);
+        final LlmSettingsState llmSnaphot = _readDeps().llm;
         final bool useMultiPass =
             chapterConfig.enableMultiPass &&
             llmSnaphot.useLlm &&
@@ -370,13 +371,13 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
         // 接住引擎回填的主角名：仅当用户没显式指定、且当前还没接住过时才采纳，
         // 之后各章沿用同一个名字（多章连写的主角连续性）。
         if (resolvedProtagonist.isEmpty) {
-          final String usedHero =
-              (result.usedConfig.protagonistName ?? '').trim();
+          final String usedHero = (result.usedConfig.protagonistName ?? '')
+              .trim();
           if (usedHero.isNotEmpty) resolvedProtagonist = usedHero;
         }
 
         // 自动质检 + 润色（仅 LLM 引擎启用时；失败静默，不阻塞主流程）。
-        final LlmSettingsState llm0 = _ref.read(llmSettingsProvider);
+        final LlmSettingsState llm0 = _readDeps().llm;
         String finalContent = result.content;
         QualityCheckNote? qualityNote;
         if (llm0.useLlm && llm0.config.isConfigured) {
@@ -538,14 +539,12 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
         }
 
         // 每章都做内容安全自查（记录最后结果展示）。
-        final SensitiveWordsService sensitive = _ref.read(
-          sensitiveWordsProvider,
-        );
+        final SensitiveWordsService sensitive = _readDeps().sensitive;
         final SensitiveCheckResult check = sensitive.check(chapter.content);
         sensitive.recordStats(check);
 
         // AI 记忆：每章生成后提取设定并落库（多章时逐章积累）。
-        final LlmSettingsState llm = _ref.read(llmSettingsProvider);
+        final LlmSettingsState llm = _readDeps().llm;
         String? memoryNote;
         final bool memoryEnabled =
             llm.useLlm && llm.autoMemory && llm.config.isConfigured;
@@ -633,7 +632,9 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
   /// 追加一章的前情提要条目，仅保留最近 3 条（控制注入 prompt 的体积）。
   void _appendPlotSummary(int chapterNo, String summary) {
     final String s = summary.trim();
-    if (s.isEmpty) return;
+    if (s.isEmpty) {
+      return;
+    }
     _plotSummaryLines.add('第$chapterNo章：$s');
     if (_plotSummaryLines.length > 3) {
       _plotSummaryLines.removeRange(0, _plotSummaryLines.length - 3);
@@ -646,7 +647,9 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
   /// 供下一章判定跨章断供：断供只取决于**末尾连续**几章没有外显兑现，更早的
   /// 历史不影响结论，故滚动裁剪而非无限增长（还要跨 Isolate 传给引擎）。
   void _appendPayoff(String content) {
-    if (content.trim().isEmpty) return;
+    if (content.trim().isEmpty) {
+      return;
+    }
     _payoffHistory.add(ChapterPayoff.of(content));
     if (_payoffHistory.length > _payoffHistoryCap) {
       _payoffHistory.removeRange(0, _payoffHistory.length - _payoffHistoryCap);
@@ -672,8 +675,12 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
             '- 使用第三人称陈述句，不用感叹与抒情。',
       );
       final String raw = res.content.trim().replaceAll(RegExp(r'[\r\n]+'), ' ');
-      if (raw.isEmpty || raw.length > 120) return null;
-      if (raw.contains('#') || raw.contains('```')) return null;
+      if (raw.isEmpty || raw.length > 120) {
+        return null;
+      }
+      if (raw.contains('#') || raw.contains('```')) {
+        return null;
+      }
       return raw;
     } catch (_) {
       return null;
@@ -683,9 +690,13 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
   /// 本地启发式摘要（零成本兜底）：取第一个完整句，截断到 60 字。
   String _localSummary(String content) {
     final String trimmed = content.trim().replaceAll(RegExp(r'\s+'), ' ');
-    if (trimmed.isEmpty) return '';
+    if (trimmed.isEmpty) {
+      return '';
+    }
     final RegExpMatch? m = RegExp(r'^(.{4,60}?)[。！？!?]').firstMatch(trimmed);
-    if (m != null) return m.group(1)!;
+    if (m != null) {
+      return m.group(1)!;
+    }
     return trimmed.length > 60
         ? trimmed.characters.take(60).toString()
         : trimmed;
@@ -709,7 +720,9 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
             '- 可用“·”分隔短句，如“惊鸿一剑·断崖之约”。',
       );
       final String raw = res.content.trim();
-      if (raw.isEmpty || raw.length > 40) return null;
+      if (raw.isEmpty || raw.length > 40) {
+        return null;
+      }
       // 去掉可能的多余符号/前缀。
       return raw
           .replaceAll(RegExp("^[「\"“']+"), '')
@@ -801,7 +814,9 @@ class GenerateViewModel extends StateNotifier<GenerateState> {
         novel,
         content,
       );
-      if (summary.any) return 'AI 已记忆：${summary.describe}';
+      if (summary.any) {
+        return 'AI 已记忆：${summary.describe}';
+      }
     } catch (_) {
       // 记忆失败不影响生成结果。
     }

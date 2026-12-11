@@ -16,29 +16,29 @@ enum AiRole { planner, writer, editor, titler, verifier }
 /// 角色中文名。
 extension AiRoleLabel on AiRole {
   String get label => switch (this) {
-        AiRole.planner => '总规划官',
-        AiRole.writer => '正文写手',
-        AiRole.editor => '去AI味编辑',
-        AiRole.titler => '标题官',
-        AiRole.verifier => '一致性审校',
-      };
+    AiRole.planner => '总规划官',
+    AiRole.writer => '正文写手',
+    AiRole.editor => '去AI味编辑',
+    AiRole.titler => '标题官',
+    AiRole.verifier => '一致性审校',
+  };
 
   String get description => switch (this) {
-        AiRole.planner => '全书大纲 + 场景规划（glm-5.2 需 temp=1.0 且 maxTokens≥4000，否则输出为空）',
-        AiRole.writer => '逐场景正文（建议速度质量均衡的 flash 模型）',
-        AiRole.editor => '整章去AI味润色（kimi/glm 需 temp=1.0；配额紧张时建议留本地兜底）',
-        AiRole.titler => '章节标题（轻量模型即可）',
-        AiRole.verifier => '跨章一致性校验（每 5 章一次，可选）',
-      };
+    AiRole.planner => '全书大纲 + 场景规划（glm-5.2 需 temp=1.0 且 maxTokens≥4000，否则输出为空）',
+    AiRole.writer => '逐场景正文（建议速度质量均衡的 flash 模型）',
+    AiRole.editor => '整章去AI味润色（kimi/glm 需 temp=1.0；配额紧张时建议留本地兜底）',
+    AiRole.titler => '章节标题（轻量模型即可）',
+    AiRole.verifier => '跨章一致性校验（每 5 章一次，可选）',
+  };
 
   /// 该角色默认温度（glm/kimi 系需 1.0）。
   double get defaultTemperature => switch (this) {
-        AiRole.planner => 1.0,
-        AiRole.writer => 0.8,
-        AiRole.editor => 1.0,
-        AiRole.titler => 0.8,
-        AiRole.verifier => 1.0,
-      };
+    AiRole.planner => 1.0,
+    AiRole.writer => 0.8,
+    AiRole.editor => 1.0,
+    AiRole.titler => 0.8,
+    AiRole.verifier => 1.0,
+  };
 }
 
 /// 单个角色的模型配置（复用 [LlmConfig]，含 provider/model/key/baseUrl/温度）。
@@ -73,11 +73,11 @@ class AiRoleConfig {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'role': role.name,
-        'enabled': enabled,
-        'llm': llm.toJson(),
-        'fallbacks': fallbacks.map((LlmConfig e) => e.toJson()).toList(),
-      };
+    'role': role.name,
+    'enabled': enabled,
+    'llm': llm.toJson(),
+    'fallbacks': fallbacks.map((LlmConfig e) => e.toJson()).toList(),
+  };
 
   /// 反序列化。
   factory AiRoleConfig.fromJson(Map<String, dynamic> json) {
@@ -187,7 +187,9 @@ class AiPipelineConfig {
   /// 取某角色配置（缺失时返回默认启用配置）。
   AiRoleConfig roleOf(AiRole role) {
     final AiRoleConfig? c = roles[role];
-    if (c != null) return c;
+    if (c != null) {
+      return c;
+    }
     return AiRoleConfig(
       role: role,
       llm: LlmConfig(temperature: role.defaultTemperature),
@@ -196,22 +198,22 @@ class AiPipelineConfig {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'totalWords': totalWords,
-        'maxChapters': maxChapters,
-        'genre': genre,
-        'protagonist': protagonist,
-        'useEditor': useEditor,
-        'useVerifier': useVerifier,
-        'useQualityReview': useQualityReview,
-        'qualityReviewEvery': qualityReviewEvery,
-        'autoRewriteLowScore': autoRewriteLowScore,
-        'rewriteThreshold': rewriteThreshold,
-        'useStateTrack': useStateTrack,
-        'useFactCheck': useFactCheck,
-        'usePromiseCheck': usePromiseCheck,
-        'useChiefReview': useChiefReview,
-        'roles': roles.values.map((AiRoleConfig e) => e.toJson()).toList(),
-      };
+    'totalWords': totalWords,
+    'maxChapters': maxChapters,
+    'genre': genre,
+    'protagonist': protagonist,
+    'useEditor': useEditor,
+    'useVerifier': useVerifier,
+    'useQualityReview': useQualityReview,
+    'qualityReviewEvery': qualityReviewEvery,
+    'autoRewriteLowScore': autoRewriteLowScore,
+    'rewriteThreshold': rewriteThreshold,
+    'useStateTrack': useStateTrack,
+    'useFactCheck': useFactCheck,
+    'usePromiseCheck': usePromiseCheck,
+    'useChiefReview': useChiefReview,
+    'roles': roles.values.map((AiRoleConfig e) => e.toJson()).toList(),
+  };
 
   /// 反序列化。
   factory AiPipelineConfig.fromJson(Map<String, dynamic> json) {
@@ -303,7 +305,9 @@ class ChapterQualityReview {
 
   /// 分数最薄弱的维度名（用于 UI 一句话点出短板）；无有效维度返回空串。
   String get weakestDim {
-    if (dims.isEmpty) return '';
+    if (dims.isEmpty) {
+      return '';
+    }
     String worst = '';
     int worstVal = 101;
     dims.forEach((String k, int v) {
@@ -317,22 +321,22 @@ class ChapterQualityReview {
 
   /// 五维中文名（未知键原样返回，避免新增维度时静默显示英文）。
   static String dimLabel(String key) => switch (key) {
-        'opening' => '开篇',
-        'thrill' => '爽点',
-        'hook' => '钩子',
-        'motivation' => '动机',
-        'rhythm' => '节奏',
-        _ => key,
-      };
+    'opening' => '开篇',
+    'thrill' => '爽点',
+    'hook' => '钩子',
+    'motivation' => '动机',
+    'rhythm' => '节奏',
+    _ => key,
+  };
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'idx': idx,
-        'overall': overall,
-        'dims': dims,
-        'comment': comment,
-        'evidence': evidence,
-      };
+    'idx': idx,
+    'overall': overall,
+    'dims': dims,
+    'comment': comment,
+    'evidence': evidence,
+  };
 
   /// 反序列化；`overall` 缺失或非数值按未评分处理。
   factory ChapterQualityReview.fromJson(Map<String, dynamic> json) {
@@ -375,26 +379,26 @@ class Fabrication {
 
   /// 类型中文名（未知类型原样返回，不吞掉信息）。
   String get typeLabel => switch (type) {
-        'identity' => '身份矛盾',
-        'number' => '数字漂移',
-        'state' => '状态矛盾',
-        'fabricated' => '无中生有',
-        _ => type,
-      };
+    'identity' => '身份矛盾',
+    'number' => '数字漂移',
+    'state' => '状态矛盾',
+    'fabricated' => '无中生有',
+    _ => type,
+  };
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'claim': claim,
-        'evidence': evidence,
-        'type': type,
-      };
+    'claim': claim,
+    'evidence': evidence,
+    'type': type,
+  };
 
   /// 反序列化；缺字段按空串处理，坏数据不得让整章记录崩掉。
   factory Fabrication.fromJson(Map<String, dynamic> json) => Fabrication(
-        claim: json['claim'] as String? ?? '',
-        evidence: json['evidence'] as String? ?? '',
-        type: json['type'] as String? ?? 'fabricated',
-      );
+    claim: json['claim'] as String? ?? '',
+    evidence: json['evidence'] as String? ?? '',
+    type: json['type'] as String? ?? 'fabricated',
+  );
 }
 
 /// 单章编造核查结果（关卡5，核查 → 修 → 复检的完整轨迹）。
@@ -433,12 +437,12 @@ class ChapterFactCheck {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'idx': idx,
-        'fabrications': fabrications.map((Fabrication e) => e.toJson()).toList(),
-        'ok': ok,
-        'repaired': repaired,
-        'firstRoundCount': firstRoundCount,
-      };
+    'idx': idx,
+    'fabrications': fabrications.map((Fabrication e) => e.toJson()).toList(),
+    'ok': ok,
+    'repaired': repaired,
+    'firstRoundCount': firstRoundCount,
+  };
 
   /// 反序列化：缺 `ok` 视为**未跑成**（宁可显示「未核查」也不谎称「已核查通过」）。
   factory ChapterFactCheck.fromJson(Map<String, dynamic> json) =>
@@ -501,22 +505,27 @@ class ForeshadowEntry {
   /// [staleAfter] <= 0 时关闭判定（收尾章模式不按超时筛）；埋设章号缺省
   /// 或大于当前章号（脏台账）一律不告警——宁可漏报也不误伤。
   bool isStale(int currentIdx, {int staleAfter = 5}) {
-    if (closed || staleAfter <= 0) return false;
-    if (planted <= 0 || currentIdx - planted < staleAfter) return false;
+    if (closed || staleAfter <= 0) {
+      return false;
+    }
+    if (planted <= 0 || currentIdx - planted < staleAfter) {
+      return false;
+    }
     return true;
   }
 
   /// 截至 [currentIdx] 的存续章数（已回收返回 0）。
-  int age(int currentIdx) => closed ? 0 : (currentIdx - planted).clamp(0, 1 << 30);
+  int age(int currentIdx) =>
+      closed ? 0 : (currentIdx - planted).clamp(0, 1 << 30);
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'desc': desc,
-        'planted': planted,
-        'recovered': recovered,
-        'status': status,
-        'evidence': evidence,
-      };
+    'desc': desc,
+    'planted': planted,
+    'recovered': recovered,
+    'status': status,
+    'evidence': evidence,
+  };
 
   /// 反序列化。
   ///
@@ -534,12 +543,12 @@ class ForeshadowEntry {
 
   /// 打勾通过后的新条目（标记 closed + 记回收章号与证据句）。
   ForeshadowEntry markClosed(int chapterIdx, String ev) => ForeshadowEntry(
-        desc: desc,
-        planted: planted,
-        recovered: chapterIdx,
-        status: 'closed',
-        evidence: ev.length > 80 ? ev.substring(0, 80) : ev,
-      );
+    desc: desc,
+    planted: planted,
+    recovered: chapterIdx,
+    status: 'closed',
+    evidence: ev.length > 80 ? ev.substring(0, 80) : ev,
+  );
 }
 
 /// 终审官（六维通读级总评）的一轮结果。
@@ -599,14 +608,14 @@ class ChiefReview {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'round': round,
-        'overall': overall,
-        'dimensions': dimensions,
-        'verdict': verdict,
-        'topIssues': topIssues.map((ChiefIssue e) => e.toJson()).toList(),
-        'fixPriority': fixPriority,
-        'samples': samples,
-      };
+    'round': round,
+    'overall': overall,
+    'dimensions': dimensions,
+    'verdict': verdict,
+    'topIssues': topIssues.map((ChiefIssue e) => e.toJson()).toList(),
+    'fixPriority': fixPriority,
+    'samples': samples,
+  };
 
   /// 反序列化。
   factory ChiefReview.fromJson(Map<String, dynamic> json) {
@@ -653,17 +662,17 @@ class ChiefIssue {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'chapter': chapter,
-        'issue': issue,
-        'evidence': evidence,
-      };
+    'chapter': chapter,
+    'issue': issue,
+    'evidence': evidence,
+  };
 
   /// 反序列化。
   factory ChiefIssue.fromJson(Map<String, dynamic> json) => ChiefIssue(
-        chapter: (json['chapter'] as num?)?.toInt() ?? 0,
-        issue: (json['issue'] ?? '').toString(),
-        evidence: (json['evidence'] ?? '').toString(),
-      );
+    chapter: (json['chapter'] as num?)?.toInt() ?? 0,
+    issue: (json['issue'] ?? '').toString(),
+    evidence: (json['evidence'] ?? '').toString(),
+  );
 }
 
 /// 打回重写的一轮记录（终审 → 打回 → 重写 → 二审的轨迹）。
@@ -705,13 +714,13 @@ class ChiefRewriteRecord {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'chapterIdx': chapterIdx,
-        'reason': reason,
-        'oldWords': oldWords,
-        'newWords': newWords,
-        'rescore': rescore,
-        'applied': applied,
-      };
+    'chapterIdx': chapterIdx,
+    'reason': reason,
+    'oldWords': oldWords,
+    'newWords': newWords,
+    'rescore': rescore,
+    'applied': applied,
+  };
 
   /// 反序列化。
   factory ChiefRewriteRecord.fromJson(Map<String, dynamic> json) =>
@@ -765,19 +774,19 @@ class PromiseCheck {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'fulfilled': fulfilled,
-        'evidence': evidence,
-        'failed': failed,
-      };
+    'id': id,
+    'fulfilled': fulfilled,
+    'evidence': evidence,
+    'failed': failed,
+  };
 
   /// 反序列化。
   factory PromiseCheck.fromJson(Map<String, dynamic> json) => PromiseCheck(
-        id: (json['id'] as num?)?.toInt() ?? -1,
-        fulfilled: json['fulfilled'] == true,
-        evidence: (json['evidence'] ?? '').toString(),
-        failed: json['failed'] == true,
-      );
+    id: (json['id'] as num?)?.toInt() ?? -1,
+    fulfilled: json['fulfilled'] == true,
+    evidence: (json['evidence'] ?? '').toString(),
+    failed: json['failed'] == true,
+  );
 }
 
 /// 伏笔台账（有序列表，保持埋设顺序）。
@@ -789,8 +798,7 @@ class ForeshadowLedger {
   final List<ForeshadowEntry> items;
 
   /// 空台账。
-  static const ForeshadowLedger empty =
-      ForeshadowLedger(<ForeshadowEntry>[]);
+  static const ForeshadowLedger empty = ForeshadowLedger(<ForeshadowEntry>[]);
 
   /// 未回收条目。
   List<ForeshadowEntry> get open =>
@@ -801,18 +809,22 @@ class ForeshadowLedger {
       items.where((ForeshadowEntry e) => e.closed).toList();
 
   /// 超时不收的条目（截至 [currentIdx]）。
-  List<ForeshadowEntry> stale(int currentIdx, {int staleAfter = 5}) =>
-      items
-          .where((ForeshadowEntry e) =>
-              e.isStale(currentIdx, staleAfter: staleAfter))
-          .toList();
+  List<ForeshadowEntry> stale(int currentIdx, {int staleAfter = 5}) => items
+      .where(
+        (ForeshadowEntry e) => e.isStale(currentIdx, staleAfter: staleAfter),
+      )
+      .toList();
 
   /// 反序列化（坏数据一律退化为空台账，绝不让整本任务打不开）。
   factory ForeshadowLedger.parse(String raw) {
-    if (raw.trim().isEmpty) return empty;
+    if (raw.trim().isEmpty) {
+      return empty;
+    }
     try {
       final dynamic decoded = jsonDecode(raw);
-      if (decoded is! Map) return empty;
+      if (decoded is! Map) {
+        return empty;
+      }
       final List<dynamic> list =
           decoded['foreshadows'] as List<dynamic>? ?? const [];
       return ForeshadowLedger(
@@ -830,8 +842,8 @@ class ForeshadowLedger {
 
   /// 序列化（供导出与下游复用）。
   String encode() => jsonEncode(<String, dynamic>{
-        'foreshadows': items.map((ForeshadowEntry e) => e.toJson()).toList(),
-      });
+    'foreshadows': items.map((ForeshadowEntry e) => e.toJson()).toList(),
+  });
 
   /// 返回「本章必兑现清单」条目（最多 [maxPromises] 条）。
   ///
@@ -843,8 +855,9 @@ class ForeshadowLedger {
     int maxPromises = 6,
     int staleAfter = 5,
   }) {
-    final List<ForeshadowEntry> pool =
-        staleAfter > 0 ? stale(currentIdx, staleAfter: staleAfter) : open;
+    final List<ForeshadowEntry> pool = staleAfter > 0
+        ? stale(currentIdx, staleAfter: staleAfter)
+        : open;
     return pool.take(maxPromises).toList();
   }
 
@@ -861,24 +874,32 @@ class ForeshadowLedger {
     List<PromiseCheck> results,
     int chapterIdx,
   ) {
-    if (promise.isEmpty || results.isEmpty) return (this, 0);
+    if (promise.isEmpty || results.isEmpty) {
+      return (this, 0);
+    }
     // 验收环节失败时整体不联动：宁可台账停在 open，也不能把一次静默失效
     // 记成 N 条伏笔已回收。
-    if (results.any((PromiseCheck r) => r.failed)) return (this, 0);
+    if (results.any((PromiseCheck r) => r.failed)) {
+      return (this, 0);
+    }
     final List<ForeshadowEntry> next = List<ForeshadowEntry>.from(items);
     int closed = 0;
     for (final PromiseCheck r in results) {
-      if (!r.fulfilled) continue;
+      if (!r.fulfilled) {
+        continue;
+      }
       final int n = r.id - 1;
-      if (n < 0 || n >= promise.length) continue;
+      if (n < 0 || n >= promise.length) {
+        continue;
+      }
       final ForeshadowEntry target = promise[n];
       final int idx = next.indexWhere(
         (ForeshadowEntry e) =>
-            e.desc == target.desc &&
-            e.planted == target.planted &&
-            !e.closed,
+            e.desc == target.desc && e.planted == target.planted && !e.closed,
       );
-      if (idx < 0) continue;
+      if (idx < 0) {
+        continue;
+      }
       next[idx] = next[idx].markClosed(chapterIdx, r.evidence);
       closed++;
     }
@@ -967,19 +988,21 @@ class PipelineChapter {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'idx': idx,
-        'title': title,
-        'content': content,
-        'rawWords': rawWords,
-        'words': words,
-        'issues': issues,
-        'scenesPlanned': scenesPlanned,
-        'scenesWritten': scenesWritten,
-        'protagonistMentions': protagonistMentions,
-        'review': review?.toJson(),
-        'factCheck': factCheck?.toJson(),
-        'promiseChecks': promiseChecks?.map((PromiseCheck e) => e.toJson()).toList(),
-      };
+    'idx': idx,
+    'title': title,
+    'content': content,
+    'rawWords': rawWords,
+    'words': words,
+    'issues': issues,
+    'scenesPlanned': scenesPlanned,
+    'scenesWritten': scenesWritten,
+    'protagonistMentions': protagonistMentions,
+    'review': review?.toJson(),
+    'factCheck': factCheck?.toJson(),
+    'promiseChecks': promiseChecks
+        ?.map((PromiseCheck e) => e.toJson())
+        .toList(),
+  };
 
   /// 反序列化。
   factory PipelineChapter.fromJson(Map<String, dynamic> json) {
@@ -1010,9 +1033,9 @@ class PipelineChapter {
       promiseChecks: json['promiseChecks'] == null
           ? null
           : (json['promiseChecks'] as List<dynamic>)
-              .whereType<Map<String, dynamic>>()
-              .map(PromiseCheck.fromJson)
-              .toList(),
+                .whereType<Map<String, dynamic>>()
+                .map(PromiseCheck.fromJson)
+                .toList(),
     );
   }
 }
@@ -1085,11 +1108,11 @@ class AiPipelineTask {
     this.chiefSamples = 3,
     this.chiefRewriteThreshold = 70,
     this.chiefRewriteMax = 2,
-  })  : chapters = chapters ?? <PipelineChapter>[],
-        log = log ?? <String>[],
-        llmLedger = llmLedger ?? LlmLedger(),
-        chiefReviews = chiefReviews ?? <ChiefReview>[],
-        chiefRewrites = chiefRewrites ?? <ChiefRewriteRecord>[];
+  }) : chapters = chapters ?? <PipelineChapter>[],
+       log = log ?? <String>[],
+       llmLedger = llmLedger ?? LlmLedger(),
+       chiefReviews = chiefReviews ?? <ChiefReview>[],
+       chiefRewrites = chiefRewrites ?? <ChiefRewriteRecord>[];
 
   /// 最后一轮终审（**以二审为准**）；尚未终审返回 null。
   ChiefReview? get latestChiefReview =>
@@ -1103,9 +1126,15 @@ class AiPipelineTask {
   /// **同分必同档**：模型自己写的判词会漂（「可投」和「需打磨」差几分时说
   /// 一样的话），按分数区间本地判档后判词唯一，模型判词只作参考。
   static String verdictOf(int overall) {
-    if (overall >= 80) return '高潜可投';
-    if (overall >= 70) return '可投';
-    if (overall >= 60) return '需打磨';
+    if (overall >= 80) {
+      return '高潜可投';
+    }
+    if (overall >= 70) {
+      return '可投';
+    }
+    if (overall >= 60) {
+      return '需打磨';
+    }
     return '不建议';
   }
 
@@ -1123,7 +1152,9 @@ class AiPipelineTask {
   /// 书名（大纲产出后可用）。非字符串类型的 title 不抛错，回退为「未命名」。
   String get title {
     final dynamic v = outline['title'];
-    if (v is String && v.trim().isNotEmpty) return v.trim();
+    if (v is String && v.trim().isNotEmpty) {
+      return v.trim();
+    }
     return '未命名';
   }
 
@@ -1168,7 +1199,9 @@ class AiPipelineTask {
         final String s = v.toString().trim();
         // 分隔符切分：faction 常写成「青冥宗／玄水宗／烬火阁」，整体塞进去
         // 等于让核查员对着一个不存在的专名做判断（Python 端同名缺陷已修）。
-        if (s.isEmpty) return;
+        if (s.isEmpty) {
+          return;
+        }
         for (final String part in s.split(RegExp(r'[／/|、,，]'))) {
           final String p = part.trim();
           if (p.length >= 2) b.writeln('- $k：$p');
@@ -1181,8 +1214,10 @@ class AiPipelineTask {
       final String trait = (pro['trait'] ?? '').toString().trim();
       final String origin = (pro['origin'] ?? '').toString().trim();
       if (name.isNotEmpty) {
-        b.writeln('- 主角：$name${trait.isEmpty ? '' : '（$trait）'}'
-            '${origin.isEmpty ? '' : '；出身：$origin'}');
+        b.writeln(
+          '- 主角：$name${trait.isEmpty ? '' : '（$trait）'}'
+          '${origin.isEmpty ? '' : '；出身：$origin'}',
+        );
       }
     }
     return b.toString().trim();
@@ -1190,32 +1225,32 @@ class AiPipelineTask {
 
   /// 是否可续跑（有进度且未完成）。
   bool get resumable =>
-      status == PipelineTaskStatus.idle ||
-      status == PipelineTaskStatus.failed;
+      status == PipelineTaskStatus.idle || status == PipelineTaskStatus.failed;
 
   /// 序列化（断点存储）。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'status': status.name,
-        'config': config.toJson(),
-        'outline': outline,
-        'chapters': chapters.map((PipelineChapter e) => e.toJson()).toList(),
-        'totalWords': totalWords,
-        'log': log,
-        'createdAt': createdAt.toIso8601String(),
-        'finishedAt': finishedAt?.toIso8601String(),
-        'error': error,
-        'importedNovelId': importedNovelId,
-        'stateTrack': stateTrack,
-        'foreshadowLedger': foreshadowLedger,
-        'llmLedger': llmLedger.toJson(),
-        'chiefReviews': chiefReviews.map((ChiefReview e) => e.toJson()).toList(),
-        'chiefRewrites':
-            chiefRewrites.map((ChiefRewriteRecord e) => e.toJson()).toList(),
-        'chiefSamples': chiefSamples,
-        'chiefRewriteThreshold': chiefRewriteThreshold,
-        'chiefRewriteMax': chiefRewriteMax,
-      };
+    'id': id,
+    'status': status.name,
+    'config': config.toJson(),
+    'outline': outline,
+    'chapters': chapters.map((PipelineChapter e) => e.toJson()).toList(),
+    'totalWords': totalWords,
+    'log': log,
+    'createdAt': createdAt.toIso8601String(),
+    'finishedAt': finishedAt?.toIso8601String(),
+    'error': error,
+    'importedNovelId': importedNovelId,
+    'stateTrack': stateTrack,
+    'foreshadowLedger': foreshadowLedger,
+    'llmLedger': llmLedger.toJson(),
+    'chiefReviews': chiefReviews.map((ChiefReview e) => e.toJson()).toList(),
+    'chiefRewrites': chiefRewrites
+        .map((ChiefRewriteRecord e) => e.toJson())
+        .toList(),
+    'chiefSamples': chiefSamples,
+    'chiefRewriteThreshold': chiefRewriteThreshold,
+    'chiefRewriteMax': chiefRewriteMax,
+  };
 
   /// 反序列化。
   factory AiPipelineTask.fromJson(Map<String, dynamic> json) {
@@ -1228,9 +1263,12 @@ class AiPipelineTask {
         (PipelineTaskStatus e) => e.name == json['status'],
         orElse: () => PipelineTaskStatus.idle,
       ),
-      outline: (json['outline'] as Map<String, dynamic>?) ?? <String, dynamic>{},
+      outline:
+          (json['outline'] as Map<String, dynamic>?) ?? <String, dynamic>{},
       chapters: (json['chapters'] as List<dynamic>? ?? const [])
-          .map((dynamic e) => PipelineChapter.fromJson(e as Map<String, dynamic>))
+          .map(
+            (dynamic e) => PipelineChapter.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
       totalWords: json['totalWords'] as int? ?? 0,
       log: (json['log'] as List<dynamic>? ?? const [])
@@ -1238,7 +1276,7 @@ class AiPipelineTask {
           .toList(),
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-              DateTime.now(),
+          DateTime.now(),
       finishedAt: DateTime.tryParse(json['finishedAt'] as String? ?? ''),
       error: json['error'] as String?,
       importedNovelId: json['importedNovelId'] as String?,

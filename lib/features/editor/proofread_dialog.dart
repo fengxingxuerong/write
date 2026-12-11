@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -78,7 +78,9 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
         protagonistName: widget.protagonistName,
         characters: widget.characters,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _loading = false;
         _result = result;
@@ -88,7 +90,9 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
         }
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _loading = false;
         _error = '校对失败：$e';
@@ -109,12 +113,13 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
 
   void _apply() {
     final ProofreadResult? result = _result;
-    if (result == null) return;
+    if (result == null) {
+      return;
+    }
     final String revised = _buildRevised();
-    Navigator.of(context).pop(ProofreadDialogResult(
-      revised: revised,
-      appliedCount: _selected.length,
-    ));
+    Navigator.of(context).pop(
+      ProofreadDialogResult(revised: revised, appliedCount: _selected.length),
+    );
   }
 
   @override
@@ -155,8 +160,13 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
                     children: <Widget>[
                       const CircularProgressIndicator(strokeWidth: 2),
                       const SizedBox(height: AppTokens.s3),
-                      Text('AI 正在通读全文，检查错别字 / 病句 / 逻辑矛盾…',
-                          style: AppFonts.text(AppInk.of(context).inkSoft, size: 13)),
+                      Text(
+                        'AI 正在通读全文，检查错别字 / 病句 / 逻辑矛盾…',
+                        style: AppFonts.text(
+                          AppInk.of(context).inkSoft,
+                          size: 13,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -165,7 +175,10 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
                   padding: const EdgeInsets.only(bottom: AppTokens.s2),
                   child: Text(
                     _error!,
-                    style: AppFonts.text(Theme.of(context).colorScheme.error, size: 13),
+                    style: AppFonts.text(
+                      Theme.of(context).colorScheme.error,
+                      size: 13,
+                    ),
                   ),
                 ),
               // 结果区。
@@ -175,11 +188,19 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Column(
                       children: <Widget>[
-                        Icon(Icons.verified_outlined,
-                            size: 40, color: AppInk.of(context).success),
+                        Icon(
+                          Icons.verified_outlined,
+                          size: 40,
+                          color: AppInk.of(context).success,
+                        ),
                         const SizedBox(height: 8),
-                        Text('未发现问题，全文流畅。',
-                            style: AppFonts.text(AppInk.of(context).ink, size: 14)),
+                        Text(
+                          '未发现问题，全文流畅。',
+                          style: AppFonts.text(
+                            AppInk.of(context).ink,
+                            size: 14,
+                          ),
+                        ),
                         const SizedBox(height: AppTokens.s3),
                         FilledButton.tonal(
                           onPressed: () => Navigator.of(context).pop(
@@ -215,23 +236,24 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
                               value: _selected.contains(index),
                               onChanged: enabled
                                   ? (bool? v) => setState(() {
-                                        if (v == true) {
-                                          _selected.add(index);
-                                        } else {
-                                          _selected.remove(index);
-                                        }
-                                      })
+                                      if (v == true) {
+                                        _selected.add(index);
+                                      } else {
+                                        _selected.remove(index);
+                                      }
+                                    })
                                   : null,
                             ),
                             title: Text(
                               issue.original,
-                              style: AppFonts.text(
-                                AppInk.of(context).ink,
-                                size: 13,
-                              ).copyWith(
-                                decoration: TextDecoration.lineThrough,
-                                decorationColor: AppInk.of(context).danger,
-                              ),
+                              style:
+                                  AppFonts.text(
+                                    AppInk.of(context).ink,
+                                    size: 13,
+                                  ).copyWith(
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationColor: AppInk.of(context).danger,
+                                  ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -244,7 +266,9 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
                                     child: Text(
                                       '→ ${issue.suggestion}',
                                       style: AppFonts.text(
-                                          AppInk.of(context).success, size: 12),
+                                        AppInk.of(context).success,
+                                        size: 12,
+                                      ),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -254,7 +278,9 @@ class _ProofreadDialogState extends ConsumerState<ProofreadDialog> {
                                   child: Text(
                                     '【${issue.type}】${issue.reason}',
                                     style: AppFonts.text(
-                                        AppInk.of(context).inkFaint, size: 11),
+                                      AppInk.of(context).inkFaint,
+                                      size: 11,
+                                    ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),

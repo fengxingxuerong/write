@@ -134,10 +134,14 @@ class ChapterTrashService implements ChapterTrashStore {
     await purgeExpired(novelId, now: now);
     await _trim(novelId);
     final Directory dir = directoryFor(novelId);
-    if (!await dir.exists()) return <ChapterTrashEntry>[];
+    if (!await dir.exists()) {
+      return <ChapterTrashEntry>[];
+    }
     final List<ChapterTrashEntry> entries = <ChapterTrashEntry>[];
     await for (final FileSystemEntity entity in dir.list()) {
-      if (entity is! File || !entity.path.endsWith('.json')) continue;
+      if (entity is! File || !entity.path.endsWith('.json')) {
+        continue;
+      }
       final ChapterTrashEntry? entry = await _read(entity, novelId);
       if (entry != null) entries.add(entry);
     }
@@ -209,15 +213,21 @@ class ChapterTrashService implements ChapterTrashStore {
   /// 清理过期的章节记录。
   Future<void> purgeExpired(String novelId, {DateTime? now}) async {
     final Directory dir = directoryFor(novelId);
-    if (!await dir.exists()) return;
+    if (!await dir.exists()) {
+      return;
+    }
     final DateTime reference = now ?? DateTime.now();
     final DateTime cutoff = reference.subtract(
       const Duration(days: retentionDays),
     );
     await for (final FileSystemEntity entity in dir.list()) {
-      if (entity is! File || !entity.path.endsWith('.json')) continue;
+      if (entity is! File || !entity.path.endsWith('.json')) {
+        continue;
+      }
       final ChapterTrashEntry? entry = await _read(entity, novelId);
-      if (entry == null) continue;
+      if (entry == null) {
+        continue;
+      }
       if (entry.deletedAt.isBefore(cutoff)) {
         try {
           await entity.delete();
@@ -230,14 +240,20 @@ class ChapterTrashService implements ChapterTrashStore {
 
   Future<void> _trim(String novelId) async {
     final Directory dir = directoryFor(novelId);
-    if (!await dir.exists()) return;
+    if (!await dir.exists()) {
+      return;
+    }
     final List<ChapterTrashEntry> entries = <ChapterTrashEntry>[];
     await for (final FileSystemEntity entity in dir.list()) {
-      if (entity is! File || !entity.path.endsWith('.json')) continue;
+      if (entity is! File || !entity.path.endsWith('.json')) {
+        continue;
+      }
       final ChapterTrashEntry? entry = await _read(entity, novelId);
       if (entry != null) entries.add(entry);
     }
-    if (entries.length <= maxEntriesPerNovel) return;
+    if (entries.length <= maxEntriesPerNovel) {
+      return;
+    }
     entries.sort(
       (ChapterTrashEntry a, ChapterTrashEntry b) =>
           a.deletedAt.compareTo(b.deletedAt),
@@ -256,7 +272,9 @@ class ChapterTrashService implements ChapterTrashStore {
       final Map<String, dynamic> json =
           jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       final Chapter chapter = Chapter.fromJson(json);
-      if (chapter.novelId != novelId) return null;
+      if (chapter.novelId != novelId) {
+        return null;
+      }
       return ChapterTrashEntry(
         novelId: novelId,
         chapterId: chapter.id,

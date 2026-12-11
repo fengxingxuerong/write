@@ -70,8 +70,9 @@ void main() {
     });
 
     test('delete 失败时返回 false 并保留错误，不能谎报成功', () async {
-      final ProjectListViewModel failingVm =
-          ProjectListViewModel(_ThrowingRepo());
+      final ProjectListViewModel failingVm = ProjectListViewModel(
+        _ThrowingRepo(),
+      );
       expect(await failingVm.delete('n1'), isFalse);
       expect(failingVm.state.error, contains('存储层故障'));
     });
@@ -83,8 +84,11 @@ void main() {
     });
 
     test('setArchived 切换归档状态', () async {
-      final novel =
-          await repo.createNovel(title: '归档测试', genre: 'x', tone: 'y');
+      final novel = await repo.createNovel(
+        title: '归档测试',
+        genre: 'x',
+        tone: 'y',
+      );
       expect(novel.archived, isFalse);
       final updated = await repo.setArchived(novel.id, true);
       expect(updated.archived, isTrue);
@@ -96,8 +100,11 @@ void main() {
   group('筛选与搜索', () {
     setUp(() async {
       await repo.createNovel(title: '活跃玄幻', genre: '玄幻', tone: '热血');
-      final archived =
-          await repo.createNovel(title: '归档都市', genre: '都市', tone: '轻松');
+      final archived = await repo.createNovel(
+        title: '归档都市',
+        genre: '都市',
+        tone: '轻松',
+      );
       await repo.setArchived(archived.id, true);
       await vm.load();
     });
@@ -184,8 +191,9 @@ void main() {
     });
 
     test('create / delete 抛普通异常 → 错误上屏', () async {
-      final ProjectListViewModel bad =
-          ProjectListViewModel(_ThrowingRepo(appError: false));
+      final ProjectListViewModel bad = ProjectListViewModel(
+        _ThrowingRepo(appError: false),
+      );
       await bad.create('新书', '玄幻', '热血');
       expect(bad.state.error, startsWith('创建作品失败'));
       await bad.delete('n1');
@@ -203,7 +211,6 @@ void main() {
       await bad.setArchived('n1', false);
       expect(bad.state.error, '存储层故障');
     });
-
   });
 }
 

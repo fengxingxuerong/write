@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 章节大纲编辑对话框。
 ///
@@ -9,8 +9,7 @@ Future<String?> showOutlineDialog(
   required String chapterTitle,
   String initial = '',
 }) {
-  final TextEditingController controller =
-      TextEditingController(text: initial);
+  final TextEditingController controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
     builder: (BuildContext ctx) => AlertDialog(

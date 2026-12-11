@@ -20,22 +20,20 @@ class GenerationConstraints {
   factory GenerationConstraints.fromJson(Map<String, dynamic> json) {
     return GenerationConstraints(
       maxWordsPerChapter:
-          (json['maxWordsPerChapter'] as int?) ?? AppConstants.defaultMaxWordsPerChapter,
+          (json['maxWordsPerChapter'] as int?) ??
+          AppConstants.defaultMaxWordsPerChapter,
       allowRepeat: (json['allowRepeat'] as bool?) ?? false,
     );
   }
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'maxWordsPerChapter': maxWordsPerChapter,
-        'allowRepeat': allowRepeat,
-      };
+    'maxWordsPerChapter': maxWordsPerChapter,
+    'allowRepeat': allowRepeat,
+  };
 
   /// 不可变更新副本。
-  GenerationConstraints copyWith({
-    int? maxWordsPerChapter,
-    bool? allowRepeat,
-  }) {
+  GenerationConstraints copyWith({int? maxWordsPerChapter, bool? allowRepeat}) {
     return GenerationConstraints(
       maxWordsPerChapter: maxWordsPerChapter ?? this.maxWordsPerChapter,
       allowRepeat: allowRepeat ?? this.allowRepeat,
@@ -126,9 +124,11 @@ class GenerationConfig {
       chapterCount: (json['chapterCount'] as int?) ?? 1,
       volumeOutline: (json['volumeOutline'] as String?) ?? '',
       expandOutline: (json['expandOutline'] as bool?) ?? true,
-      style: WritingStyle.values.asNameMap()[json['style'] as String?] ??
+      style:
+          WritingStyle.values.asNameMap()[json['style'] as String?] ??
           WritingStyle.standard,
-      proseStyle: ProseStyle.values.asNameMap()[json['proseStyle'] as String?] ??
+      proseStyle:
+          ProseStyle.values.asNameMap()[json['proseStyle'] as String?] ??
           ProseStyle.web,
       enableMultiPass: (json['enableMultiPass'] as bool?) ?? false,
       constraints: GenerationConstraints.fromJson(
@@ -139,21 +139,21 @@ class GenerationConfig {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'genre': genre,
-        'tone': tone,
-        'targetWords': targetWords,
-        'useExistingSettings': useExistingSettings,
-        'protagonistName': protagonistName,
-        'randomLevel': randomLevel,
-        'continuation': continuation,
-        'chapterCount': chapterCount,
-        'volumeOutline': volumeOutline,
-        'expandOutline': expandOutline,
-        'style': style.name,
-        'proseStyle': proseStyle.name,
-        'enableMultiPass': enableMultiPass,
-        'constraints': constraints.toJson(),
-      };
+    'genre': genre,
+    'tone': tone,
+    'targetWords': targetWords,
+    'useExistingSettings': useExistingSettings,
+    'protagonistName': protagonistName,
+    'randomLevel': randomLevel,
+    'continuation': continuation,
+    'chapterCount': chapterCount,
+    'volumeOutline': volumeOutline,
+    'expandOutline': expandOutline,
+    'style': style.name,
+    'proseStyle': proseStyle.name,
+    'enableMultiPass': enableMultiPass,
+    'constraints': constraints.toJson(),
+  };
 
   /// 不可变更新副本。
   GenerationConfig copyWith({
@@ -207,23 +207,22 @@ enum WritingStyle {
 
   /// 展示用中文名。
   String get label => switch (this) {
-        WritingStyle.standard => '标准',
-        WritingStyle.crisp => '精炼短句（快节奏）',
-        WritingStyle.detailed => '绵长细腻（慢节奏）',
-        WritingStyle.dialogue => '对话密集',
-      };
+    WritingStyle.standard => '标准',
+    WritingStyle.crisp => '精炼短句（快节奏）',
+    WritingStyle.detailed => '绵长细腻（慢节奏）',
+    WritingStyle.dialogue => '对话密集',
+  };
 
   /// 注入 prompt 的写作指令。
   String get instruction => switch (this) {
-        WritingStyle.standard =>
-            '- 段落长短适中，描写、对话、动作穿插；\n- 每 80~150 字换一段，节奏平稳。',
-        WritingStyle.crisp =>
-            '- 段落短促有力，每段 30~80 字；\n- 多用短句与动作推进，少大段描写；\n- 对话简练，节奏明快，张力十足。',
-        WritingStyle.detailed =>
-            '- 段落较长，每段 150~300 字；\n- 注重环境、心理与细节描写，节奏舒缓；\n- 对话从容，留白与回味并重。',
-        WritingStyle.dialogue =>
-            '- 以对话为主推动剧情，对话占比 60% 以上；\n- 旁白与动作简洁，服务于对话情境；\n- 每段对话独立成段，人物口吻鲜明。',
-      };
+    WritingStyle.standard => '- 段落长短适中，描写、对话、动作穿插；\n- 每 80~150 字换一段，节奏平稳。',
+    WritingStyle.crisp =>
+      '- 段落短促有力，每段 30~80 字；\n- 多用短句与动作推进，少大段描写；\n- 对话简练，节奏明快，张力十足。',
+    WritingStyle.detailed =>
+      '- 段落较长，每段 150~300 字；\n- 注重环境、心理与细节描写，节奏舒缓；\n- 对话从容，留白与回味并重。',
+    WritingStyle.dialogue =>
+      '- 以对话为主推动剧情，对话占比 60% 以上；\n- 旁白与动作简洁，服务于对话情境；\n- 每段对话独立成段，人物口吻鲜明。',
+  };
 }
 
 /// 文风（语言质感）偏好。
@@ -244,21 +243,20 @@ enum ProseStyle {
 
   /// 展示用中文名。
   String get label => switch (this) {
-        ProseStyle.web => '现代网文（爽感）',
-        ProseStyle.guluo => '古龙简洁（短句留白）',
-        ProseStyle.jinyong => '金庸古典（半文半白）',
-        ProseStyle.lightNovel => '日轻细腻（心理吐槽）',
-      };
+    ProseStyle.web => '现代网文（爽感）',
+    ProseStyle.guluo => '古龙简洁（短句留白）',
+    ProseStyle.jinyong => '金庸古典（半文半白）',
+    ProseStyle.lightNovel => '日轻细腻（心理吐槽）',
+  };
 
   /// 注入 prompt 的文风指令。
   String get instruction => switch (this) {
-        ProseStyle.web =>
-            '- 语言口语化、现代感强，节奏明快，爽点密集；\n- 避免过度文绉绉，符合当下网文阅读习惯。',
-        ProseStyle.guluo =>
-            '- 多用短句与名词断句，字少意丰，留白多；\n- 写动作与环境多用白描，不用华丽辞藻；\n- 对话简洁锋利，常有出人意料的转折。',
-        ProseStyle.jinyong =>
-            '- 半文半白，典雅大气，有古典武侠韵味；\n- 适当使用成语、对仗与古雅词汇；\n- 景物与人物描写讲究意境，点到即止。',
-        ProseStyle.lightNovel =>
-            '- 心理描写细腻，语气柔和生动；\n- 常有人物内心吐槽、反差萌与轻松氛围；\n- 对话口语化、带角色口癖，节奏轻快。',
-      };
+    ProseStyle.web => '- 语言口语化、现代感强，节奏明快，爽点密集；\n- 避免过度文绉绉，符合当下网文阅读习惯。',
+    ProseStyle.guluo =>
+      '- 多用短句与名词断句，字少意丰，留白多；\n- 写动作与环境多用白描，不用华丽辞藻；\n- 对话简洁锋利，常有出人意料的转折。',
+    ProseStyle.jinyong =>
+      '- 半文半白，典雅大气，有古典武侠韵味；\n- 适当使用成语、对仗与古雅词汇；\n- 景物与人物描写讲究意境，点到即止。',
+    ProseStyle.lightNovel =>
+      '- 心理描写细腻，语气柔和生动；\n- 常有人物内心吐槽、反差萌与轻松氛围；\n- 对话口语化、带角色口癖，节奏轻快。',
+  };
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 
@@ -43,7 +43,9 @@ class Skeleton extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
       ),
     );
-    if (!animate) return block;
+    if (!animate) {
+      return block;
+    }
     return _Breathing(child: block);
   }
 }
@@ -173,9 +175,10 @@ class _BreathingState extends State<_Breathing>
 
   @override
   Widget build(BuildContext context) => FadeTransition(
-        opacity: Tween<double>(begin: 0.5, end: 1).animate(
-          CurvedAnimation(parent: _c, curve: Curves.easeInOut),
-        ),
-        child: widget.child,
-      );
+    opacity: Tween<double>(
+      begin: 0.5,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+    child: widget.child,
+  );
 }

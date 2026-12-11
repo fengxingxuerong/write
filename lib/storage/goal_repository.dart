@@ -41,23 +41,27 @@ class WritingGoal {
   factory WritingGoal.fromJson(Map<String, dynamic> json) {
     return WritingGoal(
       dailyGoal: (json['dailyGoal'] as int?) ?? 0,
-      startDate: DateTime.tryParse(json['startDate'] as String? ?? '') ??
+      startDate:
+          DateTime.tryParse(json['startDate'] as String? ?? '') ??
           DateTime.now(),
       streak: (json['streak'] as int?) ?? 0,
       lastCheckDate: (json['lastCheckDate'] as String?) ?? '',
-      dailyLog: (json['dailyLog'] as Map<String, dynamic>? ?? <String, dynamic>{})
-          .map((k, v) => MapEntry<String, int>(k, (v as num?)?.toInt() ?? 0)),
+      dailyLog:
+          (json['dailyLog'] as Map<String, dynamic>? ?? <String, dynamic>{})
+              .map(
+                (k, v) => MapEntry<String, int>(k, (v as num?)?.toInt() ?? 0),
+              ),
     );
   }
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'dailyGoal': dailyGoal,
-        'startDate': startDate.toIso8601String(),
-        'streak': streak,
-        'lastCheckDate': lastCheckDate,
-        'dailyLog': dailyLog,
-      };
+    'dailyGoal': dailyGoal,
+    'startDate': startDate.toIso8601String(),
+    'streak': streak,
+    'lastCheckDate': lastCheckDate,
+    'dailyLog': dailyLog,
+  };
 
   /// 不可变更新副本。
   WritingGoal copyWith({
@@ -125,10 +129,7 @@ class GoalRepository {
   /// 规则：按章节 updatedAt 聚合当日新增字数（正文长度），
   /// 当日新增 ≥ dailyGoal 视为达标；连续达标 streak +1；
   /// 若昨天未达标（断更）则重置 streak。
-  Future<WritingGoal> refreshFromChapters(
-    Novel novel,
-    WritingGoal goal,
-  ) async {
+  Future<WritingGoal> refreshFromChapters(Novel novel, WritingGoal goal) async {
     final DateTime today = DateTime.now();
     final String todayKey = _dateKey(today);
     // 聚合当日新增字数：取各章 updatedAt 为今天的正文长度之和。
@@ -146,7 +147,9 @@ class GoalRepository {
     final String yesterdayKey = _dateKey(yesterday);
     final int? yesterdayWords = log[yesterdayKey];
     int streak = goal.streak;
-    if (goal.dailyGoal > 0 && yesterdayWords != null && yesterdayWords < goal.dailyGoal) {
+    if (goal.dailyGoal > 0 &&
+        yesterdayWords != null &&
+        yesterdayWords < goal.dailyGoal) {
       streak = 0;
     }
     // 今日达标 → streak +1。

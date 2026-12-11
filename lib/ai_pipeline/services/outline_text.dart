@@ -11,25 +11,30 @@
 /// - Iterable 用「、」连接（嵌套递归）；
 /// - null 与其它类型返回空串。
 String outlineText(dynamic value) {
-  if (value == null) return '';
-  if (value is String) return value.trim();
-  if (value is num || value is bool) return value.toString();
+  if (value == null) {
+    return '';
+  }
+  if (value is String) {
+    return value.trim();
+  }
+  if (value is num || value is bool) {
+    return value.toString();
+  }
   if (value is Map) {
     final List<String> parts = <String>[];
     for (final MapEntry<dynamic, dynamic> e in value.entries) {
       final String v = outlineText(e.value);
-      if (v.isEmpty) continue;
-      parts.add(e.key.toString().trim().isEmpty
-          ? v
-          : '${e.key.toString().trim()}：$v');
+      if (v.isEmpty) {
+        continue;
+      }
+      parts.add(
+        e.key.toString().trim().isEmpty ? v : '${e.key.toString().trim()}：$v',
+      );
     }
     return parts.join('；');
   }
   if (value is Iterable) {
-    return value
-        .map(outlineText)
-        .where((String e) => e.isNotEmpty)
-        .join('、');
+    return value.map(outlineText).where((String e) => e.isNotEmpty).join('、');
   }
   return '';
 }

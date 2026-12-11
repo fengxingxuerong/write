@@ -85,13 +85,19 @@ class QualityValidation {
     int total = 0;
     for (final String raw in jsonlContent.split('\n')) {
       final String line = raw.trim();
-      if (line.isEmpty || line.startsWith('#')) continue;
+      if (line.isEmpty || line.startsWith('#')) {
+        continue;
+      }
       final Object? decoded = _tryDecode(line);
-      if (decoded is! Map) continue;
+      if (decoded is! Map) {
+        continue;
+      }
       total++;
       final Object? human = decoded['human'];
       // bool 是 int 的子类，必须显式排除；字符串分数不算「人评」。
-      if (human is bool) continue;
+      if (human is bool) {
+        continue;
+      }
       if (human is num) ratings++;
     }
     final QualityValidationStatus status;
@@ -153,8 +159,7 @@ class QualityValidation {
   }
 
   @override
-  String toString() =>
-      'QualityValidation(${status.name}, $ratings/$totalRows)';
+  String toString() => 'QualityValidation(${status.name}, $ratings/$totalRows)';
 }
 
 /// 容错 JSON 解码：单行坏掉只跳过该行，不影响整体解析。

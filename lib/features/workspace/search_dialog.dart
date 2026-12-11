@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/models/novel.dart';
 import 'package:novel_writer/services/search_service.dart';
 
-  /// 全文搜索弹窗：输入关键词，实时列出正文、标题、大纲、角色和世界观命中。
+/// 全文搜索弹窗：输入关键词，实时列出正文、标题、大纲、角色和世界观命中。
 class SearchDialog extends StatefulWidget {
   /// 构造搜索弹窗。
   const SearchDialog({super.key, required this.novel, required this.onSelect});
@@ -32,7 +32,9 @@ class _SearchDialogState extends State<SearchDialog> {
   void _search(String query) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 180), () {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _hits = _service.search(widget.novel, query));
     });
   }
@@ -56,7 +58,11 @@ class _SearchDialogState extends State<SearchDialog> {
     return AlertDialog(
       title: const Text('全文搜索'),
       contentPadding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s4, AppTokens.s6, 0),
+        AppTokens.s6,
+        AppTokens.s4,
+        AppTokens.s6,
+        0,
+      ),
       content: SizedBox(
         width: 520,
         height: 420,
@@ -98,7 +104,7 @@ class _SearchDialogState extends State<SearchDialog> {
                     )
                   : ListView.separated(
                       itemCount: _hits.length,
-                      separatorBuilder: (_, __) => const Divider(height: 8),
+                      separatorBuilder: (_, _) => const Divider(height: 8),
                       itemBuilder: (context, i) {
                         final SearchHit h = _hits[i];
                         return InkWell(
@@ -114,9 +120,11 @@ class _SearchDialogState extends State<SearchDialog> {
                               children: <Widget>[
                                 Row(
                                   children: <Widget>[
-                                    Icon(Icons.article_outlined,
-                                        size: 16,
-                                        color: theme.colorScheme.primary),
+                                    Icon(
+                                      Icons.article_outlined,
+                                      size: 16,
+                                      color: theme.colorScheme.primary,
+                                    ),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(

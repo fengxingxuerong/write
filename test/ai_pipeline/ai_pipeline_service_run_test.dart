@@ -210,18 +210,28 @@ void main() {
         return user.contains('chapter_outlines') ? outline : scenePlan;
       }
       if (system == writerSystemPrompt) {
-        if (user.contains('钩子句')) return hookPatch;
-        if (user.contains('扩充到')) return expansion;
-        if (user.contains('续写 300 字')) return sceneAdd;
+        if (user.contains('钩子句')) {
+          return hookPatch;
+        }
+        if (user.contains('扩充到')) {
+          return expansion;
+        }
+        if (user.contains('续写 300 字')) {
+          return sceneAdd;
+        }
         return scenes[(sceneNo++) % scenes.length];
       }
-      if (system == titlerSystemPrompt) return title;
+      if (system == titlerSystemPrompt) {
+        return title;
+      }
       // 终审官总评（Phase 3.5）。排在 editorSystemPrompt 之后但与之不同
       // 常量，故不受编辑分支影响。打回重写也走 editorSystemPrompt，
       // 由 editorOutputs 负责。
       if (system == chiefEditorSystemPrompt) {
         final List<String> outs = chiefOutputs ?? const <String>[];
-        if (outs.isEmpty) return '';
+        if (outs.isEmpty) {
+          return '';
+        }
         return outs[(chiefNo++) % outs.length];
       }
       if (system == editorSystemPrompt) {
@@ -229,10 +239,18 @@ void main() {
         return outs[(editorNo++) % outs.length];
       }
       if (system == verifierSystemPrompt) {
-        if (user.contains('"issues"')) return verifierIssues;
-        if (user.contains('opening')) return quality;
-        if (user.contains('状态管理员')) return state;
-        if (user.contains('伏笔管理员')) return foreshadow;
+        if (user.contains('"issues"')) {
+          return verifierIssues;
+        }
+        if (user.contains('opening')) {
+          return quality;
+        }
+        if (user.contains('状态管理员')) {
+          return state;
+        }
+        if (user.contains('伏笔管理员')) {
+          return foreshadow;
+        }
       }
       return '';
     };
@@ -681,10 +699,14 @@ void main() {
         }
         if (system == writerSystemPrompt) {
           writerCalls++;
-          if (writerCalls == 1) return '字' * 900;
+          if (writerCalls == 1) {
+            return '字' * 900;
+          }
           return '林舟握紧拳头，迎着刀光向前，第$writerCalls 次退开。' * 5 + hookTail;
         }
-        if (system == titlerSystemPrompt) return '觉醒之夜';
+        if (system == titlerSystemPrompt) {
+          return '觉醒之夜';
+        }
         return '';
       });
       final AiPipelineTask t = await runTask(task(config()), router);

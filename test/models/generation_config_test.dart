@@ -15,7 +15,10 @@ void main() {
     });
 
     test('toJson/fromJson 往返', () {
-      const original = GenerationConstraints(maxWordsPerChapter: 5000, allowRepeat: true);
+      const original = GenerationConstraints(
+        maxWordsPerChapter: 5000,
+        allowRepeat: true,
+      );
       final restored = GenerationConstraints.fromJson(original.toJson());
       expect(restored.maxWordsPerChapter, 5000);
       expect(restored.allowRepeat, isTrue);
@@ -70,7 +73,10 @@ void main() {
         expandOutline: false,
         style: WritingStyle.crisp,
         proseStyle: ProseStyle.guluo,
-        constraints: GenerationConstraints(maxWordsPerChapter: 8000, allowRepeat: true),
+        constraints: GenerationConstraints(
+          maxWordsPerChapter: 8000,
+          allowRepeat: true,
+        ),
       );
       final json = config.toJson();
       expect(json['genre'], 'dushi');

@@ -26,134 +26,128 @@ final String _prose = List<String>.generate(
 ).join();
 
 void main() {
-  test(
-    '大纲 world/protagonist 为对象时流水线照样跑完（不再类型崩溃）',
-    () async {
-      final HttpServer server = await HttpServer.bind(
-        InternetAddress.loopbackIPv4,
-        0,
-      );
-      addTearDown(() => server.close(force: true));
+  test('大纲 world/protagonist 为对象时流水线照样跑完（不再类型崩溃）', () async {
+    final HttpServer server = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
+    addTearDown(() => server.close(force: true));
 
-      server.listen((HttpRequest req) async {
-        final Map<String, dynamic> payload =
-            jsonDecode(await utf8.decoder.bind(req).join())
-                as Map<String, dynamic>;
-        final List<dynamic> messages = payload['messages'] as List<dynamic>;
-        final String user =
-            (messages.last as Map<String, dynamic>)['content'] as String;
-        late String content;
-        if (user.contains('chapter_outlines')) {
-          // 关键：world / protagonist 都是对象，与提示词契约一致。
-          content = jsonEncode(<String, dynamic>{
-            'title': '铜钥',
-            'protagonist': <String, dynamic>{'name': '林舟', 'trait': '谨慎'},
-            'world': <String, dynamic>{
-              'continent': '九霄大陆',
-              'power_system': '炼气/筑基',
-              'faction': '剑宗',
+    server.listen((HttpRequest req) async {
+      final Map<String, dynamic> payload =
+          jsonDecode(await utf8.decoder.bind(req).join())
+              as Map<String, dynamic>;
+      final List<dynamic> messages = payload['messages'] as List<dynamic>;
+      final String user =
+          (messages.last as Map<String, dynamic>)['content'] as String;
+      late String content;
+      if (user.contains('chapter_outlines')) {
+        // 关键：world / protagonist 都是对象，与提示词契约一致。
+        content = jsonEncode(<String, dynamic>{
+          'title': '铜钥',
+          'protagonist': <String, dynamic>{'name': '林舟', 'trait': '谨慎'},
+          'world': <String, dynamic>{
+            'continent': '九霄大陆',
+            'power_system': '炼气/筑基',
+            'faction': '剑宗',
+          },
+          'hook': '钥匙为何只剩半枚',
+          'chapter_outlines': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'idx': 1,
+              'title': '第1章 半枚铜钥',
+              'goal': '闯入旧城，爽点=收获；钩子=门后有呼吸声',
+              'target': 600,
             },
-            'hook': '钥匙为何只剩半枚',
-            'chapter_outlines': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'idx': 1,
-                'title': '第1章 半枚铜钥',
-                'goal': '闯入旧城，爽点=收获；钩子=门后有呼吸声',
-                'target': 600,
-              },
-            ],
-          });
-        } else if (user.contains('"scenes"')) {
-          content = jsonEncode(<String, dynamic>{
-            'scenes': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'stage': '起',
-                'goal': '按钥匙开门',
-                'beats': <String>['抵门', '听声'],
-                'targetWords': 500,
-              },
-              <String, dynamic>{
-                'stage': '合',
-                'goal': '门后仍是门',
-                'beats': <String>['锁芯自转'],
-                'targetWords': 400,
-              },
-            ],
-          });
-        } else {
-          content = _prose;
-        }
-        req.response
-          ..headers.contentType = ContentType(
-            'application',
-            'json',
-            charset: 'utf-8',
-          )
-          ..add(
-            utf8.encode(
-              jsonEncode(<String, dynamic>{
-                'choices': <Map<String, dynamic>>[
-                  <String, dynamic>{
-                    'message': <String, dynamic>{'content': content},
-                  },
-                ],
-              }),
-            ),
-          );
-        await req.response.close();
-      });
+          ],
+        });
+      } else if (user.contains('"scenes"')) {
+        content = jsonEncode(<String, dynamic>{
+          'scenes': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'stage': '起',
+              'goal': '按钥匙开门',
+              'beats': <String>['抵门', '听声'],
+              'targetWords': 500,
+            },
+            <String, dynamic>{
+              'stage': '合',
+              'goal': '门后仍是门',
+              'beats': <String>['锁芯自转'],
+              'targetWords': 400,
+            },
+          ],
+        });
+      } else {
+        content = _prose;
+      }
+      req.response
+        ..headers.contentType = ContentType(
+          'application',
+          'json',
+          charset: 'utf-8',
+        )
+        ..add(
+          utf8.encode(
+            jsonEncode(<String, dynamic>{
+              'choices': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'message': <String, dynamic>{'content': content},
+                },
+              ],
+            }),
+          ),
+        );
+      await req.response.close();
+    });
 
-      final LlmConfig endpoint = LlmConfig(
-        provider: LlmProvider.openaiCompatible,
-        model: 'fake-object-outline',
-        apiKey: 'sk-local-test',
-        baseUrl: 'http://127.0.0.1:${server.port}/v1',
-        maxTokens: 4096,
-      );
-      final AiPipelineConfig config = AiPipelineConfig(
-        totalWords: 600,
-        maxChapters: 1,
-        genre: '玄幻',
-        protagonist: '林舟',
-        useEditor: false,
-        useVerifier: false,
-        useQualityReview: false,
-        autoRewriteLowScore: false,
-        useStateTrack: false,
-        roles: <AiRole, AiRoleConfig>{
-          for (final AiRole r in AiRole.values)
-            r: AiRoleConfig(role: r, llm: endpoint),
-        },
-      );
+    final LlmConfig endpoint = LlmConfig(
+      provider: LlmProvider.openaiCompatible,
+      model: 'fake-object-outline',
+      apiKey: 'sk-local-test',
+      baseUrl: 'http://127.0.0.1:${server.port}/v1',
+      maxTokens: 4096,
+    );
+    final AiPipelineConfig config = AiPipelineConfig(
+      totalWords: 600,
+      maxChapters: 1,
+      genre: '玄幻',
+      protagonist: '林舟',
+      useEditor: false,
+      useVerifier: false,
+      useQualityReview: false,
+      autoRewriteLowScore: false,
+      useStateTrack: false,
+      roles: <AiRole, AiRoleConfig>{
+        for (final AiRole r in AiRole.values)
+          r: AiRoleConfig(role: r, llm: endpoint),
+      },
+    );
 
-      final Directory dir = Directory.systemTemp.createTempSync(
-        'pipeline_obj_',
-      );
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final AiPipelineTask task = AiPipelineTask(
-        id: 't1',
-        config: config,
-        createdAt: DateTime.now(),
-      );
-      await AiPipelineService(
-        PipelineStorage(dir.path, secretStore: InMemorySecretStore()),
-        router: ChainLlmRouter(
-          retry: const RetryPolicy(maxAttempts: 1, baseBackoff: Duration.zero),
-          timeout: const Duration(seconds: 20),
-        ),
-      ).run(task, isCancelled: () => false, onProgress: () {});
+    final Directory dir = Directory.systemTemp.createTempSync('pipeline_obj_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final AiPipelineTask task = AiPipelineTask(
+      id: 't1',
+      config: config,
+      createdAt: DateTime.now(),
+    );
+    await AiPipelineService(
+      PipelineStorage(dir.path, secretStore: InMemorySecretStore()),
+      router: ChainLlmRouter(
+        retry: const RetryPolicy(maxAttempts: 1, baseBackoff: Duration.zero),
+        timeout: const Duration(seconds: 20),
+      ),
+    ).run(task, isCancelled: () => false, onProgress: () {});
 
-      expect(
-        task.status,
-        PipelineTaskStatus.done,
-        reason: '任务日志：\n${task.log.join('\n')}',
-      );
-      expect(task.title, '铜钥');
-      expect(task.chapters, hasLength(1));
-      // 对象型 world 被拍平成文本并注入后续提示词，正文照常产出。
-      expect(task.chapters.first.content, contains('铜钥匙'));
-      expect(task.totalWords, greaterThanOrEqualTo(300));
-    },
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+    expect(
+      task.status,
+      PipelineTaskStatus.done,
+      reason: '任务日志：\n${task.log.join('\n')}',
+    );
+    expect(task.title, '铜钥');
+    expect(task.chapters, hasLength(1));
+    // 对象型 world 被拍平成文本并注入后续提示词，正文照常产出。
+    expect(task.chapters.first.content, contains('铜钥匙'));
+    expect(task.totalWords, greaterThanOrEqualTo(300));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

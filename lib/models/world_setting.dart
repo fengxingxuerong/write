@@ -40,12 +40,12 @@ class WorldSetting {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'novelId': novelId,
-        'title': title,
-        'category': category,
-        'content': content,
-      };
+    'id': id,
+    'novelId': novelId,
+    'title': title,
+    'category': category,
+    'content': content,
+  };
 
   /// 不可变更新副本。
   WorldSetting copyWith({
@@ -77,6 +77,5 @@ class WorldSetting {
       other.content == content;
 
   @override
-  int get hashCode =>
-      Object.hash(id, novelId, title, category, content);
+  int get hashCode => Object.hash(id, novelId, title, category, content);
 }

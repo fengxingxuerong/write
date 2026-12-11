@@ -36,11 +36,11 @@ void main() {
   }
 
   LlmConfig cfgFor(int port) => LlmConfig(
-        provider: LlmProvider.openaiCompatible,
-        model: 'fake',
-        apiKey: 'sk-test',
-        baseUrl: 'http://127.0.0.1:$port/v1',
-      );
+    provider: LlmProvider.openaiCompatible,
+    model: 'fake',
+    apiKey: 'sk-test',
+    baseUrl: 'http://127.0.0.1:$port/v1',
+  );
 
   // 单次尝试、瞬时退避（ping 测试不重试太久）。
   const RetryPolicy instantSingle = RetryPolicy(
@@ -50,11 +50,12 @@ void main() {
   );
 
   test('200 + 非空正文 → ok，提示连接成功', () async {
-    final HttpServer server =
-        await startServer(statusCode: 200, content: '正常');
+    final HttpServer server = await startServer(statusCode: 200, content: '正常');
     try {
-      final LlmChatClient client =
-          LlmChatClient(config: cfgFor(server.port), retry: instantSingle);
+      final LlmChatClient client = LlmChatClient(
+        config: cfgFor(server.port),
+        retry: instantSingle,
+      );
       final LlmPingResult r = await client.ping();
       expect(r.ok, isTrue);
       expect(r.message, contains('连接成功'));
@@ -66,8 +67,10 @@ void main() {
   test('200 + 空正文 → 失败（连接成功但模型不可用）', () async {
     final HttpServer server = await startServer(statusCode: 200, content: '');
     try {
-      final LlmChatClient client =
-          LlmChatClient(config: cfgFor(server.port), retry: instantSingle);
+      final LlmChatClient client = LlmChatClient(
+        config: cfgFor(server.port),
+        retry: instantSingle,
+      );
       final LlmPingResult r = await client.ping();
       expect(r.ok, isFalse);
       expect(r.message, contains('未返回正文'));
@@ -77,10 +80,15 @@ void main() {
   });
 
   test('401 → 失败，提示密钥问题', () async {
-    final HttpServer server = await startServer(statusCode: 401, content: 'bad key');
+    final HttpServer server = await startServer(
+      statusCode: 401,
+      content: 'bad key',
+    );
     try {
-      final LlmChatClient client =
-          LlmChatClient(config: cfgFor(server.port), retry: instantSingle);
+      final LlmChatClient client = LlmChatClient(
+        config: cfgFor(server.port),
+        retry: instantSingle,
+      );
       final LlmPingResult r = await client.ping();
       expect(r.ok, isFalse);
       expect(r.message, contains('401'));
@@ -103,7 +111,9 @@ void main() {
       retry: instantSingle,
       timeout: const Duration(seconds: 5),
     );
-    final LlmPingResult r = await client.ping(timeout: const Duration(seconds: 5));
+    final LlmPingResult r = await client.ping(
+      timeout: const Duration(seconds: 5),
+    );
     expect(r.ok, isFalse);
     expect(r.message, anyOf(contains('无法连接'), contains('超时')));
   });

@@ -34,10 +34,10 @@ void main() {
 
   group('EnvKeysLoader.load', () {
     test('显式 NOVEL_KEY_FILE 路径优先于搜索目录', () {
-      File(sepJoin(<String>[tempDir.path, '.env.local']))
-          .writeAsStringSync(_envBody);
-      final File explicit =
-          File(sepJoin(<String>[tempDir.path, 'custom.txt']));
+      File(
+        sepJoin(<String>[tempDir.path, '.env.local']),
+      ).writeAsStringSync(_envBody);
+      final File explicit = File(sepJoin(<String>[tempDir.path, 'custom.txt']));
       explicit.writeAsStringSync('NOVEL_KEY_SENSE_K1=sk-explicit\n');
 
       final Map<String, String> keys = EnvKeysLoader.load(
@@ -48,8 +48,9 @@ void main() {
     });
 
     test('搜索目录本层命中：商汤三 Key + AMD 共 4 个', () {
-      File(sepJoin(<String>[tempDir.path, '.env.local']))
-          .writeAsStringSync(_envBody);
+      File(
+        sepJoin(<String>[tempDir.path, '.env.local']),
+      ).writeAsStringSync(_envBody);
 
       final Map<String, String> keys = EnvKeysLoader.load(
         environment: <String, String>{},
@@ -63,8 +64,9 @@ void main() {
     });
 
     test('从深层子目录逐级向上找到仓库根的 .env.local', () {
-      File(sepJoin(<String>[tempDir.path, '.env.local']))
-          .writeAsStringSync(_envBody);
+      File(
+        sepJoin(<String>[tempDir.path, '.env.local']),
+      ).writeAsStringSync(_envBody);
       // 模拟 build/windows/x64/runner/Release 的开发布局（目录不必真实存在）。
       final String deep = sepJoin(<String>[
         tempDir.path,
@@ -88,15 +90,18 @@ void main() {
         environment: <String, String>{
           'NOVEL_KEY_FILE': sepJoin(<String>[tempDir.path, 'missing.env']),
         },
-        searchDirs: <String>[sepJoin(<String>[tempDir.path, 'empty'])],
+        searchDirs: <String>[
+          sepJoin(<String>[tempDir.path, 'empty']),
+        ],
         maxWalkUp: 0, // 不向上找，保证结论与机器环境无关
       );
       expect(keys, isEmpty);
     });
 
     test('显式路径失效（文件不存在）时静默回退到搜索目录', () {
-      File(sepJoin(<String>[tempDir.path, '.env.local']))
-          .writeAsStringSync(_envBody);
+      File(
+        sepJoin(<String>[tempDir.path, '.env.local']),
+      ).writeAsStringSync(_envBody);
 
       final Map<String, String> keys = EnvKeysLoader.load(
         environment: <String, String>{
@@ -109,8 +114,9 @@ void main() {
     });
 
     test('候选文件存在但解析不出密钥时视为落空（继续下一候选）', () {
-      File(sepJoin(<String>[tempDir.path, '.env.local']))
-          .writeAsStringSync('# 只有注释，没有密钥\n');
+      File(
+        sepJoin(<String>[tempDir.path, '.env.local']),
+      ).writeAsStringSync('# 只有注释，没有密钥\n');
 
       final Map<String, String> keys = EnvKeysLoader.load(
         environment: <String, String>{},

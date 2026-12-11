@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 把正文中的实体名（角色/地名等）标成淡色底的高亮 [TextSpan]。
 ///
@@ -16,12 +16,13 @@ TextSpan entityHighlightedSpan({
   required Color highlightColor,
   int maxScanLength = 60000,
 }) {
-  final List<String> names = entityNames
-      .map((String n) => n.trim())
-      .where((String n) => n.length >= 2)
-      .toSet()
-      .toList()
-    ..sort((String a, String b) => b.length.compareTo(a.length));
+  final List<String> names =
+      entityNames
+          .map((String n) => n.trim())
+          .where((String n) => n.length >= 2)
+          .toSet()
+          .toList()
+        ..sort((String a, String b) => b.length.compareTo(a.length));
   if (text.isEmpty || names.isEmpty || text.length > maxScanLength) {
     return TextSpan(text: text, style: baseStyle);
   }
@@ -31,15 +32,16 @@ TextSpan entityHighlightedSpan({
   int cursor = 0;
   for (final RegExpMatch match in pattern.allMatches(text)) {
     if (match.start > cursor) {
-      spans.add(TextSpan(
-        text: text.substring(cursor, match.start),
-        style: baseStyle,
-      ));
+      spans.add(
+        TextSpan(text: text.substring(cursor, match.start), style: baseStyle),
+      );
     }
-    spans.add(TextSpan(
-      text: match.group(0),
-      style: baseStyle.copyWith(backgroundColor: highlightColor),
-    ));
+    spans.add(
+      TextSpan(
+        text: match.group(0),
+        style: baseStyle.copyWith(backgroundColor: highlightColor),
+      ),
+    );
     cursor = match.end;
   }
   if (cursor < text.length) {

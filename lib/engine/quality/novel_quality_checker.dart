@@ -23,10 +23,14 @@ class NovelQualityChecker {
     // 段落切分与相邻相似度只算一次再复用：重复分与硬伤详情用的是同一段落列表、
     // 同一批相邻段落对，旧实现各算一遍；而 _similarity 要为每个 3-gram 在长段落
     // 里做一次 contains，是整套质检里最贵的一步（全书体检时被白算了一倍）。
-    final List<String> paragraphs =
-        text.split('\n\n').where((String p) => p.trim().length > 10).toList();
+    final List<String> paragraphs = text
+        .split('\n\n')
+        .where((String p) => p.trim().length > 10)
+        .toList();
     final List<double> adjacentSim = List<double>.filled(
-        paragraphs.length < 2 ? 0 : paragraphs.length - 1, 0.0);
+      paragraphs.length < 2 ? 0 : paragraphs.length - 1,
+      0.0,
+    );
     for (int i = 1; i < paragraphs.length; i++) {
       adjacentSim[i - 1] = _similarity(paragraphs[i - 1], paragraphs[i]);
     }
@@ -45,8 +49,12 @@ class NovelQualityChecker {
       sensoryScore: _calcSensoryScore(text, words),
       dialogueRatio: _calcDialogueRatio(text),
       totalWords: words,
-      hardViolations:
-          _findHardViolations(text, paragraphs, adjacentSim, echoHits),
+      hardViolations: _findHardViolations(
+        text,
+        paragraphs,
+        adjacentSim,
+        echoHits,
+      ),
     );
   }
 
@@ -74,7 +82,9 @@ class NovelQualityChecker {
 
   /// 由 [check] 预扫好的命中列表与预算好的字数算密度。
   static double _aiEchoScoreOf(List<List<RegExpMatch>> hits, int words) {
-    if (words == 0) return 0.0;
+    if (words == 0) {
+      return 0.0;
+    }
     int n = 0;
     for (final List<RegExpMatch> list in hits) {
       n += list.length;
@@ -98,26 +108,31 @@ class NovelQualityChecker {
     for (int pi = 0; pi < _aiEchoPatterns.length; pi++) {
       final _AiEchoPattern p = _aiEchoPatterns[pi];
       for (final RegExpMatch m in echoHits[pi]) {
-        list.add(QualityViolation(
-          type: QualityViolationType.aiEcho,
-          description: p.description,
-          position: m.start,
-          matchedText: m.group(0) ?? '',
-        ));
+        list.add(
+          QualityViolation(
+            type: QualityViolationType.aiEcho,
+            description: p.description,
+            position: m.start,
+            matchedText: m.group(0) ?? '',
+          ),
+        );
       }
     }
     // 相邻段落重复检测（相似度 > 0.7 视为留痕）
     for (int i = 1; i < paragraphs.length; i++) {
       final double sim = adjacentSim[i - 1];
       if (sim > 0.7) {
-        list.add(QualityViolation(
-          type: QualityViolationType.repetition,
-          description:
-              '与上一段高度重复（相似度 ${(sim * 100).toStringAsFixed(0)}%）',
-          position: text.indexOf(paragraphs[i]),
-          matchedText: paragraphs[i].substring(
-              0, paragraphs[i].length > 30 ? 30 : paragraphs[i].length),
-        ));
+        list.add(
+          QualityViolation(
+            type: QualityViolationType.repetition,
+            description: '与上一段高度重复（相似度 ${(sim * 100).toStringAsFixed(0)}%）',
+            position: text.indexOf(paragraphs[i]),
+            matchedText: paragraphs[i].substring(
+              0,
+              paragraphs[i].length > 30 ? 30 : paragraphs[i].length,
+            ),
+          ),
+        );
       }
     }
     return list;
@@ -127,7 +142,9 @@ class NovelQualityChecker {
   /// 2. 相邻段落平均相似度
   /// ============================================================
   static double _repetitionScoreOf(List<double> adjacentSim) {
-    if (adjacentSim.isEmpty) return 0.0;
+    if (adjacentSim.isEmpty) {
+      return 0.0;
+    }
     double totalSim = 0.0;
     for (final double s in adjacentSim) {
       totalSim += s;
@@ -139,10 +156,13 @@ class NovelQualityChecker {
   /// 3. 段落节奏失衡率（段落词数不在 30~400 之间）
   /// ============================================================
   static double _calcRhythmScore(String text) {
-    final List<String> paragraphs =
-        text.split('\n\n').where((String p) => p.trim().isNotEmpty).toList();
-    if (paragraphs.isEmpty) return 0.0;
-
+    final List<String> paragraphs = text
+        .split('\n\n')
+        .where((String p) => p.trim().isNotEmpty)
+        .toList();
+    if (paragraphs.isEmpty) {
+      return 0.0;
+    }
     int badCount = 0;
     for (final String p in paragraphs) {
       final int len = _countWords(p);
@@ -176,8 +196,9 @@ class NovelQualityChecker {
   /// ============================================================
   static double _calcDialogueRatio(String text) {
     final List<String> lines = text.split('\n');
-    if (lines.isEmpty) return 0.0;
-
+    if (lines.isEmpty) {
+      return 0.0;
+    }
     int count = 0;
     for (final String l in lines) {
       if (_dialogueLine.hasMatch(l.trim())) count++;
@@ -212,18 +233,26 @@ class NovelQualityChecker {
   /// 为避免中文高频停用字（的/了/是/在/他/她/我/你/一/不/就/都/也）导致
   /// 「任何两段都看着像」的虚警，构建 gram 时跳过纯停用字。
   static double _similarity(String a, String b) {
-    if (a.isEmpty || b.isEmpty) return 0.0;
+    if (a.isEmpty || b.isEmpty) {
+      return 0.0;
+    }
     final String shortStr = a.length <= b.length ? a : b;
 
-    if (shortStr.length < 3) return 0.0;
+    if (shortStr.length < 3) {
+      return 0.0;
+    }
     final Set<String> grams = <String>{};
     for (int i = 0; i <= shortStr.length - 3; i++) {
       final String g = shortStr.substring(i, i + 3);
       // 过滤：gram 中全部字符都是停用字 → 跳过高频噪声
-      if (_isStopGram(g)) continue;
+      if (_isStopGram(g)) {
+        continue;
+      }
       grams.add(g);
     }
-    if (grams.isEmpty) return 0.0;
+    if (grams.isEmpty) {
+      return 0.0;
+    }
     final String longStr = a.length <= b.length ? b : a;
     // 长串侧一次性建窗口集合再查：旧实现是「每个 gram 扫一遍长串」，
     // 段落越长越接近 O(G×L)，是全书体检的主要开销。
@@ -241,9 +270,36 @@ class NovelQualityChecker {
 
   /// 3-gram 是否由纯中文停用字构成（这些 gram 无判别力，仅反映文本自然相似度）。
   static final Set<String> _stopChars = <String>{
-    '的', '了', '是', '在', '他', '她', '我', '你', '一', '不',
-    '就', '都', '也', '这', '那', '有', '和', '与', '而', '但',
-    '却', '又', '很', '到', '说', '要', '会', '能', '可', '得',
+    '的',
+    '了',
+    '是',
+    '在',
+    '他',
+    '她',
+    '我',
+    '你',
+    '一',
+    '不',
+    '就',
+    '都',
+    '也',
+    '这',
+    '那',
+    '有',
+    '和',
+    '与',
+    '而',
+    '但',
+    '却',
+    '又',
+    '很',
+    '到',
+    '说',
+    '要',
+    '会',
+    '能',
+    '可',
+    '得',
   };
 
   /// 检查 [gram] 是否全部由停用字构成（true = 应跳过）。
@@ -252,7 +308,9 @@ class NovelQualityChecker {
   /// BMP 字符，命中口径一致；这个函数按 gram 数量放大，不值得建迭代器。
   static bool _isStopGram(String gram) {
     for (int i = 0; i < gram.length; i++) {
-      if (!_stopChars.contains(gram[i])) return false;
+      if (!_stopChars.contains(gram[i])) {
+        return false;
+      }
     }
     return true;
   }
@@ -319,11 +377,11 @@ class _AiEchoPattern {
   // description 由 _describe 动态计算，无法 const 化，故使用普通构造。
   // ignore: prefer_const_constructors_in_immutables
   _AiEchoPattern(String this.keyword)
-      : regex = null,
-        // 转义后编译一次并常驻：旧实现在每次 allMatches() 里重新
-        // RegExp(RegExp.escape(kw))，全书体检下 40 个模式 × 每章都要重编一遍。
-        matcher = RegExp(RegExp.escape(keyword), unicode: true),
-        description = _describe(keyword);
+    : regex = null,
+      // 转义后编译一次并常驻：旧实现在每次 allMatches() 里重新
+      // RegExp(RegExp.escape(kw))，全书体检下 40 个模式 × 每章都要重编一遍。
+      matcher = RegExp(RegExp.escape(keyword), unicode: true),
+      description = _describe(keyword);
 
   /// 直接子串关键词（匹配更快）。
   final String? keyword;
@@ -348,16 +406,30 @@ class _AiEchoPattern {
 
   /// 根据关键词生成描述。
   static String _describe(String kw) {
-    if (kw.startsWith('嘴角') || kw.startsWith('唇角') || kw.startsWith('眼底') || kw.startsWith('眼神') || kw.startsWith('目光')) {
+    if (kw.startsWith('嘴角') ||
+        kw.startsWith('唇角') ||
+        kw.startsWith('眼底') ||
+        kw.startsWith('眼神') ||
+        kw.startsWith('目光')) {
       return '万能表情/眼神「$kw」';
     }
-    if (kw == '空气凝固' || kw == '空气仿佛凝固' || kw == '时间仿佛静止' || kw == '心跳加速' || kw == '深吸一口气' || kw == '长长地舒了一口气') {
+    if (kw == '空气凝固' ||
+        kw == '空气仿佛凝固' ||
+        kw == '时间仿佛静止' ||
+        kw == '心跳加速' ||
+        kw == '深吸一口气' ||
+        kw == '长长地舒了一口气') {
       return '万能身体反应「$kw」';
     }
     if (kw.contains('命运') || kw.contains('轨迹') || kw.contains('改变')) {
       return '空泛总结「$kw」';
     }
-    if (kw == '不得而知' || kw == '尽在不言中' || kw == '宛如梦境' || kw == '恍如隔世' || kw == '时光荏苒' || kw == '岁月如歌') {
+    if (kw == '不得而知' ||
+        kw == '尽在不言中' ||
+        kw == '宛如梦境' ||
+        kw == '恍如隔世' ||
+        kw == '时光荏苒' ||
+        kw == '岁月如歌') {
       return '文艺腔结尾「$kw」';
     }
     if (kw.contains('莫名') || kw.contains('说不') || kw.contains('不知')) {
@@ -454,7 +526,9 @@ class QualityReport {
   ///
   /// 对外文案见 [summary]，已同步说明口径，避免再被当成签约级评分引用。
   double get overallScore {
-    if (totalWords == 0) return 0;
+    if (totalWords == 0) {
+      return 0;
+    }
     final double echoPenalty = (aiEchoScore * 20).clamp(0, 30);
     final double repPenalty = (repetitionScore * 30).clamp(0, 25);
     final double rhythmPenalty = (rhythmScore * 15).clamp(0, 15);
@@ -469,10 +543,17 @@ class QualityReport {
 
     // 感官空洞：全章不写味/声/触感/冷热，只有视觉——「让读者看见、听见、感受到」
     // 的最低要求。>2000 字仍为 0 视为空洞，扣 8 分。
-    final double sensoryPenalty = (totalWords > 2000 && sensoryScore <= 0) ? 8 : 0;
+    final double sensoryPenalty = (totalWords > 2000 && sensoryScore <= 0)
+        ? 8
+        : 0;
 
-    final double raw = 100 - echoPenalty - repPenalty - rhythmPenalty -
-        dialoguePenalty - sensoryPenalty;
+    final double raw =
+        100 -
+        echoPenalty -
+        repPenalty -
+        rhythmPenalty -
+        dialoguePenalty -
+        sensoryPenalty;
     // 封顶 90：本检查器未审文学性，不给满分（见上方口径说明）。
     return raw.clamp(0, 90);
   }

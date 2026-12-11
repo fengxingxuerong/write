@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -156,12 +156,12 @@ class _TaskCard extends ConsumerWidget {
 
   /// 任务状态 → 语义色调（与全应用 TintBadge 口径一致）。
   BadgeTone _statusTone(PipelineTaskStatus s) => switch (s) {
-        PipelineTaskStatus.running => BadgeTone.primary,
-        PipelineTaskStatus.done => BadgeTone.success,
-        PipelineTaskStatus.failed => BadgeTone.danger,
-        PipelineTaskStatus.cancelled => BadgeTone.warn,
-        PipelineTaskStatus.idle => BadgeTone.neutral,
-      };
+    PipelineTaskStatus.running => BadgeTone.primary,
+    PipelineTaskStatus.done => BadgeTone.success,
+    PipelineTaskStatus.failed => BadgeTone.danger,
+    PipelineTaskStatus.cancelled => BadgeTone.warn,
+    PipelineTaskStatus.idle => BadgeTone.neutral,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -190,7 +190,11 @@ class _TaskCard extends ConsumerWidget {
           onChanged();
         },
         padding: const EdgeInsets.fromLTRB(
-            AppTokens.s4, AppTokens.s3, AppTokens.s2, AppTokens.s3),
+          AppTokens.s4,
+          AppTokens.s3,
+          AppTokens.s2,
+          AppTokens.s3,
+        ),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -198,19 +202,27 @@ class _TaskCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(task.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.text(ink.ink,
-                          size: 14.5,
-                          weight: FontWeight.w600,
-                          height: 1.4)),
+                  Text(
+                    task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.text(
+                      ink.ink,
+                      size: 14.5,
+                      weight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     '${task.chapterCount} 章 · ${task.totalWords} 字 · '
                     '${task.createdAt.toLocal().toString().substring(0, 16)}',
-                    style: AppFonts.text(ink.inkFaint,
-                        size: 12, height: 1.4, monoFace: true),
+                    style: AppFonts.text(
+                      ink.inkFaint,
+                      size: 12,
+                      height: 1.4,
+                      monoFace: true,
+                    ),
                   ),
                 ],
               ),
@@ -422,30 +434,43 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
   /// 改过的端点）；只有整张角色表都没配过端点时才自动载入。密钥仍只在
   /// 内存里参与装配，落盘走任务配置的 DPAPI 加密通道，不落明文。
   Future<void> _tryAutoloadLocalKeys() async {
-    if (!mounted || _lastKeys.isNotEmpty) return;
-    final bool anyConfigured =
-        _roles.values.any((AiRoleConfig c) => c.llm.isConfigured);
-    if (anyConfigured) return;
+    if (!mounted || _lastKeys.isNotEmpty) {
+      return;
+    }
+    final bool anyConfigured = _roles.values.any(
+      (AiRoleConfig c) => c.llm.isConfigured,
+    );
+    if (anyConfigured) {
+      return;
+    }
     final Map<String, String> keys = ref.read(localEnvKeysProvider)();
-    if (keys.isEmpty || !mounted) return;
+    if (keys.isEmpty || !mounted) {
+      return;
+    }
     setState(() {
       _lastKeys = keys;
       _roles = FixedWorkflowPreset.roles(
         keys,
         includeCandidates: _useUnverified,
-        roleOverrides:
-            FixedWorkflowPreset.parseOverrides(_roleRoutingCtrl.text),
+        roleOverrides: FixedWorkflowPreset.parseOverrides(
+          _roleRoutingCtrl.text,
+        ),
       );
     });
     final int total = keys.length;
-    final bool senseReady = keys.containsKey('NOVEL_KEY_SENSE_K1') &&
+    final bool senseReady =
+        keys.containsKey('NOVEL_KEY_SENSE_K1') &&
         keys.containsKey('NOVEL_KEY_SENSE_K2') &&
         keys.containsKey('NOVEL_KEY_SENSE_K3');
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _snack(senseReady
-          ? '已自动从 .env.local 载入 $total 个密钥：商汤 K1/K2/K3 固定分工已就绪'
-          : '已自动从 .env.local 载入 $total 个密钥并按固定分工装配');
+      if (!mounted) {
+        return;
+      }
+      _snack(
+        senseReady
+            ? '已自动从 .env.local 载入 $total 个密钥：商汤 K1/K2/K3 固定分工已就绪'
+            : '已自动从 .env.local 载入 $total 个密钥并按固定分工装配',
+      );
     });
   }
 
@@ -454,7 +479,9 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
     final AiPipelineConfig? cfg = await ref
         .read(pipelineStorageProvider)
         .loadRecentConfig();
-    if (cfg == null || !mounted) return;
+    if (cfg == null || !mounted) {
+      return;
+    }
     setState(() {
       _wordsCtrl.text = cfg.totalWords.toString();
       _chaptersCtrl.text = cfg.maxChapters.toString();
@@ -462,9 +489,9 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
       _protagonistCtrl.text = cfg.protagonist;
       _useEditor = cfg.useEditor;
       _useVerifier = cfg.useVerifier;
-    _useFactCheck = cfg.useFactCheck;
-    _usePromiseCheck = cfg.usePromiseCheck;
-    _useChiefReview = cfg.useChiefReview;
+      _useFactCheck = cfg.useFactCheck;
+      _usePromiseCheck = cfg.usePromiseCheck;
+      _useChiefReview = cfg.useChiefReview;
       _roles = <AiRole, AiRoleConfig>{
         for (final AiRole r in AiRole.values) r: cfg.roleOf(r),
       };
@@ -490,11 +517,12 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
     final Map<AiRole, AiRoleConfig> next = FixedWorkflowPreset.roles(
       keys,
       includeCandidates: _useUnverified,
-      roleOverrides:
-          FixedWorkflowPreset.parseOverrides(_roleRoutingCtrl.text),
+      roleOverrides: FixedWorkflowPreset.parseOverrides(_roleRoutingCtrl.text),
     );
     setState(() => _roles = next);
-    final int n = FixedWorkflowPreset.parseOverrides(_roleRoutingCtrl.text).length;
+    final int n = FixedWorkflowPreset.parseOverrides(
+      _roleRoutingCtrl.text,
+    ).length;
     _snack(n == 0 ? '路由覆盖为空，已回退预设装配' : '已按 $n 个角色覆盖重新装配');
   }
 
@@ -538,13 +566,17 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
     );
     await ref.read(pipelineStorageProvider).saveRecentConfig(config);
     await ref.read(pipelineStorageProvider).saveTask(task);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     await context.push('/ai-pipeline/run/${task.id}');
   }
 
   /// 提示条。
   void _snack(String msg) {
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     AppToast.info(context, msg);
   }
 
@@ -562,8 +594,9 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
     } catch (_) {
       text = null;
     }
-    if (!mounted) return;
-
+    if (!mounted) {
+      return;
+    }
     if (text == null || text.trim().isEmpty) {
       final TextEditingController ctrl = TextEditingController();
       final bool? ok = await showDialog<bool>(
@@ -594,7 +627,9 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
       );
       text = ok == true ? ctrl.text : null;
       ctrl.dispose();
-      if (text == null || text.trim().isEmpty) return;
+      if (text == null || text.trim().isEmpty) {
+        return;
+      }
     }
 
     final Map<String, String> keys = FixedWorkflowPreset.parseKeys(text);
@@ -607,7 +642,9 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
       _roles = FixedWorkflowPreset.roles(
         keys,
         includeCandidates: _useUnverified,
-        roleOverrides: FixedWorkflowPreset.parseOverrides(_roleRoutingCtrl.text),
+        roleOverrides: FixedWorkflowPreset.parseOverrides(
+          _roleRoutingCtrl.text,
+        ),
       );
     });
     _snack(
@@ -689,22 +726,28 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
           ),
           SwitchListTile(
             title: const Text('启用编造核查（关卡5）'),
-            subtitle: const Text('对照已确立事实核查每章，凭空补的细节会被定点修掉。'
-                '每章多一次模型调用，配额紧张可关'),
+            subtitle: const Text(
+              '对照已确立事实核查每章，凭空补的细节会被定点修掉。'
+              '每章多一次模型调用，配额紧张可关',
+            ),
             value: _useFactCheck,
             onChanged: (bool v) => setState(() => _useFactCheck = v),
           ),
           SwitchListTile(
             title: const Text('启用回收清单打勾'),
-            subtitle: const Text('必兑现清单逐条验收，未兑现定向补写，通过即联动台账。'
-                '仅在有伏笔埋设超 5 章时才产生调用'),
+            subtitle: const Text(
+              '必兑现清单逐条验收，未兑现定向补写，通过即联动台账。'
+              '仅在有伏笔埋设超 5 章时才产生调用',
+            ),
             value: _usePromiseCheck,
             onChanged: (bool v) => setState(() => _usePromiseCheck = v),
           ),
           SwitchListTile(
             title: const Text('启用终审官（通读级总评 + 打回权）'),
-            subtitle: const Text('全书收官后跑六维通读总评（节奏曲线/人物弧光/结局力度），'
-                '低于打回线自动重写问题章并二审。默认 3 次采样，成本较高'),
+            subtitle: const Text(
+              '全书收官后跑六维通读总评（节奏曲线/人物弧光/结局力度），'
+              '低于打回线自动重写问题章并二审。默认 3 次采样，成本较高',
+            ),
             value: _useChiefReview,
             onChanged: (bool v) => setState(() => _useChiefReview = v),
           ),
@@ -765,14 +808,19 @@ class _AiPipelineConfigPageState extends ConsumerState<AiPipelineConfigPage> {
                     controller: _roleRoutingCtrl,
                     maxLines: 6,
                     minLines: 3,
-                    style: AppFonts.text(AppInk.of(context).ink,
-                        size: 12.5, monoFace: true),
+                    style: AppFonts.text(
+                      AppInk.of(context).ink,
+                      size: 12.5,
+                      monoFace: true,
+                    ),
                     decoration: const InputDecoration(
                       isDense: true,
                       border: OutlineInputBorder(),
-                      hintText: '{\n  "writer": {"model": "glm-5.3", "temperature": 0.9},\n'
+                      hintText:
+                          '{\n  "writer": {"model": "glm-5.3", "temperature": 0.9},\n'
                           '  "planner": {"model": "z-ai/glm-5.3", "maxTokens": 8000}\n}',
-                      helperText: '可用角色：planner / writer / editor / titler / verifier；'
+                      helperText:
+                          '可用角色：planner / writer / editor / titler / verifier；'
                           '可用字段：model / temperature / maxTokens / baseUrl / apiKey。'
                           '写错会被静默忽略并回退默认，不会崩。',
                       helperMaxLines: 3,
@@ -967,7 +1015,9 @@ class _AiPipelineRunPageState extends ConsumerState<AiPipelineRunPage> {
 
   Future<void> _run() async {
     final AiPipelineTask? task = _task;
-    if (task == null || _running) return;
+    if (task == null || _running) {
+      return;
+    }
     setState(() {
       _running = true;
       _cancelRequested = false;
@@ -1037,7 +1087,9 @@ class _AiPipelineRunPageState extends ConsumerState<AiPipelineRunPage> {
       '${dir.path}${Platform.pathSeparator}${task.id}.txt',
     );
     await file.writeAsString(buf.toString(), flush: true);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     AppToast.success(context, '已导出：${file.path}');
   }
 
@@ -1048,7 +1100,9 @@ class _AiPipelineRunPageState extends ConsumerState<AiPipelineRunPage> {
       final String novelId = await importer.importTask(task);
       task.importedNovelId = novelId;
       await ref.read(pipelineStorageProvider).saveTask(task);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1060,7 +1114,9 @@ class _AiPipelineRunPageState extends ConsumerState<AiPipelineRunPage> {
         ),
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.error(context, '导入失败：$e');
     }
   }
@@ -1154,7 +1210,8 @@ class _AiPipelineRunPageState extends ConsumerState<AiPipelineRunPage> {
               ],
               selected: <int>{_view},
               showSelectedIcon: false,
-              onSelectionChanged: (Set<int> s) => setState(() => _view = s.first),
+              onSelectionChanged: (Set<int> s) =>
+                  setState(() => _view = s.first),
             ),
           ),
           Expanded(

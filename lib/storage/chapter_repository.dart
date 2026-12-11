@@ -41,17 +41,21 @@ class ChapterRepository {
     bool force = false,
   }) {
     final ChapterSnapshotService? s = snapshots;
-    if (s == null) return;
+    if (s == null) {
+      return;
+    }
     unawaited(
-      s.capture(
-        novelId,
-        chapterId,
-        title: title,
-        content: content,
-        force: force,
-      ).catchError((Object _) {
-        // 快照失败静默：绝不能影响保存。
-      }),
+      s
+          .capture(
+            novelId,
+            chapterId,
+            title: title,
+            content: content,
+            force: force,
+          )
+          .catchError((Object _) {
+            // 快照失败静默：绝不能影响保存。
+          }),
     );
   }
 
@@ -91,16 +95,17 @@ class ChapterRepository {
       final Chapter chapter = Chapter(
         id: const Uuid().v4(),
         novelId: novelId,
-        title: (title?.trim().isNotEmpty ?? false) ? title!.trim() : '第${order + 1}章',
+        title: (title?.trim().isNotEmpty ?? false)
+            ? title!.trim()
+            : '第${order + 1}章',
         order: order,
         content: '',
         createdAt: now,
         updatedAt: now,
       );
-      final Novel updated = novel.copyWith(chapters: <Chapter>[
-        ...novel.chapters,
-        chapter,
-      ]);
+      final Novel updated = novel.copyWith(
+        chapters: <Chapter>[...novel.chapters, chapter],
+      );
       await _write(updated);
       return chapter;
     });
@@ -114,8 +119,9 @@ class ChapterRepository {
   ) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      final Chapter? target =
-          novel.chapters.where((c) => c.id == chapterId).firstOrNull;
+      final Chapter? target = novel.chapters
+          .where((c) => c.id == chapterId)
+          .firstOrNull;
       // 内容未变化时直接跳过：防抖/失焦保存可能在无编辑时触发，
       // 而整本全量落盘（jsonEncode + 备份复制）对长篇开销可观。
       if (target != null && target.content == content) {
@@ -160,8 +166,9 @@ class ChapterRepository {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
       final DateTime now = DateTime.now();
-      final Chapter? overwritten =
-          novel.chapters.where((c) => c.order == order).firstOrNull;
+      final Chapter? overwritten = novel.chapters
+          .where((c) => c.order == order)
+          .firstOrNull;
       if (overwritten != null) {
         _snap(
           novelId,
@@ -179,15 +186,17 @@ class ChapterRepository {
 
       final bool exists = novel.chapters.any((c) => c.order == order);
       if (!exists) {
-        chapters.add(Chapter(
-          id: const Uuid().v4(),
-          novelId: novelId,
-          title: title,
-          order: order,
-          content: content,
-          createdAt: now,
-          updatedAt: now,
-        ));
+        chapters.add(
+          Chapter(
+            id: const Uuid().v4(),
+            novelId: novelId,
+            title: title,
+            order: order,
+            content: content,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
       }
       chapters.sort((a, b) => a.order.compareTo(b.order));
       await _write(novel.copyWith(chapters: chapters));
@@ -199,18 +208,21 @@ class ChapterRepository {
   Future<void> deleteChapter(String novelId, String chapterId) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      final Chapter? target =
-          novel.chapters.where((c) => c.id == chapterId).firstOrNull;
+      final Chapter? target = novel.chapters
+          .where((c) => c.id == chapterId)
+          .firstOrNull;
       if (target != null) {
         // 写入失败会抛出并中止删除：宁可这次删不掉，也不能让正文凭空消失。
         await (chapterTrash ?? ChapterTrashService(db)).moveToTrash(target);
       }
-      final List<Chapter> remaining = novel.chapters
-          .where((c) => c.id != chapterId)
-          .toList()
-        ..sort((a, b) => a.order.compareTo(b.order));
-      final List<Chapter> reindexed =
-          remaining.asMap().entries.map((e) => e.value.copyWith(order: e.key)).toList();
+      final List<Chapter> remaining =
+          novel.chapters.where((c) => c.id != chapterId).toList()
+            ..sort((a, b) => a.order.compareTo(b.order));
+      final List<Chapter> reindexed = remaining
+          .asMap()
+          .entries
+          .map((e) => e.value.copyWith(order: e.key))
+          .toList();
       await _write(novel.copyWith(chapters: reindexed));
     });
   }
@@ -225,14 +237,17 @@ class ChapterRepository {
     String chapterId,
     List<String> parts,
   ) {
-    if (parts.isEmpty) return listChapters(novelId);
+    if (parts.isEmpty) {
+      return listChapters(novelId);
+    }
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
       final List<Chapter> chapters = List<Chapter>.from(novel.chapters)
         ..sort((a, b) => a.order.compareTo(b.order));
       final int idx = chapters.indexWhere((c) => c.id == chapterId);
-      if (idx < 0) return chapters;
-
+      if (idx < 0) {
+        return chapters;
+      }
       final Chapter origin = chapters[idx];
       final DateTime now = DateTime.now();
       // 原章节保留第一块。
@@ -292,10 +307,9 @@ class ChapterRepository {
         content: content,
         createdAt: DateTime.now(),
       );
-      final Novel updated = novel.copyWith(drafts: <ChapterDraft>[
-        ...novel.drafts,
-        draft,
-      ]);
+      final Novel updated = novel.copyWith(
+        drafts: <ChapterDraft>[...novel.drafts, draft],
+      );
       await _write(updated);
       return draft;
     });
@@ -321,8 +335,9 @@ class ChapterRepository {
   }) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      final ChapterDraft? draft =
-          novel.drafts.where((d) => d.id == draftId).firstOrNull;
+      final ChapterDraft? draft = novel.drafts
+          .where((d) => d.id == draftId)
+          .firstOrNull;
       if (draft == null) {
         throw StateError('存稿不存在：$draftId');
       }

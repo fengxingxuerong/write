@@ -51,15 +51,17 @@ class ChapterSnapshotService {
     final List<ChapterSnapshot> existing = await list(novelId, chapterId);
 
     // 首次快照：跳过空正文（空章节没有留底价值）。
-    if (existing.isEmpty && content.trim().isEmpty) return;
-
+    if (existing.isEmpty && content.trim().isEmpty) {
+      return;
+    }
     if (existing.isNotEmpty) {
       final ChapterSnapshot latest = existing.first;
       // 内容未变：跳过。
-      if (latest.content == content) return;
+      if (latest.content == content) {
+        return;
+      }
       // 时间节流（强制模式除外）。
-      if (!force &&
-          DateTime.now().difference(latest.savedAt) < minInterval) {
+      if (!force && DateTime.now().difference(latest.savedAt) < minInterval) {
         return;
       }
     }
@@ -90,14 +92,16 @@ class ChapterSnapshotService {
   /// 列出某章节的快照（按时间倒序，最新在前）。
   Future<List<ChapterSnapshot>> list(String novelId, String chapterId) async {
     final Directory dir = _dir(novelId, chapterId);
-    if (!await dir.exists()) return const <ChapterSnapshot>[];
+    if (!await dir.exists()) {
+      return const <ChapterSnapshot>[];
+    }
     final List<ChapterSnapshot> out = <ChapterSnapshot>[];
     for (final File f in await _files(dir)) {
       try {
         final String text = await f.readAsString();
-        out.add(ChapterSnapshot.fromJson(
-          jsonDecode(text) as Map<String, dynamic>,
-        ));
+        out.add(
+          ChapterSnapshot.fromJson(jsonDecode(text) as Map<String, dynamic>),
+        );
       } catch (_) {
         // 单个损坏文件跳过，不影响其余快照。
       }
@@ -108,11 +112,12 @@ class ChapterSnapshotService {
   /// 快照文件列表（按文件名即时间戳倒序）。
   Future<List<File>> _files(Directory dir) async {
     final List<FileSystemEntity> entities = await dir.list().toList();
-    final List<File> files = entities
-        .whereType<File>()
-        .where((File f) => f.path.endsWith('.json'))
-        .toList()
-      ..sort((File a, File b) => b.path.compareTo(a.path));
+    final List<File> files =
+        entities
+            .whereType<File>()
+            .where((File f) => f.path.endsWith('.json'))
+            .toList()
+          ..sort((File a, File b) => b.path.compareTo(a.path));
     return files;
   }
 }

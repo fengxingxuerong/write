@@ -103,17 +103,17 @@ class BeatCorpus {
 
   /// 全部功能组（供测试统计）。
   Map<String, List<String>> get all => <String, List<String>>{
-        'openers': openers,
-        'development': development,
-        'tension': tension,
-        'climax': climax,
-        'twist': twist,
-        'resolution': resolution,
-        'hooks': hooks,
-        'sensory': sensory,
-        'dialoguePairs': dialoguePairs,
-        'innerThoughts': innerThoughts,
-      };
+    'openers': openers,
+    'development': development,
+    'tension': tension,
+    'climax': climax,
+    'twist': twist,
+    'resolution': resolution,
+    'hooks': hooks,
+    'sensory': sensory,
+    'dialoguePairs': dialoguePairs,
+    'innerThoughts': innerThoughts,
+  };
 
   /// 情节阶段 → 功能组及权重映射。
   ///

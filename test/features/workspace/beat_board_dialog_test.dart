@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,48 +10,50 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Widget wrap(Widget child) => ProviderScope(
-        child: MaterialApp(
-          theme: ThemeData(splashFactory: NoSplash.splashFactory),
-          home: Builder(builder: (_) => child),
-        ),
-      );
+    child: MaterialApp(
+      theme: ThemeData(splashFactory: NoSplash.splashFactory),
+      home: Builder(builder: (_) => child),
+    ),
+  );
 
   Novel testNovel() => Novel(
-        id: 'n1',
-        title: 'Test',
-        genre: 'xuanhuan',
-        tone: 'standard',
-        targetWordsPerChapter: 3000,
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-        chapters: const [],
-        characters: const [],
-        worldSettings: const [],
-      );
+    id: 'n1',
+    title: 'Test',
+    genre: 'xuanhuan',
+    tone: 'standard',
+    targetWordsPerChapter: 3000,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+    chapters: const [],
+    characters: const [],
+    worldSettings: const [],
+  );
 
   Chapter testChapter() => Chapter(
-        id: 'ch1',
-        novelId: 'n1',
-        title: 'Chapter 1',
-        order: 0,
-        content: '',
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-      );
+    id: 'ch1',
+    novelId: 'n1',
+    title: 'Chapter 1',
+    order: 0,
+    content: '',
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+  );
 
   group('BeatBoardDialog beat board', () {
     testWidgets('shows chapter title in header', (tester) async {
       final novel = testNovel();
       final ch = testChapter();
       await tester.pumpWidget(
-        wrap(Material(
-          child: Builder(
-            builder: (ctx) => TextButton(
-              onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
-              child: const Text('open'),
+        wrap(
+          Material(
+            child: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
+                child: const Text('open'),
+              ),
             ),
           ),
-        )),
+        ),
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -66,14 +68,16 @@ void main() {
       final novel = testNovel();
       final ch = testChapter();
       await tester.pumpWidget(
-        wrap(Material(
-          child: Builder(
-            builder: (ctx) => TextButton(
-              onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
-              child: const Text('open'),
+        wrap(
+          Material(
+            child: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
+                child: const Text('open'),
+              ),
             ),
           ),
-        )),
+        ),
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -88,14 +92,16 @@ void main() {
       final novel = testNovel();
       final ch = testChapter();
       await tester.pumpWidget(
-        wrap(Material(
-          child: Builder(
-            builder: (ctx) => TextButton(
-              onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
-              child: const Text('open'),
+        wrap(
+          Material(
+            child: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
+                child: const Text('open'),
+              ),
             ),
           ),
-        )),
+        ),
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -107,14 +113,16 @@ void main() {
       final novel = testNovel();
       final ch = testChapter();
       await tester.pumpWidget(
-        wrap(Material(
-          child: Builder(
-            builder: (ctx) => TextButton(
-              onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
-              child: const Text('open'),
+        wrap(
+          Material(
+            child: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => BeatBoardDialog.show(ctx, novel, ch),
+                child: const Text('open'),
+              ),
             ),
           ),
-        )),
+        ),
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();

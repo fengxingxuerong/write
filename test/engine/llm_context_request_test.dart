@@ -19,57 +19,99 @@ void main() {
     addTearDown(() => server.close(force: true));
     final requests = <String>[];
     server.listen((request) async {
-      final payload = jsonDecode(await utf8.decoder.bind(request).join())
-          as Map<String, dynamic>;
+      final payload =
+          jsonDecode(await utf8.decoder.bind(request).join())
+              as Map<String, dynamic>;
       final messages = payload['messages'] as List<dynamic>;
       final user = (messages.last as Map<String, dynamic>)['content'] as String;
       requests.add(user);
       request.response.headers.contentType = ContentType.json;
       if (payload['stream'] == true) {
-        request.response.headers.contentType =
-            ContentType('text', 'event-stream', charset: 'utf-8');
-        request.response.add(utf8.encode(
-          'data: ${jsonEncode({
-            'choices': [
-              {'delta': {'content': '林舟收起钥匙。'}},
-            ],
-          })}\n\ndata: [DONE]\n\n',
-        ));
+        request.response.headers.contentType = ContentType(
+          'text',
+          'event-stream',
+          charset: 'utf-8',
+        );
+        request.response.add(
+          utf8.encode(
+            'data: ${jsonEncode({
+              'choices': [
+                {
+                  'delta': {'content': '林舟收起钥匙。'},
+                },
+              ],
+            })}\n\ndata: [DONE]\n\n',
+          ),
+        );
       } else {
         final planning = user.contains('请严格输出 JSON');
         final content = planning
-            ? jsonEncode({'scenes': [
-                {'index': 0, 'stage': '起', 'goal': '进入旧城',
-                  'beats': ['寻找钥匙'], 'targetWords': 500},
-                {'index': 1, 'stage': '合', 'goal': '找到城门',
-                  'beats': ['发现封印'], 'targetWords': 500},
-              ]})
+            ? jsonEncode({
+                'scenes': [
+                  {
+                    'index': 0,
+                    'stage': '起',
+                    'goal': '进入旧城',
+                    'beats': ['寻找钥匙'],
+                    'targetWords': 500,
+                  },
+                  {
+                    'index': 1,
+                    'stage': '合',
+                    'goal': '找到城门',
+                    'beats': ['发现封印'],
+                    'targetWords': 500,
+                  },
+                ],
+              })
             : '林舟走向城门，停在封印前。';
-        request.response.write(jsonEncode({
-          'choices': [{'message': {'content': content}}],
-        }));
+        request.response.write(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'content': content},
+              },
+            ],
+          }),
+        );
       }
       await request.response.close();
     });
     final llm = LlmConfig(
       provider: LlmProvider.openaiCompatible,
-      model: 'fake', apiKey: 'test-only',
+      model: 'fake',
+      apiKey: 'test-only',
       baseUrl: 'http://127.0.0.1:${server.port}/v1',
     );
     const config = GenerationConfig(
-      genre: 'xuanhuan', tone: '悬疑', targetWords: 1000,
-      expandOutline: false, constraints: GenerationConstraints(),
+      genre: 'xuanhuan',
+      tone: '悬疑',
+      targetWords: 1000,
+      expandOutline: false,
+      constraints: GenerationConstraints(),
     );
     final context = ContextBundle(
-      characters: const [Character(
-        id: 'c', novelId: 'n', name: '林舟', role: '主角',
-        traits: '谨慎', background: '旧城守卫',
-        relationships: '苏晚是林舟失散的姐姐', dialogueStyle: '短句，不说敬语',
-      )],
-      worldSettings: const [WorldSetting(
-        id: 'w', novelId: 'n', title: '封印规则', category: '规则',
-        content: '城门只有在退潮时才能开启，强开会失去记忆',
-      )],
+      characters: const [
+        Character(
+          id: 'c',
+          novelId: 'n',
+          name: '林舟',
+          role: '主角',
+          traits: '谨慎',
+          background: '旧城守卫',
+          relationships: '苏晚是林舟失散的姐姐',
+          dialogueStyle: '短句，不说敬语',
+        ),
+      ],
+      worldSettings: const [
+        WorldSetting(
+          id: 'w',
+          novelId: 'n',
+          title: '封印规则',
+          category: '规则',
+          content: '城门只有在退潮时才能开启，强开会失去记忆',
+        ),
+      ],
       genrePreset: GenrePresets.get('xuanhuan'),
       plotSkeleton: PlotSkeleton.forGenre('xuanhuan'),
       outline: '寻找钥匙后进入城门',
@@ -78,7 +120,8 @@ void main() {
     addTearDown(engine.dispose);
     final single = await engine.generate(config, context);
     final multi = await MultiPassChapterEngine(
-      config: llm, sceneBuilder: SceneBuilder(config: llm),
+      config: llm,
+      sceneBuilder: SceneBuilder(config: llm),
     ).generate(config, context);
 
     expect(single.content, isNotEmpty);

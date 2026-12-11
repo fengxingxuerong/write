@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 
@@ -32,14 +32,38 @@ class CheckupMetric {
 abstract final class QualityCheckup {
   /// AI 高频起手词 / 万能连接词（整段以这些词开头时显著拉高 AI 嫌疑）。
   static const List<String> aiOpeners = <String>[
-    '突然', '瞬间', '似乎', '仿佛', '显然', '事实上', '然而', '与此同时',
-    '于是', '随后', '紧接着', '不知不觉', '一瞬间', '那一刻', '竟然', '居然',
+    '突然',
+    '瞬间',
+    '似乎',
+    '仿佛',
+    '显然',
+    '事实上',
+    '然而',
+    '与此同时',
+    '于是',
+    '随后',
+    '紧接着',
+    '不知不觉',
+    '一瞬间',
+    '那一刻',
+    '竟然',
+    '居然',
   ];
 
   /// 万能形容词（堆叠时拉高 AI 嫌疑）。
   static const List<String> aiFillers = <String>[
-    '无法言喻', '难以形容', '说不出', '某种', '一丝', '一抹', '深深地',
-    '缓缓地', '静静地', '默默地', '淡淡地', '轻轻地',
+    '无法言喻',
+    '难以形容',
+    '说不出',
+    '某种',
+    '一丝',
+    '一抹',
+    '深深地',
+    '缓缓地',
+    '静静地',
+    '默默地',
+    '淡淡地',
+    '轻轻地',
   ];
 
   /// 长段落阈值：超过该字符数的段落建议拆分。
@@ -120,11 +144,13 @@ abstract final class QualityCheckup {
     // ---- 4. 对话占比 ----
     final String dialogueOnly = text
         .split('\n')
-        .where((String l) =>
-            l.trim().startsWith('「') || l.trim().startsWith('"'))
+        .where(
+          (String l) => l.trim().startsWith('「') || l.trim().startsWith('"'),
+        )
         .join('');
-    final double dialogueRate =
-        text.isEmpty ? 0 : dialogueOnly.length / text.length;
+    final double dialogueRate = text.isEmpty
+        ? 0
+        : dialogueOnly.length / text.length;
     final bool dialogueOk = dialogueRate >= 0.10 && dialogueRate <= 0.60;
 
     // ---- 打分（扣分制） ----
@@ -138,16 +164,14 @@ abstract final class QualityCheckup {
     final List<CheckupMetric> metrics = <CheckupMetric>[
       CheckupMetric(
         label: 'AI 腔浓度',
-        valueText:
-            '${aiDensity.toStringAsFixed(1)}/百字（${aiOk ? "低" : "偏高"}）',
+        valueText: '${aiDensity.toStringAsFixed(1)}/百字（${aiOk ? "低" : "偏高"}）',
         ok: aiOk,
         detail: aiOk
             ? null
             : <String>[
                 if (openerHits > 0)
                   '起手词命中 $openerHits 段：${openerSamples.join("、")}',
-                if (fillerHits > 0)
-                  '万能形容（一丝/仿佛/无法言喻类）出现 $fillerHits 次',
+                if (fillerHits > 0) '万能形容（一丝/仿佛/无法言喻类）出现 $fillerHits 次',
                 '建议：把「突然/似乎」类开头改为动作或对话直入',
               ].join('\n'),
       ),
@@ -171,13 +195,17 @@ abstract final class QualityCheckup {
       CheckupMetric(
         label: '对话占比',
         valueText:
-            '${(dialogueRate * 100).toStringAsFixed(0)}%（${dialogueOk ? "适中" : dialogueRate < 0.10 ? "偏少" : "偏多"}）',
+            '${(dialogueRate * 100).toStringAsFixed(0)}%（${dialogueOk
+                ? "适中"
+                : dialogueRate < 0.10
+                ? "偏少"
+                : "偏多"}）',
         ok: dialogueOk,
         detail: dialogueOk
             ? null
             : dialogueRate < 0.10
-                ? '对话过少会让章节「讲述多、展示少」，建议补人物交锋。'
-                : '对话占比过高会稀释场景描写，建议补环境与动作细节。',
+            ? '对话过少会让章节「讲述多、展示少」，建议补人物交锋。'
+            : '对话占比过高会稀释场景描写，建议补环境与动作细节。',
       ),
     ];
     return (score, metrics);
@@ -190,15 +218,13 @@ Future<void> showQualityCheckupDialog(
   required String title,
   required String content,
 }) {
-  final (int score, List<CheckupMetric> metrics) =
-      QualityCheckup.analyze(content);
+  final (int score, List<CheckupMetric> metrics) = QualityCheckup.analyze(
+    content,
+  );
   return showDialog<void>(
     context: context,
-    builder: (BuildContext ctx) => QualityCheckupDialog(
-      title: title,
-      score: score,
-      metrics: metrics,
-    ),
+    builder: (BuildContext ctx) =>
+        QualityCheckupDialog(title: title, score: score, metrics: metrics),
   );
 }
 
@@ -223,14 +249,22 @@ class QualityCheckupDialog extends StatelessWidget {
 
   Color _scoreColor(BuildContext context) {
     final AppInk ink = AppInk.of(context);
-    if (score >= 85) return ink.success;
-    if (score >= 65) return ink.warn;
+    if (score >= 85) {
+      return ink.success;
+    }
+    if (score >= 65) {
+      return ink.warn;
+    }
     return Theme.of(context).colorScheme.error;
   }
 
   String _verdict() {
-    if (score >= 85) return '状态良好，可放心投稿';
-    if (score >= 65) return '有小瑕疵，建议按下方建议微调';
+    if (score >= 85) {
+      return '状态良好，可放心投稿';
+    }
+    if (score >= 65) {
+      return '有小瑕疵，建议按下方建议微调';
+    }
     return 'AI 痕迹偏重，建议重点改写';
   }
 
@@ -268,12 +302,18 @@ class QualityCheckupDialog extends StatelessWidget {
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text('$score',
-                              style: AppFonts.text(sc,
-                                  size: 34, weight: FontWeight.w800)),
-                          Text('分',
-                              style:
-                                  AppFonts.text(ink.inkFaint, size: 12)),
+                          Text(
+                            '$score',
+                            style: AppFonts.text(
+                              sc,
+                              size: 34,
+                              weight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            '分',
+                            style: AppFonts.text(ink.inkFaint, size: 12),
+                          ),
                         ],
                       ),
                     ],
@@ -282,8 +322,10 @@ class QualityCheckupDialog extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Center(
-                child: Text(_verdict(),
-                    style: AppFonts.text(ink.inkSoft, size: 13)),
+                child: Text(
+                  _verdict(),
+                  style: AppFonts.text(ink.inkSoft, size: 13),
+                ),
               ),
               const SizedBox(height: AppTokens.s3),
               // ---- 各维度 ----
@@ -296,8 +338,7 @@ class QualityCheckupDialog extends StatelessWidget {
                         : sc.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(AppTokens.r2),
                     border: Border.all(
-                      color:
-                          (m.ok ? ink.success : sc).withValues(alpha: 0.35),
+                      color: (m.ok ? ink.success : sc).withValues(alpha: 0.35),
                     ),
                   ),
                   child: Column(
@@ -313,20 +354,35 @@ class QualityCheckupDialog extends StatelessWidget {
                             color: m.ok ? ink.success : sc,
                           ),
                           const SizedBox(width: 6),
-                          Text(m.label,
-                              style: AppFonts.text(ink.ink,
-                                  size: 13.5, weight: FontWeight.w700)),
+                          Text(
+                            m.label,
+                            style: AppFonts.text(
+                              ink.ink,
+                              size: 13.5,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
                           const Spacer(),
-                          Text(m.valueText,
-                              style: AppFonts.text(m.ok ? ink.inkSoft : sc,
-                                  size: 12.5, monoFace: true)),
+                          Text(
+                            m.valueText,
+                            style: AppFonts.text(
+                              m.ok ? ink.inkSoft : sc,
+                              size: 12.5,
+                              monoFace: true,
+                            ),
+                          ),
                         ],
                       ),
                       if (m.detail != null) ...<Widget>[
                         const SizedBox(height: 4),
-                        Text(m.detail!,
-                            style: AppFonts.text(ink.inkFaint,
-                                size: 12, height: 1.55)),
+                        Text(
+                          m.detail!,
+                          style: AppFonts.text(
+                            ink.inkFaint,
+                            size: 12,
+                            height: 1.55,
+                          ),
+                        ),
                       ],
                     ],
                   ),

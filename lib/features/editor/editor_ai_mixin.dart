@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/constants/app_constants.dart';
@@ -16,8 +16,7 @@ import 'package:novel_writer/widgets/app_feedback.dart';
 /// 编辑器 AI 相关动作与辅助方法（续写 / 修改 / 校对 / 存稿箱）。
 ///
 /// 混入 [ConsumerState]，提供正文已变化时的统一回调 [onApplyEdit]。
-mixin EditorAiMixin<T extends ConsumerStatefulWidget>
-    on ConsumerState<T> {
+mixin EditorAiMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 正文输入控制器（宿主提供）。
   TextEditingController get editorController;
 
@@ -40,7 +39,9 @@ mixin EditorAiMixin<T extends ConsumerStatefulWidget>
 
   /// 从项目角色中找主角名（role 含"主角/主人公"）。
   String? _protagonistName(Novel? novel) {
-    if (novel == null) return null;
+    if (novel == null) {
+      return null;
+    }
     for (final Character c in novel.characters) {
       if (c.role.contains('主角') || c.role.contains('主人公')) {
         return c.name;
@@ -68,7 +69,9 @@ mixin EditorAiMixin<T extends ConsumerStatefulWidget>
         characters: currentNovel?.characters ?? const <Character>[],
       ),
     );
-    if (result == null || result.isEmpty || !mounted) return;
+    if (result == null || result.isEmpty || !mounted) {
+      return;
+    }
     applyAiResult(result);
   }
 
@@ -96,18 +99,18 @@ mixin EditorAiMixin<T extends ConsumerStatefulWidget>
         characters: currentNovel?.characters ?? const <Character>[],
       ),
     );
-    if (result == null || result.isEmpty || !mounted) return;
+    if (result == null || result.isEmpty || !mounted) {
+      return;
+    }
     final TextEditingValue v = editorController.value;
-    final String replaced =
-        v.text.replaceRange(sel.start, sel.end, result);
+    final String replaced = v.text.replaceRange(sel.start, sel.end, result);
     editorController.value = TextEditingValue(
       text: replaced,
       selection: TextSelection.collapsed(offset: sel.start + result.length),
     );
     markDirty();
     onApplyEdit(replaced);
-    AppToast.success(
-        context, '已替换选中内容（${AppConstants.countWords(result)} 字）');
+    AppToast.success(context, '已替换选中内容（${AppConstants.countWords(result)} 字）');
   }
 
   /// 全文 AI 校对：检查错别字/病句，逐条勾选应用修正。
@@ -129,8 +132,12 @@ mixin EditorAiMixin<T extends ConsumerStatefulWidget>
       protagonistName: _protagonistName(currentNovel),
       characters: currentNovel?.characters ?? const <Character>[],
     );
-    if (result == null || !mounted) return;
-    if (result.appliedCount == 0) return;
+    if (result == null || !mounted) {
+      return;
+    }
+    if (result.appliedCount == 0) {
+      return;
+    }
     applyAiResult(result.revised);
   }
 
@@ -142,16 +149,24 @@ mixin EditorAiMixin<T extends ConsumerStatefulWidget>
       return;
     }
     final Novel? novel = currentNovel;
-    if (novel == null) return;
+    if (novel == null) {
+      return;
+    }
     final String? title = await _askDraftTitle();
-    if (title == null || !mounted) return;
+    if (title == null || !mounted) {
+      return;
+    }
     try {
       final ChapterRepository repo = ref.read(chapterRepositoryProvider);
       await repo.addDraft(novel.id, title: title, content: text);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       _showSnack('✅ 已存入存稿箱');
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       _showSnack('存入失败：$e');
     }
   }
@@ -210,12 +225,13 @@ mixin EditorAiMixin<T extends ConsumerStatefulWidget>
     );
     markDirty();
     onApplyEdit(result);
-    AppToast.success(
-        context, '已应用（${AppConstants.countWords(result)} 字）');
+    AppToast.success(context, '已应用（${AppConstants.countWords(result)} 字）');
   }
 
   void _showSnack(String msg) {
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     AppToast.info(context, msg);
   }
 }

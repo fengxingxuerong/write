@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/widgets/app_feedback.dart';
@@ -21,8 +21,9 @@ mixin EditorPomodoroMixin<T extends ConsumerStatefulWidget>
   final ValueNotifier<int> _pomodoroRemainNotifier = ValueNotifier<int>(0);
 
   /// 运行状态通知器。
-  final ValueNotifier<bool> _pomodoroRunningNotifier =
-      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _pomodoroRunningNotifier = ValueNotifier<bool>(
+    false,
+  );
 
   /// 是否正在运行。
   bool get pomodoroRunning => _pomodoroRunningNotifier.value;

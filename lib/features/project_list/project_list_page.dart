@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,8 +67,10 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
             onImport: _startImport,
             onTrash: _showTrash,
             novelCount: state.novels.length,
-            totalWords:
-                state.novels.fold<int>(0, (int a, NovelSummary n) => a + n.wordCount),
+            totalWords: state.novels.fold<int>(
+              0,
+              (int a, NovelSummary n) => a + n.wordCount,
+            ),
           ),
           if (state.error != null)
             _ErrorBar(
@@ -116,21 +118,29 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
       context: context,
       builder: (BuildContext ctx) => const _CreateNovelDialog(),
     );
-    if (draft == null || !mounted) return;
+    if (draft == null || !mounted) {
+      return;
+    }
     await ref
         .read(projectListViewModelProvider.notifier)
         .create(draft.title, draft.genre, draft.tone);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     AppToast.success(context, '《${draft.title}》已创建');
   }
 
   /// 导入入口：先让用户选择来源，再走对应的文件选择与预览。
   Future<void> _startImport() async {
-    if (_importing) return;
+    if (_importing) {
+      return;
+    }
     setState(() => _importing = true);
     try {
       final ImportSource? source = await showImportSourceDialog(context);
-      if (source == null || !mounted) return;
+      if (source == null || !mounted) {
+        return;
+      }
       switch (source) {
         case ImportSource.backup:
           await _importBackup();
@@ -150,7 +160,9 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
         type: FileType.custom,
         allowedExtensions: <String>['json'],
       );
-      if (picked == null || picked.files.isEmpty) return;
+      if (picked == null || picked.files.isEmpty) {
+        return;
+      }
       final String? path = picked.files.single.path;
       if (path == null || path.isEmpty) {
         throw const FormatException('备份文件没有可用路径');
@@ -158,17 +170,13 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
       final Novel? imported = await ref
           .read(projectListViewModelProvider.notifier)
           .importBackup(File(path));
-      if (!mounted || imported == null) return;
-      AppToast.success(
-        context,
-        '《${imported.title}》已恢复为新作品，原备份文件未修改',
-      );
+      if (!mounted || imported == null) {
+        return;
+      }
+      AppToast.success(context, '《${imported.title}》已恢复为新作品，原备份文件未修改');
     } catch (e) {
       if (mounted) {
-        AppToast.error(
-          context,
-          '导入备份失败：${e is AppException ? e.message : e}',
-        );
+        AppToast.error(context, '导入备份失败：${e is AppException ? e.message : e}');
       }
     }
   }
@@ -180,7 +188,9 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
       type: FileType.custom,
       allowedExtensions: <String>['txt', 'md', 'markdown'],
     );
-    if (picked == null || picked.files.isEmpty || !mounted) return;
+    if (picked == null || picked.files.isEmpty || !mounted) {
+      return;
+    }
     final String? path = picked.files.single.path;
     if (path == null || path.isEmpty) {
       AppToast.error(context, '原稿文件没有可用路径');
@@ -188,16 +198,22 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
     }
 
     try {
-      final ManuscriptImportService service =
-          ref.read(manuscriptImportServiceProvider);
-      final ManuscriptImportPreview preview =
-          await service.readFile(File(path));
-      if (!mounted) return;
-
-      final ManuscriptImportDraft? draft =
-          await showManuscriptImportPreview(context, preview);
-      if (draft == null || !mounted) return;
-
+      final ManuscriptImportService service = ref.read(
+        manuscriptImportServiceProvider,
+      );
+      final ManuscriptImportPreview preview = await service.readFile(
+        File(path),
+      );
+      if (!mounted) {
+        return;
+      }
+      final ManuscriptImportDraft? draft = await showManuscriptImportPreview(
+        context,
+        preview,
+      );
+      if (draft == null || !mounted) {
+        return;
+      }
       final Novel imported = await service.save(
         preview,
         title: draft.title,
@@ -205,7 +221,9 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
         tone: draft.tone,
       );
       await ref.read(projectListViewModelProvider.notifier).load();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.success(
         context,
         '《${imported.title}》已导入：${imported.chapters.length} 章 · '
@@ -213,10 +231,7 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
       );
     } catch (e) {
       if (mounted) {
-        AppToast.error(
-          context,
-          '导入原稿失败：${e is AppException ? e.message : e}',
-        );
+        AppToast.error(context, '导入原稿失败：${e is AppException ? e.message : e}');
       }
     }
   }
@@ -227,11 +242,15 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
     try {
       novel = await ref.read(novelRepositoryProvider).getNovel(summary.id);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.error(context, '项目数据读取失败，请重试');
       return;
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     if (novel.chapters.isEmpty) {
       AppToast.warn(context, '《${novel.title}》还没有章节，先写或生成一章再体检');
       return;
@@ -246,7 +265,9 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
       label: '作品名',
       initial: novel.title,
     );
-    if (title == null || title.trim().isEmpty || !mounted) return;
+    if (title == null || title.trim().isEmpty || !mounted) {
+      return;
+    }
     await ref
         .read(projectListViewModelProvider.notifier)
         .rename(novel.id, title.trim());
@@ -256,7 +277,9 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
   Future<void> _showTrash() async {
     final TrashStore store = ref.read(trashStoreProvider);
     await showTrashDialog(context, store);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     await ref.read(projectListViewModelProvider.notifier).load();
   }
 
@@ -264,15 +287,21 @@ class _ProjectListPageState extends ConsumerState<ProjectListPage> {
     final bool ok = await showConfirmDialog(
       context,
       title: '删除作品',
-      content: '确定删除《${novel.title}》？\n${novel.chapterCount} 章 · '
+      content:
+          '确定删除《${novel.title}》？\n${novel.chapterCount} 章 · '
           '${TextFmt.words(novel.wordCount)} 字会移入回收站，保留 30 天（最多 50 份），期间可以恢复。',
       confirmLabel: '移入回收站',
       danger: true,
     );
-    if (!ok || !mounted) return;
-    final bool deleted =
-        await ref.read(projectListViewModelProvider.notifier).delete(novel.id);
-    if (!mounted) return;
+    if (!ok || !mounted) {
+      return;
+    }
+    final bool deleted = await ref
+        .read(projectListViewModelProvider.notifier)
+        .delete(novel.id);
+    if (!mounted) {
+      return;
+    }
     if (deleted) {
       AppToast.info(context, '已移入回收站；可在书架右上角「回收站」恢复');
     } else {
@@ -300,7 +329,11 @@ class _Masthead extends ConsumerWidget {
     final AppInk ink = AppInk.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s4, AppTokens.s4, AppTokens.s3),
+        AppTokens.s6,
+        AppTokens.s4,
+        AppTokens.s4,
+        AppTokens.s3,
+      ),
       decoration: BoxDecoration(
         color: ink.surface,
         border: Border(bottom: BorderSide(color: ink.divider)),
@@ -317,8 +350,12 @@ class _Masthead extends ConsumerWidget {
             ),
             child: Text(
               '墨',
-              style: AppFonts.text(ink.paper,
-                  size: 18, weight: FontWeight.w700, serifFace: true),
+              style: AppFonts.text(
+                ink.paper,
+                size: 18,
+                weight: FontWeight.w700,
+                serifFace: true,
+              ),
             ),
           ),
           const SizedBox(width: AppTokens.s3),
@@ -328,8 +365,12 @@ class _Masthead extends ConsumerWidget {
             children: <Widget>[
               Text(
                 '我的作品',
-                style: AppFonts.text(ink.ink,
-                    size: 18, weight: FontWeight.w700, height: 1.25),
+                style: AppFonts.text(
+                  ink.ink,
+                  size: 18,
+                  weight: FontWeight.w700,
+                  height: 1.25,
+                ),
               ),
               const SizedBox(height: 1),
               Text(
@@ -370,7 +411,9 @@ class _Masthead extends ConsumerWidget {
                   final Directory crashDir = Directory(
                     '${supportDir.path}${Platform.pathSeparator}crash_logs',
                   );
-                  if (!context.mounted) return;
+                  if (!context.mounted) {
+                    return;
+                  }
                   await showCrashLogsDialog(context, crashDir, supportDir);
                 },
               ),
@@ -415,7 +458,11 @@ class _Toolbar extends StatelessWidget {
     final AppInk ink = AppInk.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s3, AppTokens.s4, AppTokens.s3),
+        AppTokens.s6,
+        AppTokens.s3,
+        AppTokens.s4,
+        AppTokens.s3,
+      ),
       child: Row(
         children: <Widget>[
           SizedBox(
@@ -429,7 +476,9 @@ class _Toolbar extends StatelessWidget {
                 hintText: '搜索作品标题',
                 prefixIcon: const Icon(Icons.search, size: 17),
                 prefixIconConstraints: const BoxConstraints(
-                    minWidth: 36, minHeight: 36),
+                  minWidth: 36,
+                  minHeight: 36,
+                ),
                 suffixIcon: controller.text.isEmpty
                     ? null
                     : IconButton(
@@ -503,9 +552,7 @@ class _SortMenu extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   Icon(
-                    e.key == sort
-                        ? Icons.check
-                        : Icons.text_format_outlined,
+                    e.key == sort ? Icons.check : Icons.text_format_outlined,
                     size: 15,
                     color: e.key == sort
                         ? AppInk.of(context).primary
@@ -520,7 +567,9 @@ class _SortMenu extends StatelessWidget {
           .toList(),
       child: Container(
         padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.s3, vertical: 9),
+          horizontal: AppTokens.s3,
+          vertical: 9,
+        ),
         decoration: BoxDecoration(
           color: ink.surfaceRaised.withValues(alpha: ink.dark ? 0.6 : 0.8),
           borderRadius: BorderRadius.circular(AppTokens.r2),
@@ -551,7 +600,11 @@ class _ShelfSkeleton extends StatelessWidget {
     final AppInk ink = AppInk.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s4, AppTokens.s4, AppTokens.s8),
+        AppTokens.s6,
+        AppTokens.s4,
+        AppTokens.s4,
+        AppTokens.s8,
+      ),
       child: Wrap(
         spacing: AppTokens.s5,
         runSpacing: AppTokens.s5,
@@ -565,8 +618,10 @@ class _ShelfSkeleton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: ink.surface,
                   borderRadius: AppTokens.radiusCard,
-                  border:
-                      Border.all(color: ink.border, width: AppTokens.cardBorder),
+                  border: Border.all(
+                    color: ink.border,
+                    width: AppTokens.cardBorder,
+                  ),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -620,7 +675,8 @@ class _Bookshelf extends StatelessWidget {
           ? EmptyState(
               icon: Icons.auto_stories_outlined,
               message: '书架还是空的',
-              hint: '新建一部作品；已有稿子可直接导入 TXT / Markdown 继续写，'
+              hint:
+                  '新建一部作品；已有稿子可直接导入 TXT / Markdown 继续写，'
                   '或让 AI 流水线从一句灵感开始铺出整本大纲。',
               actionLabel: '新建作品',
               onAction: onCreate,
@@ -640,13 +696,19 @@ class _Bookshelf extends StatelessWidget {
         const double cardH = 212;
         final double avail = c.maxWidth - AppTokens.s6 - AppTokens.s4;
         final int columns = (avail / (296 + gap)).floor().clamp(1, 5);
-        final double cardW =
-            ((avail - gap * (columns - 1)) / columns).clamp(240.0, 420.0);
+        final double cardW = ((avail - gap * (columns - 1)) / columns).clamp(
+          240.0,
+          420.0,
+        );
         final bool showAdd = state.filter != 'archived';
 
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-              AppTokens.s6, AppTokens.s4, AppTokens.s4, AppTokens.s8),
+            AppTokens.s6,
+            AppTokens.s4,
+            AppTokens.s4,
+            AppTokens.s8,
+          ),
           child: Wrap(
             spacing: gap,
             runSpacing: gap,
@@ -684,17 +746,24 @@ class _Bookshelf extends StatelessWidget {
     final List<NovelSummary> out = List<NovelSummary>.of(input);
     switch (sort) {
       case 'words':
-        out.sort((NovelSummary a, NovelSummary b) =>
-            b.wordCount.compareTo(a.wordCount));
+        out.sort(
+          (NovelSummary a, NovelSummary b) =>
+              b.wordCount.compareTo(a.wordCount),
+        );
       case 'title':
-        out.sort((NovelSummary a, NovelSummary b) =>
-            a.title.compareTo(b.title));
+        out.sort(
+          (NovelSummary a, NovelSummary b) => a.title.compareTo(b.title),
+        );
       case 'created':
-        out.sort((NovelSummary a, NovelSummary b) =>
-            b.updatedAt.compareTo(a.updatedAt));
+        out.sort(
+          (NovelSummary a, NovelSummary b) =>
+              b.updatedAt.compareTo(a.updatedAt),
+        );
       default:
-        out.sort((NovelSummary a, NovelSummary b) =>
-            b.updatedAt.compareTo(a.updatedAt));
+        out.sort(
+          (NovelSummary a, NovelSummary b) =>
+              b.updatedAt.compareTo(a.updatedAt),
+        );
     }
     return out;
   }
@@ -732,12 +801,20 @@ class _NewHereCard extends StatelessWidget {
               child: Icon(Icons.add, size: 22, color: ink.primary),
             ),
             const SizedBox(height: AppTokens.s3),
-            Text('新建一部作品',
-                style: AppFonts.text(ink.ink,
-                    size: 13.5, weight: FontWeight.w600, height: 1.4)),
+            Text(
+              '新建一部作品',
+              style: AppFonts.text(
+                ink.ink,
+                size: 13.5,
+                weight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text('从一个名字开始',
-                style: AppFonts.text(ink.inkFaint, size: 12, height: 1.4)),
+            Text(
+              '从一个名字开始',
+              style: AppFonts.text(ink.inkFaint, size: 12, height: 1.4),
+            ),
           ],
         ),
       ),
@@ -758,7 +835,11 @@ class _ErrorBar extends StatelessWidget {
       width: double.infinity,
       color: ink.danger.withValues(alpha: ink.dark ? 0.16 : 0.08),
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s2 + 2, AppTokens.s4, AppTokens.s2 + 2),
+        AppTokens.s6,
+        AppTokens.s2 + 2,
+        AppTokens.s4,
+        AppTokens.s2 + 2,
+      ),
       child: Row(
         children: <Widget>[
           Icon(Icons.error_outline, size: 16, color: ink.danger),
@@ -795,11 +876,12 @@ class _ThemeToggle extends ConsumerWidget {
         ThemeMode.light => '浅色',
         _ => '跟随系统',
       },
-      tooltip: '切换主题（当前：${switch (mode) {
-        ThemeMode.dark => '深色',
-        ThemeMode.light => '浅色',
-        _ => '跟随系统',
-      }}）',
+      tooltip:
+          '切换主题（当前：${switch (mode) {
+            ThemeMode.dark => '深色',
+            ThemeMode.light => '浅色',
+            _ => '跟随系统',
+          }}）',
       onPressed: () async {
         const List<ThemeMode> order = <ThemeMode>[
           ThemeMode.light,
@@ -885,18 +967,17 @@ class _CreateNovelDialogState extends State<_CreateNovelDialog> {
                         selected: on,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              vertical: AppTokens.s2 + 2,
-                              horizontal: AppTokens.s2),
+                            vertical: AppTokens.s2 + 2,
+                            horizontal: AppTokens.s2,
+                          ),
                           decoration: BoxDecoration(
-                            borderRadius:
-                                BorderRadius.circular(AppTokens.r2),
+                            borderRadius: BorderRadius.circular(AppTokens.r2),
                             border: Border.all(
                               color: on ? c : ink.border,
                               width: on ? 1.4 : AppTokens.hairline,
                             ),
                             color: on
-                                ? c.withValues(
-                                    alpha: ink.dark ? 0.20 : 0.10)
+                                ? c.withValues(alpha: ink.dark ? 0.20 : 0.10)
                                 : null,
                           ),
                           child: Row(
@@ -905,7 +986,9 @@ class _CreateNovelDialogState extends State<_CreateNovelDialog> {
                                 width: 8,
                                 height: 8,
                                 decoration: BoxDecoration(
-                                    color: c, shape: BoxShape.circle),
+                                  color: c,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                               const SizedBox(width: AppTokens.s2),
                               Expanded(
@@ -949,27 +1032,34 @@ class _CreateNovelDialogState extends State<_CreateNovelDialog> {
                     ),
                   ),
                   const SizedBox(height: AppTokens.s3),
-                  Text('基调',
-                      style: AppFonts.text(ink.inkFaint,
-                          size: 12, weight: FontWeight.w600, height: 1.4)),
+                  Text(
+                    '基调',
+                    style: AppFonts.text(
+                      ink.inkFaint,
+                      size: 12,
+                      weight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
                   const SizedBox(height: AppTokens.s2 - 2),
                   Wrap(
                     spacing: AppTokens.s2,
                     runSpacing: AppTokens.s2 - 4,
                     children: tones
-                        .map((String t) => ChoiceChip(
-                              label: Text(t),
-                              selected: t == _tone,
-                              onSelected: (_) => setState(() => _tone = t),
-                            ))
+                        .map(
+                          (String t) => ChoiceChip(
+                            label: Text(t),
+                            selected: t == _tone,
+                            onSelected: (_) => setState(() => _tone = t),
+                          ),
+                        )
                         .toList(),
                   ),
                   const SizedBox(height: AppTokens.s3),
                   Text(
                     '题材决定 AI 写手的人设、术语与节奏基调；基调影响开篇氛围。'
                     '创建后可在工作区「工具箱 → 作品信息」里修改。',
-                    style: AppFonts.text(ink.inkFaint,
-                        size: 12, height: 1.7),
+                    style: AppFonts.text(ink.inkFaint, size: 12, height: 1.7),
                   ),
                 ],
               ),

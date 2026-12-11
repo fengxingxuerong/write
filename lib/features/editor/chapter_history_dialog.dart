@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/models/chapter_snapshot.dart';
 import 'package:novel_writer/storage/chapter_snapshot_service.dart';
@@ -26,7 +26,8 @@ Future<ChapterSnapshot?> showChapterHistoryDialog(
             if (s.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
-            final List<ChapterSnapshot> snaps = s.data ?? const <ChapterSnapshot>[];
+            final List<ChapterSnapshot> snaps =
+                s.data ?? const <ChapterSnapshot>[];
             if (snaps.isEmpty) {
               return const Center(child: Text('暂无历史版本\n\n编辑保存后自动留底'));
             }
@@ -38,14 +39,13 @@ Future<ChapterSnapshot?> showChapterHistoryDialog(
                     '${snap.savedAt.month}/${snap.savedAt.day} '
                     '${snap.savedAt.hour.toString().padLeft(2, '0')}:'
                     '${snap.savedAt.minute.toString().padLeft(2, '0')}';
-                final String preview =
-                    snap.content.replaceAll(RegExp(r'\s+'), ' ');
+                final String preview = snap.content.replaceAll(
+                  RegExp(r'\s+'),
+                  ' ',
+                );
                 return ListTile(
                   dense: true,
-                  leading: Text(
-                    time,
-                    style: Theme.of(c).textTheme.bodySmall,
-                  ),
+                  leading: Text(time, style: Theme.of(c).textTheme.bodySmall),
                   title: Text(
                     '${snap.title}（${snap.content.length} 字）',
                     style: Theme.of(c).textTheme.bodyMedium,

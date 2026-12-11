@@ -260,8 +260,7 @@ path=C:\\Users\\Alice\\secret-project
           ),
         ),
       );
-      expect(received, isFalse,
-          reason: 'HTTP 地址必须一个请求都不发');
+      expect(received, isFalse, reason: 'HTTP 地址必须一个请求都不发');
     });
 
     test('日志文件不存在抛异常', () async {
@@ -305,8 +304,11 @@ path=C:\\Users\\Alice\\secret-project
         uploadedAt: DateTime.utc(2026, 10, 3, 12),
       );
       expect(payload['machineId'], '[redacted]');
-      expect(jsonEncode(payload), isNot(contains('machine-abc-0123456789')),
-          reason: '设备标识不得出现在上报载荷里');
+      expect(
+        jsonEncode(payload),
+        isNot(contains('machine-abc-0123456789')),
+        reason: '设备标识不得出现在上报载荷里',
+      );
     });
 
     test('内容经脱敏后才进载荷（密钥/令牌/路径都不外泄）', () {
@@ -314,7 +316,8 @@ path=C:\\Users\\Alice\\secret-project
         machineId: 'm',
         version: '0.1.0',
         fileName: 'c.log',
-        content: 'apiKey: sk-abcdefgh12345678\n'
+        content:
+            'apiKey: sk-abcdefgh12345678\n'
             'Authorization: Bearer tok-xyz-987\n'
             r'path=C:\Users\Alice\proj',
         uploadedAt: DateTime.utc(2026, 10, 3),
@@ -394,8 +397,7 @@ path=C:\\Users\\Alice\\secret-project
 
   group('CrashReportException', () {
     test('toString 含类型名与消息', () {
-      const CrashReportException e =
-          CrashReportException('服务器返回 HTTP 500');
+      const CrashReportException e = CrashReportException('服务器返回 HTTP 500');
       expect(e.toString(), contains('CrashReportException'));
       expect(e.toString(), contains('500'));
     });
@@ -427,6 +429,4 @@ path=C:\\Users\\Alice\\secret-project
       expect(client.requestUrls, isEmpty);
     });
   });
-
-
 }

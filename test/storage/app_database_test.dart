@@ -151,8 +151,7 @@ void main() {
       });
 
       await Future.wait([t1, t2, t3]);
-      expect(order, [1, 2, 3],
-          reason: '「登记-等待」链保证锁释放瞬间只唤醒一个等待者，严格 FIFO');
+      expect(order, [1, 2, 3], reason: '「登记-等待」链保证锁释放瞬间只唤醒一个等待者，严格 FIFO');
     });
 
     test('action 返回值正确传递', () async {
@@ -183,10 +182,7 @@ void main() {
     });
 
     test('读取不存在的文件抛异常', () async {
-      expect(
-        () => db.readNovel('不存在'),
-        throwsA(isA<Exception>()),
-      );
+      expect(() => db.readNovel('不存在'), throwsA(isA<Exception>()));
     });
 
     test('主文件缺失但备份存在时自动从备份自愈', () async {
@@ -214,8 +210,11 @@ void main() {
         updatedAt: DateTime(2026, 1, 1),
       );
       final Novel withBig = novel.copyWith(chapters: <Chapter>[big]);
-      expect(withBig.chapters.first.content.length, 120000,
-          reason: '前置：内容量要超过 isolateJsonThresholdChars（100000）');
+      expect(
+        withBig.chapters.first.content.length,
+        120000,
+        reason: '前置：内容量要超过 isolateJsonThresholdChars（100000）',
+      );
 
       await db.writeNovel(withBig);
       final Novel loaded = await db.readNovel(withBig.id);
@@ -235,16 +234,23 @@ void main() {
       await File('${scopedNovels.path}/llm_settings.json').writeAsString('{}');
       await File('${scopedNovels.path}/goal.json').writeAsString('{}');
       await File('${scopedRoot.path}/machine_id').writeAsString('machine');
-      final Directory pipelineDir = Directory('${scopedNovels.path}/ai_pipeline');
+      final Directory pipelineDir = Directory(
+        '${scopedNovels.path}/ai_pipeline',
+      );
       await pipelineDir.create(recursive: true);
       await File('${pipelineDir.path}/task.json').writeAsString('{}');
-      final Directory snapshotsDir = Directory('${scopedNovels.path}/snapshots');
+      final Directory snapshotsDir = Directory(
+        '${scopedNovels.path}/snapshots',
+      );
       await snapshotsDir.create(recursive: true);
 
       await scopedDb.clearAllData();
 
       expect(scopedNovels.existsSync(), isTrue);
-      expect(File('${scopedNovels.path}/llm_settings.json').existsSync(), isFalse);
+      expect(
+        File('${scopedNovels.path}/llm_settings.json').existsSync(),
+        isFalse,
+      );
       expect(File('${scopedNovels.path}/goal.json').existsSync(), isFalse);
       expect(File('${scopedRoot.path}/machine_id').existsSync(), isFalse);
       expect(pipelineDir.existsSync(), isFalse);

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -66,7 +66,9 @@ class _VolumeOutlineDialogState extends State<_VolumeOutlineDialog> {
   @override
   Widget build(BuildContext context) {
     final List<Chapter> chapters = widget.chapters;
-    final int withOutline = chapters.where((c) => c.outline.trim().isNotEmpty).length;
+    final int withOutline = chapters
+        .where((c) => c.outline.trim().isNotEmpty)
+        .length;
     return AlertDialog(
       title: Text('📖 卷纲总览 · ${widget.novelTitle}'),
       content: SizedBox(
@@ -78,8 +80,8 @@ class _VolumeOutlineDialogState extends State<_VolumeOutlineDialog> {
             Text(
               '共 $chapters.length 章 · $withOutline 章已设置大纲',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
+                color: Theme.of(context).colorScheme.outline,
+              ),
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -89,8 +91,7 @@ class _VolumeOutlineDialogState extends State<_VolumeOutlineDialog> {
                       itemCount: chapters.length,
                       itemBuilder: (BuildContext c, int i) {
                         final Chapter ch = chapters[i];
-                        final bool hasOutline =
-                            ch.outline.trim().isNotEmpty;
+                        final bool hasOutline = ch.outline.trim().isNotEmpty;
                         return ListTile(
                           dense: true,
                           leading: Text(
@@ -103,8 +104,11 @@ class _VolumeOutlineDialogState extends State<_VolumeOutlineDialog> {
                           ),
                           title: Text(
                             ch.title,
-                            style: AppFonts.text(AppInk.of(context).ink,
-                                size: 14, height: 1.4),
+                            style: AppFonts.text(
+                              AppInk.of(context).ink,
+                              size: 14,
+                              height: 1.4,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: hasOutline
@@ -114,8 +118,11 @@ class _VolumeOutlineDialogState extends State<_VolumeOutlineDialog> {
                                   overflow: _showAll
                                       ? TextOverflow.visible
                                       : TextOverflow.ellipsis,
-                                  style: AppFonts.text(AppInk.of(c).inkSoft,
-                                      size: 12, height: 1.4),
+                                  style: AppFonts.text(
+                                    AppInk.of(c).inkSoft,
+                                    size: 12,
+                                    height: 1.4,
+                                  ),
                                 )
                               : Text(
                                   '未设置大纲',
@@ -147,12 +154,9 @@ class _VolumeOutlineDialogState extends State<_VolumeOutlineDialog> {
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () async {
-                    await Clipboard.setData(
-                      ClipboardData(text: _volumeText),
-                    );
+                    await Clipboard.setData(ClipboardData(text: _volumeText));
                     if (context.mounted) {
-                      AppToast.success(
-                          context, '卷纲已复制，可直接粘贴到「多章连写」卷纲输入框');
+                      AppToast.success(context, '卷纲已复制，可直接粘贴到「多章连写」卷纲输入框');
                     }
                   },
                   icon: const Icon(Icons.copy, size: 16),

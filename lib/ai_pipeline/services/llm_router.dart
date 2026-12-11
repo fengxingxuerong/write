@@ -178,7 +178,9 @@ class ChainLlmRouter implements LlmRouter {
   /// 是否处于冷却。
   bool _inCooldown(String key) {
     final _EndpointHealth? h = _health[key];
-    if (h == null) return false;
+    if (h == null) {
+      return false;
+    }
     return h.cooldownUntil != null && DateTime.now().isBefore(h.cooldownUntil!);
   }
 

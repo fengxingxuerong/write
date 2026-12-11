@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -538,15 +538,18 @@ void main() {
     testWidgets('onHoverChanged 在进入/离开时各回调一次', (WidgetTester tester) async {
       final List<bool> events = <bool>[];
       await tester.pumpWidget(
-        wrap(Hoverable(
-          onTap: () {},
-          onHoverChanged: events.add,
-          child: const Text('x'),
-        )),
+        wrap(
+          Hoverable(
+            onTap: () {},
+            onHoverChanged: events.add,
+            child: const Text('x'),
+          ),
+        ),
       );
 
-      final TestGesture gesture =
-          await tester.createGesture(kind: PointerDeviceKind.mouse);
+      final TestGesture gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
 
@@ -568,8 +571,11 @@ void main() {
       // 桌面端「能用鼠标点、却 Tab 走不到」是可用性缺陷，这里把可达性钉住。
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-      expect(tester.binding.focusManager.primaryFocus, isNotNull,
-          reason: 'Tab 后应有一个元素拿到焦点');
+      expect(
+        tester.binding.focusManager.primaryFocus,
+        isNotNull,
+        reason: 'Tab 后应有一个元素拿到焦点',
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();

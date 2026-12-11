@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/ai_pipeline/models/ai_pipeline_models.dart';
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -42,10 +42,9 @@ class PipelineQualityPanel extends StatelessWidget {
     final QualitySummary s = summarize(
       chapters,
       ledger: task.ledger,
-      lastIdx: chapters.map((PipelineChapter c) => c.idx).fold<int>(
-            0,
-            (int a, int b) => a > b ? a : b,
-          ),
+      lastIdx: chapters
+          .map((PipelineChapter c) => c.idx)
+          .fold<int>(0, (int a, int b) => a > b ? a : b),
     );
     return ListView(
       padding: const EdgeInsets.all(AppTokens.s3),
@@ -191,7 +190,8 @@ class _SummaryBar extends StatelessWidget {
             label: '达线章',
             value: '${summary.passCount}',
             hint: '综合分 >= 78',
-            color: summary.passCount == summary.scoredCount &&
+            color:
+                summary.passCount == summary.scoredCount &&
                     summary.scoredCount > 0
                 ? ink.success
                 : ink.warn,
@@ -476,8 +476,8 @@ class _DimBar extends StatelessWidget {
     final Color c = value >= 78
         ? ink.success
         : value >= 60
-            ? ink.warn
-            : ink.danger;
+        ? ink.warn
+        : ink.danger;
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: Row(
@@ -542,7 +542,7 @@ class _PromiseSection extends StatelessWidget {
           text: failed
               ? '☠ 回收清单打勾未执行（验收调用失败）——请人工复核伏笔兑现'
               : '回收清单打勾：${checks.where((PromiseCheck r) => r.fulfilled).length}'
-                  '/${checks.length} 条兑现',
+                    '/${checks.length} 条兑现',
           icon: failed ? Icons.error_outline : Icons.checklist_rtl,
           kind: failed ? _HintKind.warn : _HintKind.muted,
         ),
@@ -556,8 +556,8 @@ class _PromiseSection extends StatelessWidget {
                 r.failed
                     ? ink.danger
                     : r.fulfilled
-                        ? ink.success
-                        : ink.warn,
+                    ? ink.success
+                    : ink.warn,
                 size: 12,
                 height: 1.5,
               ),
@@ -607,11 +607,13 @@ class _ChiefCard extends StatelessWidget {
     final Color vc = chief.overall >= 80
         ? ink.success
         : chief.overall >= 60
-            ? ink.warn
-            : ink.danger;
+        ? ink.warn
+        : ink.danger;
     return AppCard(
       title: '终审官 · 第 ${chief.round} 轮${chief.round > 1 ? '（二审为准）' : ''}',
-      subtitle: task.chiefRewrote ? '曾打回重写 ${task.chiefRewrites.length} 章' : null,
+      subtitle: task.chiefRewrote
+          ? '曾打回重写 ${task.chiefRewrites.length} 章'
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -620,14 +622,10 @@ class _ChiefCard extends StatelessWidget {
             children: <Widget>[
               Text(
                 '综合 ${chief.overall} 分',
-                style: AppFonts.text(vc,
-                    size: 17, weight: FontWeight.w600),
+                style: AppFonts.text(vc, size: 17, weight: FontWeight.w600),
               ),
               const SizedBox(width: AppTokens.s2),
-              Text(
-                chief.verdict,
-                style: AppFonts.text(vc, size: 13.5),
-              ),
+              Text(chief.verdict, style: AppFonts.text(vc, size: 13.5)),
               const SizedBox(width: AppTokens.s2),
               Text(
                 '（${chief.samples} 次采样中位数）',
@@ -641,7 +639,8 @@ class _ChiefCard extends StatelessWidget {
           if (hard.isNotEmpty) ...<Widget>[
             const SizedBox(height: 6),
             _HintLine(
-              text: '☠ 硬伤维度（≤40）：${hard.keys.join('、')}——'
+              text:
+                  '☠ 硬伤维度（≤40）：${hard.keys.join('、')}——'
                   '即使总分达标也必须人工复核',
               icon: Icons.report_outlined,
               kind: _HintKind.warn,
@@ -651,8 +650,11 @@ class _ChiefCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '问题清单',
-              style: AppFonts.text(ink.inkSoft,
-                  size: 13, weight: FontWeight.w600),
+              style: AppFonts.text(
+                ink.inkSoft,
+                size: 13,
+                weight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 4),
             for (final ChiefIssue i in chief.topIssues)
@@ -669,8 +671,11 @@ class _ChiefCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '打回重写轨迹',
-              style: AppFonts.text(ink.inkSoft,
-                  size: 13, weight: FontWeight.w600),
+              style: AppFonts.text(
+                ink.inkSoft,
+                size: 13,
+                weight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 4),
             for (final ChiefRewriteRecord r in task.chiefRewrites)
@@ -712,8 +717,8 @@ class _ChiefDimBar extends StatelessWidget {
     final Color c = value >= 78
         ? ink.success
         : value > 40
-            ? ink.warn
-            : ink.danger;
+        ? ink.warn
+        : ink.danger;
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: Row(
@@ -799,7 +804,8 @@ class _FactCheckSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _HintLine(
-          text: '⚠ 编造核查命中 ${f.count} 处'
+          text:
+              '⚠ 编造核查命中 ${f.count} 处'
               '${f.repaired ? '（首轮 ${f.firstRoundCount} 处，修复后降至 ${f.count} 处）' : ''}',
           icon: Icons.report_gmailerrorred_outlined,
           kind: f.repaired ? _HintKind.warn : _HintKind.warn,
@@ -822,11 +828,7 @@ class _FactCheckSection extends StatelessWidget {
 /// 带图标的一行提示（空态 / 成功 / 警示三态共用）。
 class _HintLine extends StatelessWidget {
   /// 构造提示行。
-  const _HintLine({
-    required this.text,
-    required this.icon,
-    required this.kind,
-  });
+  const _HintLine({required this.text, required this.icon, required this.kind});
 
   /// 提示文本。
   final String text;
@@ -851,10 +853,7 @@ class _HintLine extends StatelessWidget {
         Icon(icon, size: 14, color: c),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(
-            text,
-            style: AppFonts.text(c, size: 12.5, height: 1.5),
-          ),
+          child: Text(text, style: AppFonts.text(c, size: 12.5, height: 1.5)),
         ),
       ],
     );

@@ -38,10 +38,7 @@ class LlmUsage {
   final int outputTokens;
 
   /// 构造用量。
-  const LlmUsage({
-    this.inputTokens = 0,
-    this.outputTokens = 0,
-  });
+  const LlmUsage({this.inputTokens = 0, this.outputTokens = 0});
 
   /// 空用量（端点未返回 usage 时）。
   static const LlmUsage empty = LlmUsage();
@@ -57,40 +54,45 @@ class LlmUsage {
 
   /// 累加另一段用量（重试、链式 failover 会产生多段）。
   LlmUsage operator +(LlmUsage other) => LlmUsage(
-        inputTokens: inputTokens + other.inputTokens,
-        outputTokens: outputTokens + other.outputTokens,
-      );
+    inputTokens: inputTokens + other.inputTokens,
+    outputTokens: outputTokens + other.outputTokens,
+  );
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'inputTokens': inputTokens,
-        'outputTokens': outputTokens,
-      };
+    'inputTokens': inputTokens,
+    'outputTokens': outputTokens,
+  };
 
   /// 反序列化。
   factory LlmUsage.fromJson(Map<String, dynamic> json) => LlmUsage(
-        inputTokens: json['inputTokens'] as int? ?? 0,
-        outputTokens: json['outputTokens'] as int? ?? 0,
-      );
+    inputTokens: json['inputTokens'] as int? ?? 0,
+    outputTokens: json['outputTokens'] as int? ?? 0,
+  );
 
   /// 从任意响应 JSON 中解析用量（兼容多口径）。
   ///
   /// 传 null（解析失败）返回 [empty]。
   static LlmUsage parse(Object? body) {
-    if (body is! Map) return empty;
+    if (body is! Map) {
+      return empty;
+    }
     final Map<dynamic, dynamic> root = body;
 
     // 口径 1：标准 `usage` 子对象（OpenAI 兼容）。
     final Object? usage = root['usage'];
     if (usage is Map) {
       final LlmUsage parsed = _parseUsageMap(usage);
-      if (parsed.isKnown) return parsed;
+      if (parsed.isKnown) {
+        return parsed;
+      }
     }
 
     // 口径 2：顶层拍平（部分网关把 usage 字段直接放在响应根上）。
     final LlmUsage flat = _parseUsageMap(root);
-    if (flat.isKnown) return flat;
-
+    if (flat.isKnown) {
+      return flat;
+    }
     // 口径 3：Ollama 字段名不同，单独兜一次。
     final int? promptEval = _asInt(root['prompt_eval_count']);
     final int? evalCount = _asInt(root['eval_count']);
@@ -106,25 +108,35 @@ class LlmUsage {
 
   /// 解析一个 usage 风格的对象（字段名多口径兼容）。
   static LlmUsage _parseUsageMap(Map<dynamic, dynamic> map) {
-    final int? input = _asInt(map['prompt_tokens']) ??
+    final int? input =
+        _asInt(map['prompt_tokens']) ??
         _asInt(map['input_tokens']) ??
         _asInt(map['promptTokens']) ??
         _asInt(map['inputTokens']);
-    final int? output = _asInt(map['completion_tokens']) ??
+    final int? output =
+        _asInt(map['completion_tokens']) ??
         _asInt(map['output_tokens']) ??
         _asInt(map['completionTokens']) ??
         _asInt(map['outputTokens']);
     // 只有 total_tokens 时无法拆分输入/输出，按「全是输出」处理是错的，
     // 宁可记 0（未知）也不制造错误的拆分口径。
-    if (input == null && output == null) return empty;
+    if (input == null && output == null) {
+      return empty;
+    }
     return LlmUsage(inputTokens: input ?? 0, outputTokens: output ?? 0);
   }
 
   /// 宽松取整数（端点偶尔回字符串形式的数字）。
   static int? _asInt(Object? v) {
-    if (v is int) return v;
-    if (v is num) return v.toInt();
-    if (v is String) return int.tryParse(v.trim());
+    if (v is int) {
+      return v;
+    }
+    if (v is num) {
+      return v.toInt();
+    }
+    if (v is String) {
+      return int.tryParse(v.trim());
+    }
     return null;
   }
 
@@ -176,8 +188,12 @@ class LlmConfig {
 
   /// 是否已配置可用（模型非空；端点必须符合安全策略）。
   bool get isConfigured {
-    if (model.trim().isEmpty) return false;
-    if (!isEndpointAllowed(baseUrl)) return false;
+    if (model.trim().isEmpty) {
+      return false;
+    }
+    if (!isEndpointAllowed(baseUrl)) {
+      return false;
+    }
     if (provider == LlmProvider.openaiCompatible) {
       if (_isLocalUrl(baseUrl)) return true; // 本地服务免 Key
       return apiKey.trim().isNotEmpty;
@@ -189,24 +205,36 @@ class LlmConfig {
   /// 拒绝 URL 内嵌账号密码、查询参数和片段。
   static bool isEndpointAllowed(String raw) {
     final Uri? uri = Uri.tryParse(raw.trim());
-    if (uri == null || uri.host.isEmpty) return false;
+    if (uri == null || uri.host.isEmpty) {
+      return false;
+    }
     final String scheme = uri.scheme.toLowerCase();
-    if (scheme != 'http' && scheme != 'https') return false;
+    if (scheme != 'http' && scheme != 'https') {
+      return false;
+    }
     if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
       return false;
     }
-    if (scheme == 'https') return true;
+    if (scheme == 'https') {
+      return true;
+    }
     return _isLocalUrl(raw);
   }
 
   /// 是否本地回环地址（严格按 URI.host 判断，避免 localhost.evil 绕过）。
   static bool _isLocalUrl(String url) {
     final Uri? uri = Uri.tryParse(url.trim());
-    if (uri == null) return false;
+    if (uri == null) {
+      return false;
+    }
     final String scheme = uri.scheme.toLowerCase();
-    if (scheme != 'http' && scheme != 'https') return false;
+    if (scheme != 'http' && scheme != 'https') {
+      return false;
+    }
     final String host = uri.host.toLowerCase();
-    if (host == 'localhost' || host == '::1' || host == '[::1]') return true;
+    if (host == 'localhost' || host == '::1' || host == '[::1]') {
+      return true;
+    }
     final List<String> parts = host.split('.');
     return parts.length == 4 &&
         parts[0].isNotEmpty &&
@@ -331,7 +359,9 @@ class LlmSettingsRepository {
   /// 读取配置；文件不存在时返回默认（Ollama）。
   Future<LlmConfig> load() async {
     final File file = File(filePath);
-    if (!await file.exists()) return const LlmConfig();
+    if (!await file.exists()) {
+      return const LlmConfig();
+    }
     try {
       final Map<String, dynamic> decoded =
           jsonDecode(await file.readAsString()) as Map<String, dynamic>;
@@ -399,7 +429,9 @@ class LlmSettingsRepository {
   /// 读取原始 JSON；文件不存在或解析失败返回空映射。
   Future<Map<String, dynamic>> _readJson() async {
     final File file = File(filePath);
-    if (!await file.exists()) return <String, dynamic>{};
+    if (!await file.exists()) {
+      return <String, dynamic>{};
+    }
     try {
       return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
     } catch (_) {

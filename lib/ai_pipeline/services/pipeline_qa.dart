@@ -87,13 +87,19 @@ class PipelineQa {
     String existingText = '',
   }) {
     final String content = text.trim();
-    if (content.isEmpty) return '空产出';
+    if (content.isEmpty) {
+      return '空产出';
+    }
     final int words = AppConstants.countWords(content);
     final int limit = chapterWordLimit(targetWords);
-    if (words > limit) return '场景超长（$words 字 > 上限 $limit 字）';
+    if (words > limit) {
+      return '场景超长（$words 字 > 上限 $limit 字）';
+    }
     final ({int blocks, int words, String sample}) repeated =
         FanqieGateChecker.intraRepeat(content);
-    if (repeated.blocks > 0) return '场景内大段重复（${repeated.words} 字）';
+    if (repeated.blocks > 0) {
+      return '场景内大段重复（${repeated.words} 字）';
+    }
     if (existingText.trim().isNotEmpty &&
         FanqieGateChecker.hasLongExactRepeat('$existingText\n\n$content')) {
       return '与已完成场景大段重复';
@@ -108,7 +114,9 @@ class PipelineQa {
     for (final String line in text.split('\n')) {
       final String normalized = line.replaceAll(RegExp(r'\s+'), '');
       if (normalized.length >= 40) {
-        if (seen.contains(normalized)) continue;
+        if (seen.contains(normalized)) {
+          continue;
+        }
         seen.add(normalized);
       }
       kept.add(line);
@@ -126,7 +134,9 @@ class PipelineQa {
     if (words > maxWords) {
       issues.add('章节超长：$words 字 > 上限 $maxWords 字');
     }
-    if (words < 500) return issues;
+    if (words < 500) {
+      return issues;
+    }
     final FanqieGateReport report = const FanqieGateChecker().check(text);
     for (final FanqieGateIssue issue in report.issues) {
       if ((issue.action == FanqieGateAction.rewrite ||
@@ -155,7 +165,9 @@ class PipelineQa {
       genre: genre,
       maxWords: maxWords,
     );
-    if (reject != null) return (false, reject);
+    if (reject != null) {
+      return (false, reject);
+    }
     if (FanqieGateChecker.intraRepeat(fix).blocks >
         FanqieGateChecker.intraRepeat(original).blocks) {
       return (false, '新增长段重复');
@@ -166,7 +178,9 @@ class PipelineQa {
     }
     final int before = chapterRepairIssues(original, maxWords: maxWords).length;
     final int after = chapterRepairIssues(fix, maxWords: maxWords).length;
-    if (after > before) return (false, '待修问题增加（$before->$after）');
+    if (after > before) {
+      return (false, '待修问题增加（$before->$after）');
+    }
     return (true, '字数/卫生/水段/重复/待修问题均未劣化');
   }
 
@@ -214,7 +228,9 @@ class PipelineQa {
   /// AI 味密度（%）：命中次数 / 总字数 * 100。
   static double aiEchoPct(String text) {
     final int words = AppConstants.countWords(text);
-    if (words == 0) return 0.0;
+    if (words == 0) {
+      return 0.0;
+    }
     // 大词表先过 TextIndex：必然不命中的词直接跳过，计数口径不变
     // （全书体检下这三处词表各有几十~上百词，逐个扫全文曾是主要开销）。
     final TextIndex index = TextIndex(text);
@@ -248,7 +264,9 @@ class PipelineQa {
 
   /// 已切好的段落 → 相邻段落重复率。
   static double _repetitionOf(List<String> paras) {
-    if (paras.length < 2) return 0.0;
+    if (paras.length < 2) {
+      return 0.0;
+    }
     double sum = 0.0;
     for (int i = 1; i < paras.length; i++) {
       sum += _jaccard(paras[i - 1], paras[i]);
@@ -258,7 +276,9 @@ class PipelineQa {
 
   /// 已切好的段落 → 节奏失衡率。
   static double _rhythmOf(List<String> paras) {
-    if (paras.isEmpty) return 0.0;
+    if (paras.isEmpty) {
+      return 0.0;
+    }
     int bad = 0;
     for (final String p in paras) {
       final int w = AppConstants.countWords(p);
@@ -352,7 +372,9 @@ class PipelineQa {
 
   /// 爽点密度（每千字命中数）。网文参考线：≥1.5 为合格，<1.0 偏淡。
   static double thrillPerThousand(String text) {
-    if (text.isEmpty) return 0.0;
+    if (text.isEmpty) {
+      return 0.0;
+    }
     final TextIndex index = TextIndex(text);
     int hits = 0;
     for (final String w in thrillWords) {
@@ -373,7 +395,9 @@ class PipelineQa {
 
   /// 变强异动密度（每千字命中数）。玄幻文参考线：>=1.0 为「含蓄变强流」。
   static double surgePerThousand(String text) {
-    if (text.isEmpty) return 0.0;
+    if (text.isEmpty) {
+      return 0.0;
+    }
     final TextIndex index = TextIndex(text);
     int hits = 0;
     for (final String w in powerSurgeWords) {
@@ -393,7 +417,9 @@ class PipelineQa {
 
   /// 侧面反响密度（每千字命中数）。网文参考线：>=0.8 为合格，<0.3 偏淡。
   static double sideReactionPerThousand(String text) {
-    if (text.isEmpty) return 0.0;
+    if (text.isEmpty) {
+      return 0.0;
+    }
     final TextIndex index = TextIndex(text);
     int hits = 0;
     for (final String w in sideReactionWords) {
@@ -421,11 +447,15 @@ class PipelineQa {
     final TextIndex index = TextIndex(text);
     final List<int> positions = <int>[];
     for (final String w in thrillWords) {
-      if (!index.mayContain(w)) continue;
+      if (!index.mayContain(w)) {
+        continue;
+      }
       int start = 0;
       while (true) {
         final int i = text.indexOf(w, start);
-        if (i < 0) break;
+        if (i < 0) {
+          break;
+        }
         positions.add(i);
         start = i + w.length;
       }
@@ -574,9 +604,15 @@ class PipelineQa {
     double side = 0.0,
     double sideOk = QualityRules.droughtSidePerK,
   }) {
-    if (!minWordsOk) return false;
-    if (sideOk > 0 && side >= sideOk) return false;
-    if (thrill < threshold && surge < surgeOk) return true;
+    if (!minWordsOk) {
+      return false;
+    }
+    if (sideOk > 0 && side >= sideOk) {
+      return false;
+    }
+    if (thrill < threshold && surge < surgeOk) {
+      return true;
+    }
     return droughtLen >= droughtMinRun && thrill < threshold;
   }
 
@@ -784,7 +820,9 @@ class PipelineQa {
   /// 三件套不算钩（规则 20/10）：尾部命中若全是三件套词（发烫/醒了过来）
   /// 且末 60 字无问号/省略号悬念 → 判无钩（与 Python `has_ending_hook` 同步）。
   static bool hasEndingHook(String text) {
-    if (text.isEmpty) return false;
+    if (text.isEmpty) {
+      return false;
+    }
     final String tail = text.length > 200
         ? text.substring(text.length - 200)
         : text;
@@ -798,7 +836,9 @@ class PipelineQa {
     // 存在任一**非三件套**尾部钩子词才算钩；全是三件套词（发烫/醒了过来）
     // → 不采信（检测矛盾修正）；无任何命中 → 无钩。
     for (final String w in _hookWords) {
-      if (tail.contains(w) && !_triadHookOnly.contains(w)) return true;
+      if (tail.contains(w) && !_triadHookOnly.contains(w)) {
+        return true;
+      }
     }
     return false;
   }
@@ -807,14 +847,18 @@ class PipelineQa {
   /// 未命中返回空串。只管收尾位置——正文中段的发烫/苏醒是正常身体异动
   /// （POWER_SURGE 通道），不算本违规（与 Python `ending_triad` 同步）。
   static String endingTriad(String text) {
-    if (text.isEmpty) return '';
+    if (text.isEmpty) {
+      return '';
+    }
     const int w = QualityRules.triadEndWindow;
     final String seg = text.length > w ? text.substring(text.length - w) : text;
     for (final String w in _triadEndWords) {
       int start = 0;
       while (true) {
         final int i = seg.indexOf(w, start);
-        if (i < 0) break;
+        if (i < 0) {
+          break;
+        }
         // 「天亮了」是时间推进，不是发光物件收束（逐个出现位置排除，
         // 同窗内「天亮了」在前、「玉符亮了」在后时仍能命中后者）。
         if (w.startsWith('亮') && i > 0 && seg[i - 1] == '天') {
@@ -842,10 +886,14 @@ class PipelineQa {
   /// 强信号（穿越/醒来/废物/耳光…）命中 1 个即达标；
   /// 弱信号（单字动词）需 ≥2 个同时出现——避免比喻语境误报。
   static bool hasQuickOpening(String text) {
-    if (text.isEmpty) return false;
+    if (text.isEmpty) {
+      return false;
+    }
     final String head = text.length > 300 ? text.substring(0, 300) : text;
     for (final String w in _openingStrong) {
-      if (head.contains(w)) return true;
+      if (head.contains(w)) {
+        return true;
+      }
     }
     int weakHits = 0;
     for (final String w in _openingWeak) {
@@ -933,12 +981,16 @@ class PipelineQa {
     final List<String> result = <String>[];
     for (final String kw in worldKeywords) {
       final int pos = added.content.indexOf(kw);
-      if (pos < 0) continue;
+      if (pos < 0) {
+        continue;
+      }
       final bool addedNeg = _hasNegationBefore(added.content, pos);
       // 在既有章节里找同关键词的首现。
       for (final PipelineChapter ch in existing) {
         final int prevPos = ch.content.indexOf(kw);
-        if (prevPos < 0) continue;
+        if (prevPos < 0) {
+          continue;
+        }
         final bool prevNeg = _hasNegationBefore(ch.content, prevPos);
         if (prevNeg != addedNeg) {
           result.add(
@@ -961,7 +1013,9 @@ class PipelineQa {
   static double _jaccard(String a, String b) {
     final Set<String> ta = _chineseBigrams(a);
     final Set<String> tb = _chineseBigrams(b);
-    if (ta.isEmpty && tb.isEmpty) return 0.0;
+    if (ta.isEmpty && tb.isEmpty) {
+      return 0.0;
+    }
     final int inter = ta.intersection(tb).length;
     final int union = ta.union(tb).length;
     return union == 0 ? 0.0 : inter / union;
@@ -991,7 +1045,9 @@ class PipelineQa {
     final int start = pos - 6 < 0 ? 0 : pos - 6;
     final String prefix = text.substring(start, pos);
     for (final String n in negations) {
-      if (prefix.contains(n)) return true;
+      if (prefix.contains(n)) {
+        return true;
+      }
     }
     return false;
   }

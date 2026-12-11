@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/constants/genre_presets.dart';
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -129,7 +129,9 @@ class _NovelInfoDialogState extends State<_NovelInfoDialog> {
                   )
                   .toList(),
               onChanged: (String? value) {
-                if (value == null) return;
+                if (value == null) {
+                  return;
+                }
                 setState(() {
                   _genre = value;
                   _tone = GenrePresets.get(value).tones.first;

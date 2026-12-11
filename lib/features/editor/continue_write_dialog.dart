@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -75,7 +75,9 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
     final List<Character> styled = widget.characters
         .where((c) => c.dialogueStyle.trim().isNotEmpty)
         .toList();
-    if (styled.isEmpty) return;
+    if (styled.isEmpty) {
+      return;
+    }
     user.writeln();
     user.writeln('【角色说话风格（对话必须严格贴合）】');
     for (final c in styled) {
@@ -128,7 +130,8 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
       final StringBuffer user = StringBuffer()
         ..writeln('【题材】${widget.genre ?? '未指定'}')
         ..writeln('【基调】${widget.tone ?? '未指定'}');
-      if (widget.protagonistName != null && widget.protagonistName!.isNotEmpty) {
+      if (widget.protagonistName != null &&
+          widget.protagonistName!.isNotEmpty) {
         user.writeln('【主角】${widget.protagonistName}');
       }
       _appendDialogueStyles(user);
@@ -139,17 +142,24 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
         ..writeln()
         ..writeln('请从上述正文的结尾处开始续写：');
 
-      final HttpClientRequest req =
-          await client.postUrl(Uri.parse('$base$path'));
+      final HttpClientRequest req = await client.postUrl(
+        Uri.parse('$base$path'),
+      );
       req.headers
         ..set(HttpHeaders.contentTypeHeader, 'application/json')
         ..set(HttpHeaders.acceptHeader, 'application/json');
       if (cfg.provider == LlmProvider.openaiCompatible &&
           cfg.apiKey.trim().isNotEmpty) {
-        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${cfg.apiKey}');
+        req.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer ${cfg.apiKey}',
+        );
       }
       final Map<String, dynamic> payload;
-      final int maxTokens = (_targetWords * 1.5 * 1.15).round().clamp(256, cfg.maxTokens);
+      final int maxTokens = (_targetWords * 1.5 * 1.15).round().clamp(
+        256,
+        cfg.maxTokens,
+      );
       if (cfg.provider == LlmProvider.ollama) {
         payload = <String, dynamic>{
           'model': cfg.model,
@@ -189,7 +199,9 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
           .transform(const LineSplitter());
       _sub = lines.listen(
         (String line) {
-          if (line.trim().isEmpty) return;
+          if (line.trim().isEmpty) {
+            return;
+          }
           final String? delta = _extractDelta(line, cfg.provider);
           if (delta != null && delta.isNotEmpty) {
             setState(() => _streamText += delta);
@@ -239,15 +251,21 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
         return null;
       }
     }
-    if (!trimmed.startsWith('data:')) return null;
+    if (!trimmed.startsWith('data:')) {
+      return null;
+    }
     final String data = trimmed.substring(5).trim();
-    if (data == '[DONE]') return null;
+    if (data == '[DONE]') {
+      return null;
+    }
     try {
       final Map<String, dynamic> json =
           jsonDecode(data) as Map<String, dynamic>;
       final List<dynamic> choices =
           json['choices'] as List<dynamic>? ?? const <dynamic>[];
-      if (choices.isEmpty) return null;
+      if (choices.isEmpty) {
+        return null;
+      }
       final Map<String, dynamic> delta =
           (choices.first as Map<String, dynamic>)['delta']
               as Map<String, dynamic>? ??
@@ -271,7 +289,9 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
 
   void _apply() {
     final String? result = _finalText;
-    if (result == null || result.isEmpty) return;
+    if (result == null || result.isEmpty) {
+      return;
+    }
     Navigator.of(context).pop(result);
   }
 
@@ -292,10 +312,7 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
                 children: <Widget>[
                   const Icon(Icons.auto_awesome, size: 20),
                   const SizedBox(width: 8),
-                  Text(
-                    'AI 续写',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                  Text('AI 续写', style: Theme.of(context).textTheme.titleMedium),
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close, size: 18),
@@ -333,8 +350,13 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                       const SizedBox(width: 8),
-                      Text('AI 思考中…',
-                          style: AppFonts.text(AppInk.of(context).inkSoft, size: 13)),
+                      Text(
+                        'AI 思考中…',
+                        style: AppFonts.text(
+                          AppInk.of(context).inkSoft,
+                          size: 13,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -343,7 +365,10 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
                   padding: const EdgeInsets.only(bottom: AppTokens.s2),
                   child: Text(
                     _error!,
-                    style: AppFonts.text(Theme.of(context).colorScheme.error, size: 13),
+                    style: AppFonts.text(
+                      Theme.of(context).colorScheme.error,
+                      size: 13,
+                    ),
                   ),
                 ),
               // 流式/结果预览区。
@@ -361,7 +386,11 @@ class _ContinueWriteDialogState extends ConsumerState<ContinueWriteDialog> {
                     controller: _scrollCtrl,
                     child: SelectableText(
                       _streamText,
-                      style: AppFonts.text(AppInk.of(context).ink, size: 14, height: 1.5),
+                      style: AppFonts.text(
+                        AppInk.of(context).ink,
+                        size: 14,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -96,8 +96,10 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text('骨架 ${_skeletonIdx + 1}/${skeleton.skeletons.length}',
-                  style: AppFonts.text(AppInk.of(context).inkFaint, size: 12)),
+              Text(
+                '骨架 ${_skeletonIdx + 1}/${skeleton.skeletons.length}',
+                style: AppFonts.text(AppInk.of(context).inkFaint, size: 12),
+              ),
               const SizedBox(width: 8),
               IconButton(
                 icon: const Icon(Icons.close),
@@ -113,9 +115,14 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              Text('切换骨架：',
-                  style:
-                      AppFonts.text(AppInk.of(context).inkSoft, size: 12, height: 1.3)),
+              Text(
+                '切换骨架：',
+                style: AppFonts.text(
+                  AppInk.of(context).inkSoft,
+                  size: 12,
+                  height: 1.3,
+                ),
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -125,9 +132,14 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
                       return Padding(
                         padding: const EdgeInsets.only(right: AppTokens.s1 + 2),
                         child: ChoiceChip(
-                          label: Text('${i + 1}',
-                              style: AppFonts.text(AppInk.of(context).ink,
-                                  size: 11, height: 1.3)),
+                          label: Text(
+                            '${i + 1}',
+                            style: AppFonts.text(
+                              AppInk.of(context).ink,
+                              size: 11,
+                              height: 1.3,
+                            ),
+                          ),
                           selected: selected,
                           onSelected: (_) => _switchSkeleton(i),
                           visualDensity: VisualDensity.compact,
@@ -143,8 +155,10 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
         // 节拍卡片列表（可拖拽重排序）
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Text('长按卡片可拖动排序',
-              style: AppFonts.text(AppInk.of(context).inkFaint, size: 11)),
+          child: Text(
+            '长按卡片可拖动排序',
+            style: AppFonts.text(AppInk.of(context).inkFaint, size: 11),
+          ),
         ),
         Expanded(
           child: ReorderableListView.builder(
@@ -163,10 +177,12 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
                 animation: animation,
                 builder: (context, child) {
                   final double elevation = Tween<double>(begin: 0, end: 6)
-                      .animate(CurvedAnimation(
-                        parent: animation,
-                        curve: AppTokens.curve,
-                      ))
+                      .animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: AppTokens.curve,
+                        ),
+                      )
                       .value;
                   return Material(
                     elevation: elevation,
@@ -181,7 +197,9 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
             itemBuilder: (context, index) {
               final beat = _beats[index];
               return Dismissible(
-                key: ValueKey('beat-${beat.stage}-$index-${beat.hint.hashCode}'),
+                key: ValueKey(
+                  'beat-${beat.stage}-$index-${beat.hint.hashCode}',
+                ),
                 direction: DismissDirection.endToStart,
                 background: Container(
                   alignment: Alignment.centerRight,
@@ -253,7 +271,11 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
       color: stageColor.withValues(alpha: ink.dark ? 0.14 : 0.10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-            AppTokens.s4, AppTokens.s3, AppTokens.s3, AppTokens.s3),
+          AppTokens.s4,
+          AppTokens.s3,
+          AppTokens.s3,
+          AppTokens.s3,
+        ),
         child: Row(
           children: [
             ReorderableDragStartListener(
@@ -270,8 +292,9 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
                 color: ink.surface,
                 borderRadius: BorderRadius.circular(AppTokens.r2),
                 border: Border.all(
-                    color: stageColor.withValues(alpha: 0.35),
-                    width: AppTokens.hairline),
+                  color: stageColor.withValues(alpha: 0.35),
+                  width: AppTokens.hairline,
+                ),
               ),
               child: Icon(icon, color: stageColor),
             ),
@@ -284,8 +307,9 @@ class _BeatBoardDialogState extends ConsumerState<BeatBoardDialog> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: AppTokens.s2,
-                            vertical: AppTokens.s1 - 2),
+                          horizontal: AppTokens.s2,
+                          vertical: AppTokens.s1 - 2,
+                        ),
                         decoration: BoxDecoration(
                           color: stageColor,
                           borderRadius: BorderRadius.circular(AppTokens.r1),

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -54,7 +54,9 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _focusNode.requestFocus());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _focusNode.requestFocus(),
+    );
   }
 
   @override
@@ -78,7 +80,9 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
     final List<Character> styled = widget.characters
         .where((c) => c.dialogueStyle.trim().isNotEmpty)
         .toList();
-    if (styled.isEmpty) return;
+    if (styled.isEmpty) {
+      return;
+    }
     user.writeln();
     user.writeln('【角色说话风格（对话必须严格贴合）】');
     for (final c in styled) {
@@ -135,7 +139,8 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
         ..writeln()
         ..writeln('【题材】${widget.genre ?? '未指定'}')
         ..writeln('【基调】${widget.tone ?? '未指定'}');
-      if (widget.protagonistName != null && widget.protagonistName!.isNotEmpty) {
+      if (widget.protagonistName != null &&
+          widget.protagonistName!.isNotEmpty) {
         user.writeln('【主角】${widget.protagonistName}');
       }
       _appendDialogueStyles(user);
@@ -146,19 +151,24 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
         ..writeln()
         ..writeln('请输出修改后的完整正文：');
 
-      final HttpClientRequest req =
-          await client.postUrl(Uri.parse('$base$path'));
+      final HttpClientRequest req = await client.postUrl(
+        Uri.parse('$base$path'),
+      );
       req.headers
         ..set(HttpHeaders.contentTypeHeader, 'application/json')
         ..set(HttpHeaders.acceptHeader, 'application/json');
       if (cfg.provider == LlmProvider.openaiCompatible &&
           cfg.apiKey.trim().isNotEmpty) {
-        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${cfg.apiKey}');
+        req.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer ${cfg.apiKey}',
+        );
       }
       // 修改：输出长度≈原文长度×1.3，留足余量。
-      final int maxTokens = (original.length * 1.5 * 1.3)
-          .round()
-          .clamp(256, cfg.maxTokens);
+      final int maxTokens = (original.length * 1.5 * 1.3).round().clamp(
+        256,
+        cfg.maxTokens,
+      );
       final Map<String, dynamic> payload;
       if (cfg.provider == LlmProvider.ollama) {
         payload = <String, dynamic>{
@@ -199,7 +209,9 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
           .transform(const LineSplitter());
       _sub = lines.listen(
         (String line) {
-          if (line.trim().isEmpty) return;
+          if (line.trim().isEmpty) {
+            return;
+          }
           final String? delta = _extractDelta(line, cfg.provider);
           if (delta != null && delta.isNotEmpty) {
             setState(() => _streamText += delta);
@@ -248,15 +260,21 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
         return null;
       }
     }
-    if (!trimmed.startsWith('data:')) return null;
+    if (!trimmed.startsWith('data:')) {
+      return null;
+    }
     final String data = trimmed.substring(5).trim();
-    if (data == '[DONE]') return null;
+    if (data == '[DONE]') {
+      return null;
+    }
     try {
       final Map<String, dynamic> json =
           jsonDecode(data) as Map<String, dynamic>;
       final List<dynamic> choices =
           json['choices'] as List<dynamic>? ?? const <dynamic>[];
-      if (choices.isEmpty) return null;
+      if (choices.isEmpty) {
+        return null;
+      }
       final Map<String, dynamic> delta =
           (choices.first as Map<String, dynamic>)['delta']
               as Map<String, dynamic>? ??
@@ -280,7 +298,9 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
 
   void _apply() {
     final String? result = _finalText;
-    if (result == null || result.isEmpty) return;
+    if (result == null || result.isEmpty) {
+      return;
+    }
     Navigator.of(context).pop(result);
   }
 
@@ -319,10 +339,9 @@ class _RewriteDialogState extends ConsumerState<RewriteDialog> {
               Container(
                 padding: const EdgeInsets.all(AppTokens.s2),
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest
-                      .withValues(alpha: 0.5),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(AppTokens.r2),
                 ),
                 child: Text(

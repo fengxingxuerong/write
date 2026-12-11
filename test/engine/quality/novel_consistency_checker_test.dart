@@ -28,8 +28,9 @@ void main() {
       // 「王小明」与「王晓明」编辑距离 = 1，且各自跨 ≥ 2 章
       expect(r.nameIssues.isNotEmpty, isTrue);
       expect(
-        r.nameIssues.any((i) =>
-            i.reason.contains('王小明') && i.reason.contains('王晓明')),
+        r.nameIssues.any(
+          (i) => i.reason.contains('王小明') && i.reason.contains('王晓明'),
+        ),
         isTrue,
       );
     });
@@ -42,19 +43,35 @@ void main() {
       //
       // 修复：候选名以虚词/动作动词收尾的一律视为碎片，不当人名比对。
       final ConsistencyReport r = NovelConsistencyChecker.check(<Chapter>[
-        makeChapter(0, '陈越把便利店的门锁上。陈越听了一会儿。'
-            '陈越不是不想继续。她笑了出来。他看了看天。'),
-        makeChapter(1, '陈越把货搬到里屋。陈越听完了整段。'
-            '陈越不再犹豫。她笑了。他又看了看表。'),
-        makeChapter(2, '陈越把账本合上。陈越听完没有说话。'
-            '陈越不在意这些。她笑了起来。他看了看窗外。'),
-        makeChapter(3, '陈越把门推开。陈越听着雨声。'
-            '陈越不是第一次来。她笑了一声。他看了看手机。'),
+        makeChapter(
+          0,
+          '陈越把便利店的门锁上。陈越听了一会儿。'
+          '陈越不是不想继续。她笑了出来。他看了看天。',
+        ),
+        makeChapter(
+          1,
+          '陈越把货搬到里屋。陈越听完了整段。'
+          '陈越不再犹豫。她笑了。他又看了看表。',
+        ),
+        makeChapter(
+          2,
+          '陈越把账本合上。陈越听完没有说话。'
+          '陈越不在意这些。她笑了起来。他看了看窗外。',
+        ),
+        makeChapter(
+          3,
+          '陈越把门推开。陈越听着雨声。'
+          '陈越不是第一次来。她笑了一声。他看了看手机。',
+        ),
       ]);
-      expect(r.nameIssues, isEmpty,
-          reason: '动词碎片被误判成人名笔误：'
-              '${r.nameIssues.map((i) => '${i.nameA}/${i.nameB}').toList()}'
-              '——正文本身毫无问题，检查器不该造谣');
+      expect(
+        r.nameIssues,
+        isEmpty,
+        reason:
+            '动词碎片被误判成人名笔误：'
+            '${r.nameIssues.map((i) => '${i.nameA}/${i.nameB}').toList()}'
+            '——正文本身毫无问题，检查器不该造谣',
+      );
     });
 
     test('世界观冲突检测', () {
@@ -78,9 +95,13 @@ void main() {
         makeChapter(1, '我不说话。他也不看那些。在琉璃京看着天色渐晚。'),
         makeChapter(2, '我不说话。他也不看这边。在琉璃京看着灯火。'),
       ]);
-      expect(r.nameIssues, isEmpty,
-          reason: '滑窗碎片被当成人名：'
-              '${r.nameIssues.map((i) => '${i.nameA}/${i.nameB}').toList()}');
+      expect(
+        r.nameIssues,
+        isEmpty,
+        reason:
+            '滑窗碎片被当成人名：'
+            '${r.nameIssues.map((i) => '${i.nameA}/${i.nameB}').toList()}',
+      );
     });
 
     test('滑窗碎片不得被判成「死者复活」（真实误报回归）', () {
@@ -92,14 +113,24 @@ void main() {
       // 修复：死者候选必须「像人名」（首字为姓氏，或前一字是「小/老」），
       // 与 Python `fanqie_metrics.looks_like_name` 同口径。
       final ConsistencyReport r = NovelConsistencyChecker.check(<Chapter>[
-        makeChapter(0, '宗门大比被退婚羞辱，濒死之际觉醒上古剑魂。'
-            '他在心里飞快地权衡：退，前功尽弃。'),
-        makeChapter(1, '退婚的帖子当着满堂人的面，被递到陆沉手上。'
-            '陆沉把话说明白，一字一顿。'),
+        makeChapter(
+          0,
+          '宗门大比被退婚羞辱，濒死之际觉醒上古剑魂。'
+          '他在心里飞快地权衡：退，前功尽弃。',
+        ),
+        makeChapter(
+          1,
+          '退婚的帖子当着满堂人的面，被递到陆沉手上。'
+          '陆沉把话说明白，一字一顿。',
+        ),
       ]);
-      expect(r.plotIssues, isEmpty,
-          reason: '滑窗碎片被当成死者：'
-              '${r.plotIssues.map((i) => i.reason).toList()}');
+      expect(
+        r.plotIssues,
+        isEmpty,
+        reason:
+            '滑窗碎片被当成死者：'
+            '${r.plotIssues.map((i) => i.reason).toList()}',
+      );
     });
 
     test('死者复活矛盾检测', () {
@@ -140,23 +171,27 @@ void main() {
   group('NovelConsistencyChecker.protagonistContinuity', () {
     /// 构造一本「前 3 章有主角、后 2 章彻底没主角」的书。
     List<Chapter> heroThenVanish() => <Chapter>[
-          for (int i = 0; i < 3; i++)
-            makeChapter(i, '陆沉走进院子。陆沉抬头看了看天。陆沉握紧了拳。'),
-          for (int i = 3; i < 5; i++)
-            makeChapter(i, '齐的刀已经收回。齐没有停。齐转身走开。'),
-        ];
+      for (int i = 0; i < 3; i++) makeChapter(i, '陆沉走进院子。陆沉抬头看了看天。陆沉握紧了拳。'),
+      for (int i = 3; i < 5; i++) makeChapter(i, '齐的刀已经收回。齐没有停。齐转身走开。'),
+    ];
 
     test('主角自第 4 章起连续消失 2 章 → 告警（真机事故形态）', () {
-      final List<ProtagonistIssue> issues = NovelConsistencyChecker
-          .protagonistContinuity(heroThenVanish(), protagonist: '陆沉');
+      final List<ProtagonistIssue> issues =
+          NovelConsistencyChecker.protagonistContinuity(
+            heroThenVanish(),
+            protagonist: '陆沉',
+          );
       expect(issues, isNotEmpty);
       expect(issues.first.protagonist, '陆沉');
       expect(issues.first.absentChapters, 2);
     });
 
     test('章号用 1 基口径（不得报「第 0 章」）', () {
-      final List<ProtagonistIssue> issues = NovelConsistencyChecker
-          .protagonistContinuity(heroThenVanish(), protagonist: '陆沉');
+      final List<ProtagonistIssue> issues =
+          NovelConsistencyChecker.protagonistContinuity(
+            heroThenVanish(),
+            protagonist: '陆沉',
+          );
       // 缺席段是 order 3、4（0 基）→ 对外应报第 4~5 章
       expect(issues.first.absentFrom, 4);
       expect(issues.first.absentTo, 5);
@@ -172,8 +207,7 @@ void main() {
 
     test('主角贯穿全书时不报', () {
       final List<Chapter> all = <Chapter>[
-        for (int i = 0; i < 5; i++)
-          makeChapter(i, '陆沉走进院子。陆沉抬头看了看天。陆沉握紧了拳。'),
+        for (int i = 0; i < 5; i++) makeChapter(i, '陆沉走进院子。陆沉抬头看了看天。陆沉握紧了拳。'),
       ];
       expect(
         NovelConsistencyChecker.protagonistContinuity(all, protagonist: '陆沉'),
@@ -190,8 +224,10 @@ void main() {
         makeChapter(4, '陆沉走进院子。陆沉抬头。陆沉握拳。'),
       ];
       expect(
-        NovelConsistencyChecker.protagonistContinuity(chapters,
-            protagonist: '陆沉'),
+        NovelConsistencyChecker.protagonistContinuity(
+          chapters,
+          protagonist: '陆沉',
+        ),
         isEmpty,
         reason: '只缺席 1 章属正常（他人视角章），不该报',
       );
@@ -201,13 +237,15 @@ void main() {
       // 真机很多章里主角只被提及一次；若按「章内 ≥2 次」判定会整片漏报，
       // 那个口径曾让检测恒返回 0 条。
       final List<Chapter> chapters = <Chapter>[
-        for (int i = 0; i < 4; i++)
-          makeChapter(i, '陆沉走进院子，天色暗了下来。'),
-        for (int i = 4; i < 6; i++)
-          makeChapter(i, '齐的刀收回。齐没有停。齐转身走开。'),
+        for (int i = 0; i < 4; i++) makeChapter(i, '陆沉走进院子，天色暗了下来。'),
+        for (int i = 4; i < 6; i++) makeChapter(i, '齐的刀收回。齐没有停。齐转身走开。'),
       ];
-      final List<ProtagonistIssue> issues = NovelConsistencyChecker
-          .protagonistContinuity(chapters, protagonist: '陆沉', minChapterHits: 1);
+      final List<ProtagonistIssue> issues =
+          NovelConsistencyChecker.protagonistContinuity(
+            chapters,
+            protagonist: '陆沉',
+            minChapterHits: 1,
+          );
       expect(issues, isNotEmpty);
     });
 
@@ -234,11 +272,11 @@ void main() {
 }
 
 Chapter makeChapter(int order, String content) => Chapter(
-      id: 'c$order',
-      novelId: 'n1',
-      title: '第$order章',
-      order: order,
-      content: content,
-      createdAt: DateTime(2026, 1, 1),
-      updatedAt: DateTime(2026, 1, 1),
-    );
+  id: 'c$order',
+  novelId: 'n1',
+  title: '第$order章',
+  order: order,
+  content: content,
+  createdAt: DateTime(2026, 1, 1),
+  updatedAt: DateTime(2026, 1, 1),
+);

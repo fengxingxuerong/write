@@ -72,12 +72,12 @@ class ReaderSettings {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'theme': theme.name,
-        'appTheme': appTheme.name,
-        'fontSize': fontSize,
-        'lineHeight': lineHeight,
-        'serif': serif,
-      };
+    'theme': theme.name,
+    'appTheme': appTheme.name,
+    'fontSize': fontSize,
+    'lineHeight': lineHeight,
+    'serif': serif,
+  };
 
   /// 反序列化（兼容缺失字段）。
   factory ReaderSettings.fromJson(Map<String, dynamic> json) {
@@ -113,7 +113,9 @@ class ReaderSettingsRepository {
   /// 读取配置；文件不存在时返回默认。
   Future<ReaderSettings> load() async {
     final File file = File(filePath);
-    if (!await file.exists()) return const ReaderSettings();
+    if (!await file.exists()) {
+      return const ReaderSettings();
+    }
     try {
       final Map<String, dynamic> json =
           jsonDecode(await file.readAsString()) as Map<String, dynamic>;

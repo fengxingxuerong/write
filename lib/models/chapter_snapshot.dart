@@ -34,10 +34,10 @@ class ChapterSnapshot {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'savedAt': savedAt.millisecondsSinceEpoch,
-        'title': title,
-        'content': content,
-      };
+    'savedAt': savedAt.millisecondsSinceEpoch,
+    'title': title,
+    'content': content,
+  };
 
   /// 编码为落盘字符串。
   String encode() => jsonEncode(toJson());

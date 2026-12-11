@@ -25,7 +25,8 @@ class AppDatabase {
   static AppDatabase? _instance;
 
   /// per-novelId 异步锁，保证同一小说的读写串行化、不同小说可并发。
-  static final Map<String, Completer<void>> _locks = <String, Completer<void>>{};
+  static final Map<String, Completer<void>> _locks =
+      <String, Completer<void>>{};
 
   /// 进程间文件锁：同一项目的多个应用实例不能同时改写主文件/备份文件。
   ///
@@ -63,7 +64,10 @@ class AppDatabase {
   /// （旧实现是 while 轮询队尾，锁释放瞬间全部等待者同时醒来竞争去抢
   /// `_locks[novelId]`，先到先得，顺序并不保证。）避免 read-modify-write
   /// 竞争导致数据丢失。
-  Future<T> withNovelLock<T>(String novelId, Future<T> Function() action) async {
+  Future<T> withNovelLock<T>(
+    String novelId,
+    Future<T> Function() action,
+  ) async {
     final String lockPath =
         '${directory.path}${Platform.pathSeparator}${Uri.encodeComponent(novelId)}.lock';
     final Completer<void>? prev = _locks[lockPath];
@@ -122,10 +126,13 @@ class AppDatabase {
 
   /// 初始化并缓存单例。确保目录存在。必须在 [runApp] 前调用。
   static Future<AppDatabase> init() async {
-    if (_instance != null) return _instance!;
+    if (_instance != null) {
+      return _instance!;
+    }
     final Directory base = await getApplicationSupportDirectory();
-    final Directory dir =
-        Directory('${base.path}/${AppConstants.novelsDirName}');
+    final Directory dir = Directory(
+      '${base.path}/${AppConstants.novelsDirName}',
+    );
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -143,7 +150,9 @@ class AppDatabase {
   /// 失败不阻塞启动（下次启动重试）。
   @visibleForTesting
   static Future<void> migrateLegacyData(
-      Directory base, Directory newDir) async {
+    Directory base,
+    Directory newDir,
+  ) async {
     try {
       // 旧版数据目录位于 %APPDATA% 根下，而非 base 内：
       //   %APPDATA%/com.example/novel_writer 或 %APPDATA%/novel_writer。
@@ -151,17 +160,22 @@ class AppDatabase {
       final String appDataRoot = base.parent.parent.path;
       final List<Directory> legacyCandidates = <Directory>[
         Directory(
-            '$appDataRoot${Platform.pathSeparator}com.example${Platform.pathSeparator}novel_writer'),
+          '$appDataRoot${Platform.pathSeparator}com.example${Platform.pathSeparator}novel_writer',
+        ),
         Directory('$appDataRoot${Platform.pathSeparator}novel_writer'),
       ];
       for (final Directory legacy in legacyCandidates) {
-        final Directory legacyNovels =
-            Directory('${legacy.path}${Platform.pathSeparator}${AppConstants.novelsDirName}');
-        if (!await legacyNovels.exists()) continue;
+        final Directory legacyNovels = Directory(
+          '${legacy.path}${Platform.pathSeparator}${AppConstants.novelsDirName}',
+        );
+        if (!await legacyNovels.exists()) {
+          continue;
+        }
         // 新目录已有数据则跳过（防止覆盖）。
-        final List<FileSystemEntity> newContent =
-            await newDir.list().toList();
-        if (newContent.isNotEmpty) continue;
+        final List<FileSystemEntity> newContent = await newDir.list().toList();
+        if (newContent.isNotEmpty) {
+          continue;
+        }
         // 递归拷贝旧 novels 内容到新目录。
         await for (final FileSystemEntity entity in legacyNovels.list()) {
           final String target =
@@ -186,8 +200,7 @@ class AppDatabase {
   }
 
   /// 递归拷贝目录（含子目录与文件）。
-  static Future<void> _copyDirectory(
-      Directory source, Directory target) async {
+  static Future<void> _copyDirectory(Directory source, Directory target) async {
     if (!await target.exists()) {
       await target.create(recursive: true);
     }
@@ -307,7 +320,7 @@ class AppDatabase {
     }
   }
 
-/// 写入整本小说（原子写：先写临时文件再重命名）。
+  /// 写入整本小说（原子写：先写临时文件再重命名）。
   ///
   /// 备份策略为「写前备份」：把当前主文件直接 rename 为 `<id>.bak.json`
   /// （同卷 rename 是元数据操作、零字节拷贝），再用临时文件原子替换主文件。
@@ -325,10 +338,7 @@ class AppDatabase {
     final File file = novelFile(novel.id);
     final File tmp = File('${file.path}.tmp');
     try {
-      await tmp.writeAsString(
-        await encodeNovel(novel),
-        flush: true,
-      );
+      await tmp.writeAsString(await encodeNovel(novel), flush: true);
       final File bak = novelBackupFile(novel.id);
       if (await file.exists()) {
         // 写前备份：旧主文件改名为备份（零拷贝）；Windows 上 rename
@@ -362,7 +372,9 @@ class AppDatabase {
   /// 主索引损坏时尝试备份自愈；均不可用时返回空列表（不阻塞首页）。
   Future<List<NovelSummary>> readIndex() async {
     final File file = indexFile;
-    if (!await file.exists()) return <NovelSummary>[];
+    if (!await file.exists()) {
+      return <NovelSummary>[];
+    }
     try {
       final List<dynamic> list =
           jsonDecode(await file.readAsString()) as List<dynamic>;
@@ -425,17 +437,20 @@ class AppDatabase {
     return withIndexLock(() async {
       final List<NovelSummary> index = await readIndex();
       index.removeWhere((NovelSummary e) => e.id == novel.id);
-      index.add(NovelSummary(
-        id: novel.id,
-        title: novel.title,
-        genre: novel.genre,
-        updatedAt: novel.updatedAt,
-        archived: novel.archived,
-        wordCount: novel.wordCount(),
-        chapterCount: novel.chapters.length,
-      ));
-      index.sort((NovelSummary a, NovelSummary b) =>
-          b.updatedAt.compareTo(a.updatedAt));
+      index.add(
+        NovelSummary(
+          id: novel.id,
+          title: novel.title,
+          genre: novel.genre,
+          updatedAt: novel.updatedAt,
+          archived: novel.archived,
+          wordCount: novel.wordCount(),
+          chapterCount: novel.chapters.length,
+        ),
+      );
+      index.sort(
+        (NovelSummary a, NovelSummary b) => b.updatedAt.compareTo(a.updatedAt),
+      );
       await writeIndex(index);
     });
   }
@@ -460,9 +475,13 @@ class AppDatabase {
       }
     }
 
-    await deleteEntity(File('${supportDir.path}${Platform.pathSeparator}machine_id'));
     await deleteEntity(
-      File('${supportDir.path}${Platform.pathSeparator}crash_report_config.json'),
+      File('${supportDir.path}${Platform.pathSeparator}machine_id'),
+    );
+    await deleteEntity(
+      File(
+        '${supportDir.path}${Platform.pathSeparator}crash_report_config.json',
+      ),
     );
     await deleteEntity(
       Directory('${supportDir.path}${Platform.pathSeparator}crash_logs'),
@@ -488,7 +507,8 @@ class AppDatabase {
   /// isolate 编码；小于阈值直接同步编，省掉 isolate 往返开销。
   /// Web 平台无 isolate 支持，恒走同步路径。
   static Future<String> encodeNovel(Novel novel) {
-    if (kIsWeb || _novelCharSize(novel) < AppConstants.isolateJsonThresholdChars) {
+    if (kIsWeb ||
+        _novelCharSize(novel) < AppConstants.isolateJsonThresholdChars) {
       return Future<String>.value(_encodeNovelJson(novel));
     }
     return compute(_encodeNovelJson, novel);

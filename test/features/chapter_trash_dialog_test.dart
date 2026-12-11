@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:novel_writer/features/workspace/chapter_trash_dialog.dart';
@@ -16,7 +16,9 @@ class _FakeChapterTrash implements ChapterTrashStore {
 
   @override
   Future<List<ChapterTrashEntry>> list(String novelId) async {
-    if (failList) throw StateError('磁盘不可用');
+    if (failList) {
+      throw StateError('磁盘不可用');
+    }
     return List<ChapterTrashEntry>.of(entries);
   }
 

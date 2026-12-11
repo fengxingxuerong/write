@@ -60,15 +60,15 @@ class Chapter {
 
   /// 序列化为 JSON（用于单 json 文件写入）。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'novelId': novelId,
-        'title': title,
-        'order': order,
-        'content': content,
-        'outline': outline,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'novelId': novelId,
+    'title': title,
+    'order': order,
+    'content': content,
+    'outline': outline,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   /// 不可变更新副本。
   Chapter copyWith({

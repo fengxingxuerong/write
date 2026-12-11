@@ -76,10 +76,7 @@ void main() {
       );
       await requestStarted.future;
       cancelled = true;
-      await expectLater(
-        pending,
-        throwsA(isA<GenerationCancelledException>()),
-      );
+      await expectLater(pending, throwsA(isA<GenerationCancelledException>()));
     } finally {
       await server.close(force: true);
     }

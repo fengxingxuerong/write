@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,11 +39,7 @@ import 'package:novel_writer/widgets/common.dart';
 /// 本类只保留核心状态与装配。
 class EditorPage extends ConsumerStatefulWidget {
   /// 构造编辑器。
-  const EditorPage({
-    super.key,
-    required this.novelId,
-    required this.chapterId,
-  });
+  const EditorPage({super.key, required this.novelId, required this.chapterId});
 
   /// 所属项目。
   final String novelId;
@@ -142,9 +138,7 @@ class _EditorPageState extends ConsumerState<EditorPage>
     }
     setState(() => _loading = true);
     try {
-      _novel = await ref
-          .read(novelRepositoryProvider)
-          .getNovel(widget.novelId);
+      _novel = await ref.read(novelRepositoryProvider).getNovel(widget.novelId);
       final Chapter ch = await ref
           .read(chapterRepositoryProvider)
           .getChapter(widget.novelId, widget.chapterId!);
@@ -162,7 +156,9 @@ class _EditorPageState extends ConsumerState<EditorPage>
   }
 
   Future<void> _persist(String content) async {
-    if (widget.chapterId == null) return;
+    if (widget.chapterId == null) {
+      return;
+    }
     try {
       await ref
           .read(chapterRepositoryProvider)
@@ -183,7 +179,9 @@ class _EditorPageState extends ConsumerState<EditorPage>
   void _recheck(String content) {
     _recheckDebouncer?.cancel();
     _recheckDebouncer = Timer(_recheckDebounceDelay, () {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       final SensitiveWordsService svc = ref.read(sensitiveWordsProvider);
       final result = svc.check(content);
       if (mounted) {
@@ -210,8 +208,9 @@ class _EditorPageState extends ConsumerState<EditorPage>
       parts: parts,
       minChars: _splitMinChars,
     );
-    if (finalParts == null || finalParts.length <= 1) return;
-
+    if (finalParts == null || finalParts.length <= 1) {
+      return;
+    }
     final String chapterId = widget.chapterId!;
     final ChapterRepository repo = ref.read(chapterRepositoryProvider);
     try {
@@ -231,7 +230,9 @@ class _EditorPageState extends ConsumerState<EditorPage>
   /// 展示敏感词检测详情弹窗。
   Future<void> _showCheckDialog() async {
     final SensitiveCheckResult? r = _check;
-    if (r == null) return;
+    if (r == null) {
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (BuildContext ctx) => SensitiveCheckDialog(
@@ -245,21 +246,29 @@ class _EditorPageState extends ConsumerState<EditorPage>
 
   /// 打开历史版本弹窗：恢复选中的快照到编辑器。
   Future<void> _showHistory() async {
-    if (widget.chapterId == null) return;
+    if (widget.chapterId == null) {
+      return;
+    }
     final ChapterSnapshot? restored = await showChapterHistoryDialog(
       context,
       service: ref.read(chapterSnapshotServiceProvider),
       novelId: widget.novelId,
       chapterId: widget.chapterId!,
     );
-    if (restored == null || !mounted) return;
+    if (restored == null || !mounted) {
+      return;
+    }
     _controller.text = restored.content;
     _recheck(restored.content);
     await _persist(restored.content);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _saved = true);
     AppToast.success(
-        context, '已恢复到「${restored.title}」(${restored.content.length} 字)');
+      context,
+      '已恢复到「${restored.title}」(${restored.content.length} 字)',
+    );
   }
 
   @override
@@ -278,7 +287,9 @@ class _EditorPageState extends ConsumerState<EditorPage>
 
   int get _currentWordCount {
     final int len = _controller.text.length;
-    if (len == _cachedWordsLength) return _cachedWordsResult;
+    if (len == _cachedWordsLength) {
+      return _cachedWordsResult;
+    }
     _cachedWordsLength = len;
     _cachedWordsResult = AppConstants.countWords(_controller.text);
     return _cachedWordsResult;
@@ -287,7 +298,9 @@ class _EditorPageState extends ConsumerState<EditorPage>
   /// 自然段数（工具栏提示用，空行分隔）。
   int get _paragraphCount {
     final String t = _controller.text;
-    if (t.trim().isEmpty) return 0;
+    if (t.trim().isEmpty) {
+      return 0;
+    }
     return t
         .split(RegExp(r'\n\s*\n'))
         .where((String p) => p.trim().isNotEmpty)
@@ -307,11 +320,14 @@ class _EditorPageState extends ConsumerState<EditorPage>
       // 正文骨架：与加载完成后的「纸面」布局同宽同构，不会先转一圈再突然变样。
       return Center(
         child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: AppTokens.maxWidthReading),
+          constraints: const BoxConstraints(
+            maxWidth: AppTokens.maxWidthReading,
+          ),
           child: const Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: AppTokens.s4, vertical: AppTokens.s6),
+              horizontal: AppTokens.s4,
+              vertical: AppTokens.s6,
+            ),
             child: SkeletonParagraph(lines: 10),
           ),
         ),
@@ -325,43 +341,47 @@ class _EditorPageState extends ConsumerState<EditorPage>
       children: <Widget>[
         // 工具栏：RepaintBoundary 隔离，避免编辑器输入触发 Toolbar 重绘
         RepaintBoundary(
-        child: EditorToolbar(
-          title: _chapter?.title ?? '未命名章节',
-          wordCount: words,
-          searchOpen: searchOpen,
-          fontSize: _fontSize,
-          lineHeight: _lineHeight,
-          pomodoroRemainNotifier: podomoroRemainNotifier,
-          pomodoroRunningNotifier: podomoroRunningNotifier,
-          check: _check,
-          saved: _saved,
-          onToggleSearch: toggleSearch,
-          onDecreaseFont: () {
-            if (_fontSize <= 10) return;
-            setState(() => _fontSize -= 1);
-          },
-          onIncreaseFont: () {
-            if (_fontSize >= 28) return;
-            setState(() => _fontSize += 1);
-          },
-          onCycleLineHeight: () {
-            final List<double> opts = <double>[1.4, 1.6, 1.8, 2.0];
-            final int idx = opts.indexOf(_lineHeight);
-            setState(() => _lineHeight = opts[(idx + 1) % opts.length]);
-          },
-          onTogglePomodoro: togglePomodoro,
-          onShowCheck: _showCheckDialog,
-          onShowStats: showStats,
-          onSplitChapter: _splitChapter,
-          onContinueWrite: continueWrite,
-          onRewriteSelected: rewriteSelected,
-          onProofread: proofread,
-          onSaveDraft: saveDraft,
-          onShowHistory: _showHistory,
-          serif: _serifBody,
-          onToggleSerif: () => setState(() => _serifBody = !_serifBody),
-          paragraphCount: _paragraphCount,
-        ),
+          child: EditorToolbar(
+            title: _chapter?.title ?? '未命名章节',
+            wordCount: words,
+            searchOpen: searchOpen,
+            fontSize: _fontSize,
+            lineHeight: _lineHeight,
+            pomodoroRemainNotifier: podomoroRemainNotifier,
+            pomodoroRunningNotifier: podomoroRunningNotifier,
+            check: _check,
+            saved: _saved,
+            onToggleSearch: toggleSearch,
+            onDecreaseFont: () {
+              if (_fontSize <= 10) {
+                return;
+              }
+              setState(() => _fontSize -= 1);
+            },
+            onIncreaseFont: () {
+              if (_fontSize >= 28) {
+                return;
+              }
+              setState(() => _fontSize += 1);
+            },
+            onCycleLineHeight: () {
+              final List<double> opts = <double>[1.4, 1.6, 1.8, 2.0];
+              final int idx = opts.indexOf(_lineHeight);
+              setState(() => _lineHeight = opts[(idx + 1) % opts.length]);
+            },
+            onTogglePomodoro: togglePomodoro,
+            onShowCheck: _showCheckDialog,
+            onShowStats: showStats,
+            onSplitChapter: _splitChapter,
+            onContinueWrite: continueWrite,
+            onRewriteSelected: rewriteSelected,
+            onProofread: proofread,
+            onSaveDraft: saveDraft,
+            onShowHistory: _showHistory,
+            serif: _serifBody,
+            onToggleSerif: () => setState(() => _serifBody = !_serifBody),
+            paragraphCount: _paragraphCount,
+          ),
         ),
         // 字数目标进度条（目标来自项目设置， 0 表示未设）。
         if (target > 0) _buildTargetBar(context, words, target),
@@ -372,7 +392,8 @@ class _EditorPageState extends ConsumerState<EditorPage>
           child: RepaintBoundary(
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints c) {
-                final double sheetW = c.maxWidth < AppTokens.maxWidthReading + 48
+                final double sheetW =
+                    c.maxWidth < AppTokens.maxWidthReading + 48
                     ? c.maxWidth
                     : AppTokens.maxWidthReading + 48;
                 return ColoredBox(
@@ -468,7 +489,11 @@ class _EditorPageState extends ConsumerState<EditorPage>
     final int delta = words - _initialWords;
     return Container(
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s4, AppTokens.s2, AppTokens.s4, AppTokens.s2 - 2),
+        AppTokens.s4,
+        AppTokens.s2,
+        AppTokens.s4,
+        AppTokens.s2 - 2,
+      ),
       color: ink.codeTint,
       child: Row(
         children: <Widget>[
@@ -492,8 +517,11 @@ class _EditorPageState extends ConsumerState<EditorPage>
           ),
           if (delta > 0) ...<Widget>[
             const SizedBox(width: AppTokens.s2),
-            TintBadge('本次 +${TextFmt.group(delta)}',
-                dense: true, tone: BadgeTone.success),
+            TintBadge(
+              '本次 +${TextFmt.group(delta)}',
+              dense: true,
+              tone: BadgeTone.success,
+            ),
           ],
         ],
       ),

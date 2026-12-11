@@ -44,7 +44,9 @@ class LlmHttpErrors {
   /// 连接层失败（DNS / 拒绝连接 / TLS）。
   static LlmTransportException transport(Object error) {
     final String msg = error.toString().toLowerCase();
-    if (msg.contains('certificate') || msg.contains('tls') || msg.contains('ssl')) {
+    if (msg.contains('certificate') ||
+        msg.contains('tls') ||
+        msg.contains('ssl')) {
       return LlmTransportException('TLS 证书验证失败，请检查 API 地址是否正确', cause: error);
     }
     if (msg.contains('failed host lookup') || msg.contains('nodename')) {
@@ -66,7 +68,9 @@ class LlmHttpErrors {
       error is LlmTransportException && error.retryable;
 
   static String _brief(String body) {
-    if (body.trim().isEmpty) return '';
+    if (body.trim().isEmpty) {
+      return '';
+    }
     final String flat = body.replaceAll(RegExp(r'\s+'), ' ').trim();
     final String cut = flat.length > 160 ? '${flat.substring(0, 160)}…' : flat;
     return '：$cut';

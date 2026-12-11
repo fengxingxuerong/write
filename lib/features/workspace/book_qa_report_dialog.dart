@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:novel_writer/ai_pipeline/services/book_qa_service.dart';
@@ -67,10 +67,15 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
   Future<void> _loadValidation() async {
     try {
       final File f = File('docs/human-eval/annotations.jsonl');
-      if (!f.existsSync()) return;
-      final QualityValidation v =
-          QualityValidation.parse(await f.readAsString());
-      if (!mounted) return;
+      if (!f.existsSync()) {
+        return;
+      }
+      final QualityValidation v = QualityValidation.parse(
+        await f.readAsString(),
+      );
+      if (!mounted) {
+        return;
+      }
       setState(() => _validation = v);
     } catch (_) {
       // 读不到就保持 unknown（未验证），不静默当成可信。
@@ -83,7 +88,9 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
       _expanded.clear();
     });
     final BookQaReport r = await _service.checkAsync(widget.novel);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _report = r;
       _running = false;
@@ -94,18 +101,24 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
 
   Future<void> _export() async {
     final BookQaReport? r = _report;
-    if (r == null || _exporting) return;
+    if (r == null || _exporting) {
+      return;
+    }
     final String? path = await FilePicker.platform.saveFile(
       dialogTitle: '导出体检报告',
       fileName: '${r.novel.title}_体检报告.txt',
       type: FileType.custom,
       allowedExtensions: const <String>['txt'],
     );
-    if (path == null || !mounted) return;
+    if (path == null || !mounted) {
+      return;
+    }
     setState(() => _exporting = true);
     try {
       await r.exportText(path);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.success(context, '已导出：$path');
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -145,9 +158,7 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
         ),
         const Divider(height: 1),
         if (widget.novel.chapters.isEmpty)
-          const Expanded(
-            child: Center(child: Text('这本书还没有章节，先写或生成一章再体检')),
-          )
+          const Expanded(child: Center(child: Text('这本书还没有章节，先写或生成一章再体检')))
         else if (_running)
           const Expanded(
             child: Center(
@@ -173,8 +184,9 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
           child: Row(
             children: <Widget>[
               TextButton.icon(
-                onPressed:
-                    _running || widget.novel.chapters.isEmpty ? null : _run,
+                onPressed: _running || widget.novel.chapters.isEmpty
+                    ? null
+                    : _run,
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('重新体检'),
               ),
@@ -268,13 +280,16 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
               Row(
                 children: <Widget>[
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(AppTokens.r3),
-                      border:
-                          Border.all(color: statusColor.withValues(alpha: 0.5)),
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.5),
+                      ),
                     ),
                     child: Text(
                       row.statusLabel,
@@ -291,16 +306,21 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
                     child: Text(
                       '第 $order 章 ${row.chapter.title}',
                       overflow: TextOverflow.ellipsis,
-                      style: AppFonts.text(ink.ink,
-                          weight: FontWeight.w600, height: 1.3),
+                      style: AppFonts.text(
+                        ink.ink,
+                        weight: FontWeight.w600,
+                        height: 1.3,
+                      ),
                     ),
                   ),
                   Text(
                     '${row.score.toStringAsFixed(0)} 分 · ${row.words} 字',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  Icon(expanded ? Icons.expand_less : Icons.expand_more,
-                      size: 20),
+                  Icon(
+                    expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                  ),
                 ],
               ),
               if (expanded) ...<Widget>[
@@ -332,8 +352,10 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
                     child: TextButton.icon(
                       onPressed: () => _copyFixPrompt(row),
                       icon: const Icon(Icons.copy, size: 15),
-                      label: Text('复制定点修指令',
-                          style: AppFonts.text(ink.ink, size: 12, height: 1.3)),
+                      label: Text(
+                        '复制定点修指令',
+                        style: AppFonts.text(ink.ink, size: 12, height: 1.3),
+                      ),
                     ),
                   ),
                 ],
@@ -381,8 +403,12 @@ class _BookQaReportDialogState extends State<BookQaReportDialog> {
   }
 
   Color _scoreColor(double score, AppInk ink) {
-    if (score >= 80) return ink.success;
-    if (score >= 60) return ink.warn;
+    if (score >= 80) {
+      return ink.success;
+    }
+    if (score >= 60) {
+      return ink.warn;
+    }
     return ink.danger;
   }
 }

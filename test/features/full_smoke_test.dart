@@ -47,9 +47,17 @@ void main() {
 
     // 2. 写章节（saveGeneratedChapter：novelId, order, title, content）
     await chapterRepo.saveGeneratedChapter(
-      novel.id, 0, '第一章 觉醒', '林风在断崖边觉醒血脉，惊鸿剑出鞘。' * 5);
+      novel.id,
+      0,
+      '第一章 觉醒',
+      '林风在断崖边觉醒血脉，惊鸿剑出鞘。' * 5,
+    );
     await chapterRepo.saveGeneratedChapter(
-      novel.id, 1, '第二章 拜师', '林风来到青云宗，拜入外门。' * 5);
+      novel.id,
+      1,
+      '第二章 拜师',
+      '林风来到青云宗，拜入外门。' * 5,
+    );
 
     final chapters = await chapterRepo.listChapters(novel.id);
     expect(chapters.length, 2);
@@ -80,13 +88,17 @@ void main() {
 
     // 4. 章节拆分（splitChapter：novelId, chapterId, parts → List<Chapter>）
     final longChapter = await chapterRepo.saveGeneratedChapter(
-      novel.id, 2, '第三章 试炼', '第一段：入门试炼开始。');
-    expect(longChapter.order, 2);
-    final split = await chapterRepo.splitChapter(novel.id, longChapter.id, <String>[
+      novel.id,
+      2,
+      '第三章 试炼',
       '第一段：入门试炼开始。',
-      '第二段：林风击败对手。',
-      '第三段：晋级内门。',
-    ]);
+    );
+    expect(longChapter.order, 2);
+    final split = await chapterRepo.splitChapter(
+      novel.id,
+      longChapter.id,
+      <String>['第一段：入门试炼开始。', '第二段：林风击败对手。', '第三段：晋级内门。'],
+    );
     expect(split.length, 5); // 返回拆分后的完整章节列表（原2 + 拆3）
     final chaptersAfterSplit = await chapterRepo.listChapters(novel.id);
     expect(chaptersAfterSplit.length, 5); // 原2章 + 拆分新增3章
@@ -94,13 +106,18 @@ void main() {
     // 5. 字数统计（性能优化后的 countWords）
     final allChapters = await chapterRepo.listChapters(novel.id);
     final totalWords = allChapters.fold<int>(
-        0, (sum, c) => sum + AppConstants.countWords(c.content));
+      0,
+      (sum, c) => sum + AppConstants.countWords(c.content),
+    );
     expect(totalWords, greaterThan(0));
 
     // 6. 导出 5 种格式（buildContent：Future<String>)
     final exportNovel = await novelRepo.getNovel(novel.id);
     final txt = await exportService.buildContent(exportNovel, ExportFormat.txt);
-    final md = await exportService.buildContent(exportNovel, ExportFormat.markdown);
+    final md = await exportService.buildContent(
+      exportNovel,
+      ExportFormat.markdown,
+    );
     expect(txt, contains('测试之巅'));
     expect(txt, contains('第一章'));
     expect(md, contains('# 测试之巅'));
@@ -156,7 +173,10 @@ void main() {
   test('数据可靠性：写入后自动备份 + 损坏自愈', () async {
     final novelRepo = NovelRepository(db);
     final novel = await novelRepo.createNovel(
-        title: '可靠性测试', genre: '都市', tone: '轻松');
+      title: '可靠性测试',
+      genre: '都市',
+      tone: '轻松',
+    );
 
     // 写两次：备份为上一版（回滚点 v1），主文件为最新（v2）。
     await novelRepo.saveNovel(novel.copyWith(title: '可靠性测试v2'));
@@ -165,8 +185,9 @@ void main() {
     final bakContent = await bakFile.readAsString();
     expect(bakContent, contains('可靠性测试'));
     expect(bakContent, isNot(contains('可靠性测试v2')));
-    final mainContent = await (File('${db.directory.path}/${novel.id}.json'))
-        .readAsString();
+    final mainContent = await (File(
+      '${db.directory.path}/${novel.id}.json',
+    )).readAsString();
     expect(mainContent, contains('可靠性测试v2'));
 
     // 损坏主文件 → 自愈（恢复到最近一次成功写入前的版本 v1）

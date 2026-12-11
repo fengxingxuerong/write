@@ -34,29 +34,85 @@ class ModelPricing {
   /// 才能覆盖同一系列的不同版本。**顺序敏感**：更具体的片段放前面。
   static const List<ModelPricing> table = <ModelPricing>[
     // OpenAI 官方。
-    ModelPricing(model: 'gpt-4o-mini', inputPerMillion: 0.15, outputPerMillion: 0.60),
-    ModelPricing(model: 'gpt-4o', inputPerMillion: 2.50, outputPerMillion: 10.00),
-    ModelPricing(model: 'gpt-4.1', inputPerMillion: 2.00, outputPerMillion: 8.00),
+    ModelPricing(
+      model: 'gpt-4o-mini',
+      inputPerMillion: 0.15,
+      outputPerMillion: 0.60,
+    ),
+    ModelPricing(
+      model: 'gpt-4o',
+      inputPerMillion: 2.50,
+      outputPerMillion: 10.00,
+    ),
+    ModelPricing(
+      model: 'gpt-4.1',
+      inputPerMillion: 2.00,
+      outputPerMillion: 8.00,
+    ),
     ModelPricing(model: 'o1', inputPerMillion: 15.00, outputPerMillion: 60.00),
     ModelPricing(model: 'o3', inputPerMillion: 10.00, outputPerMillion: 40.00),
     // DeepSeek。
-    ModelPricing(model: 'deepseek-reasoner', inputPerMillion: 0.55, outputPerMillion: 2.19),
-    ModelPricing(model: 'deepseek-chat', inputPerMillion: 0.27, outputPerMillion: 1.10),
-    ModelPricing(model: 'deepseek-v4-flash', inputPerMillion: 0.10, outputPerMillion: 0.40),
+    ModelPricing(
+      model: 'deepseek-reasoner',
+      inputPerMillion: 0.55,
+      outputPerMillion: 2.19,
+    ),
+    ModelPricing(
+      model: 'deepseek-chat',
+      inputPerMillion: 0.27,
+      outputPerMillion: 1.10,
+    ),
+    ModelPricing(
+      model: 'deepseek-v4-flash',
+      inputPerMillion: 0.10,
+      outputPerMillion: 0.40,
+    ),
     // Moonshot / Kimi。
-    ModelPricing(model: 'kimi-k2', inputPerMillion: 0.60, outputPerMillion: 2.50),
-    ModelPricing(model: 'moonshot', inputPerMillion: 3.00, outputPerMillion: 12.00),
+    ModelPricing(
+      model: 'kimi-k2',
+      inputPerMillion: 0.60,
+      outputPerMillion: 2.50,
+    ),
+    ModelPricing(
+      model: 'moonshot',
+      inputPerMillion: 3.00,
+      outputPerMillion: 12.00,
+    ),
     // 智谱 GLM。
-    ModelPricing(model: 'glm-4.6', inputPerMillion: 0.60, outputPerMillion: 2.20),
+    ModelPricing(
+      model: 'glm-4.6',
+      inputPerMillion: 0.60,
+      outputPerMillion: 2.20,
+    ),
     ModelPricing(model: 'glm-5', inputPerMillion: 0.80, outputPerMillion: 2.80),
     ModelPricing(model: 'glm', inputPerMillion: 0.60, outputPerMillion: 2.20),
     // 通义千问。
-    ModelPricing(model: 'qwen3-max', inputPerMillion: 1.20, outputPerMillion: 6.00),
-    ModelPricing(model: 'qwen-max', inputPerMillion: 1.60, outputPerMillion: 6.40),
-    ModelPricing(model: 'qwen-plus', inputPerMillion: 0.40, outputPerMillion: 1.20),
-    ModelPricing(model: 'qwen-turbo', inputPerMillion: 0.05, outputPerMillion: 0.20),
+    ModelPricing(
+      model: 'qwen3-max',
+      inputPerMillion: 1.20,
+      outputPerMillion: 6.00,
+    ),
+    ModelPricing(
+      model: 'qwen-max',
+      inputPerMillion: 1.60,
+      outputPerMillion: 6.40,
+    ),
+    ModelPricing(
+      model: 'qwen-plus',
+      inputPerMillion: 0.40,
+      outputPerMillion: 1.20,
+    ),
+    ModelPricing(
+      model: 'qwen-turbo',
+      inputPerMillion: 0.05,
+      outputPerMillion: 0.20,
+    ),
     // Anthropic（经兼容网关）。
-    ModelPricing(model: 'claude', inputPerMillion: 3.00, outputPerMillion: 15.00),
+    ModelPricing(
+      model: 'claude',
+      inputPerMillion: 3.00,
+      outputPerMillion: 15.00,
+    ),
     // 本地模型：按「免费」计，但显式给出 0 而不是缺省，避免与「未知」混淆。
     ModelPricing(model: 'qwen2.5:', inputPerMillion: 0, outputPerMillion: 0),
     ModelPricing(model: 'ollama', inputPerMillion: 0, outputPerMillion: 0),
@@ -68,9 +124,13 @@ class ModelPricing {
   /// 拿到账单才发现花了钱。
   static ModelPricing? forModel(String model) {
     final String m = model.trim().toLowerCase();
-    if (m.isEmpty) return null;
+    if (m.isEmpty) {
+      return null;
+    }
     for (final ModelPricing p in table) {
-      if (m.contains(p.model)) return p;
+      if (m.contains(p.model)) {
+        return p;
+      }
     }
     return null;
   }
@@ -92,7 +152,7 @@ class LlmLedger {
 
   /// 构造账本。
   LlmLedger([List<LlmLedgerEntry>? entries])
-      : entries = entries ?? <LlmLedgerEntry>[];
+    : entries = entries ?? <LlmLedgerEntry>[];
 
   /// 累计用量。
   LlmUsage get total {
@@ -141,7 +201,9 @@ class LlmLedger {
     double? sum;
     for (final LlmLedgerEntry e in entries) {
       final double? c = e.estimatedCostUsd;
-      if (c == null) continue;
+      if (c == null) {
+        continue;
+      }
       sum = (sum ?? 0) + c;
     }
     return sum;
@@ -149,16 +211,16 @@ class LlmLedger {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'entries': entries.map((LlmLedgerEntry e) => e.toJson()).toList(),
-      };
+    'entries': entries.map((LlmLedgerEntry e) => e.toJson()).toList(),
+  };
 
   /// 反序列化。
   factory LlmLedger.fromJson(Map<String, dynamic> json) => LlmLedger(
-        (json['entries'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(LlmLedgerEntry.fromJson)
-            .toList(),
-      );
+    (json['entries'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(LlmLedgerEntry.fromJson)
+        .toList(),
+  );
 }
 
 /// 账本中的一条调用记录。
@@ -189,9 +251,13 @@ class LlmLedgerEntry {
 
   /// 估算成本（美元）；用量或价格未知时返回 null。
   double? get estimatedCostUsd {
-    if (!usage.isKnown) return null;
+    if (!usage.isKnown) {
+      return null;
+    }
     final ModelPricing? p = ModelPricing.forModel(model);
-    if (p == null) return null;
+    if (p == null) {
+      return null;
+    }
     final double inCost = usage.inputTokens / 1000000 * p.inputPerMillion;
     final double outCost = usage.outputTokens / 1000000 * p.outputPerMillion;
     return inCost + outCost;
@@ -199,23 +265,23 @@ class LlmLedgerEntry {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'role': role,
-        'model': model,
-        'chapterIdx': chapterIdx,
-        'usage': usage.toJson(),
-        'elapsedMs': elapsedMs,
-      };
+    'role': role,
+    'model': model,
+    'chapterIdx': chapterIdx,
+    'usage': usage.toJson(),
+    'elapsedMs': elapsedMs,
+  };
 
   /// 反序列化。
   factory LlmLedgerEntry.fromJson(Map<String, dynamic> json) => LlmLedgerEntry(
-        role: json['role'] as String? ?? '',
-        model: json['model'] as String? ?? '',
-        chapterIdx: json['chapterIdx'] as int? ?? 0,
-        usage: LlmUsage.fromJson(
-          (json['usage'] as Map<String, dynamic>?) ?? <String, dynamic>{},
-        ),
-        elapsedMs: json['elapsedMs'] as int? ?? 0,
-      );
+    role: json['role'] as String? ?? '',
+    model: json['model'] as String? ?? '',
+    chapterIdx: json['chapterIdx'] as int? ?? 0,
+    usage: LlmUsage.fromJson(
+      (json['usage'] as Map<String, dynamic>?) ?? <String, dynamic>{},
+    ),
+    elapsedMs: json['elapsedMs'] as int? ?? 0,
+  );
 }
 
 /// 一个聚合桶（按角色或按章）。
@@ -228,7 +294,7 @@ class LlmLedgerBucket {
 
   /// 构造桶。
   LlmLedgerBucket(this.label, [List<LlmLedgerEntry>? entries])
-      : entries = entries ?? <LlmLedgerEntry>[];
+    : entries = entries ?? <LlmLedgerEntry>[];
 
   /// 把一条记录并入桶。
   LlmLedgerBucket add(LlmLedgerEntry e) {
@@ -253,7 +319,9 @@ class LlmLedgerBucket {
     double? sum;
     for (final LlmLedgerEntry e in entries) {
       final double? c = e.estimatedCostUsd;
-      if (c == null) continue;
+      if (c == null) {
+        continue;
+      }
       sum = (sum ?? 0) + c;
     }
     return sum;
@@ -262,8 +330,14 @@ class LlmLedgerBucket {
 
 /// 人类可读的成本（美元）。未知时返回「未知」而非「$0.00」。
 String formatCostUsd(double? usd) {
-  if (usd == null) return '未知';
-  if (usd == 0) return '\$0.00';
-  if (usd < 0.01) return '\$${usd.toStringAsFixed(4)}';
+  if (usd == null) {
+    return '未知';
+  }
+  if (usd == 0) {
+    return '\$0.00';
+  }
+  if (usd < 0.01) {
+    return '\$${usd.toStringAsFixed(4)}';
+  }
   return '\$${usd.toStringAsFixed(2)}';
 }

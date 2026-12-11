@@ -50,8 +50,8 @@ class LlmEngine implements GenerationEngine {
     Sleeper? sleep,
     this.clientFactory,
     this.chatRetry,
-  })  : sleep = sleep ?? _delayed,
-        assert(maxRetries >= 0, 'maxRetries 不能为负');
+  }) : sleep = sleep ?? _delayed,
+       assert(maxRetries >= 0, 'maxRetries 不能为负');
 
   /// LLM 连接配置。
   final LlmConfig config;
@@ -106,8 +106,12 @@ class LlmEngine implements GenerationEngine {
     if (config.expandOutline &&
         rawOutline.isNotEmpty &&
         !(cancelToken?.isCancelled ?? false)) {
-      final String expanded =
-          await _tryExpandOutline(config, ctx, rawOutline, cancelToken);
+      final String expanded = await _tryExpandOutline(
+        config,
+        ctx,
+        rawOutline,
+        cancelToken,
+      );
       if (expanded.isNotEmpty) {
         ctx = ctx.copyWith(outline: expanded);
       }
@@ -124,10 +128,12 @@ class LlmEngine implements GenerationEngine {
     final Timer deadline = Timer(timeout, () {
       _abortSharedClient();
       if (!completer.isCompleted) {
-        completer.completeError(EngineException(
-          'AI 生成超时（超过 ${timeout.inMinutes} 分钟），'
-          '已中断底层请求，请检查网络或稍后重试',
-        ));
+        completer.completeError(
+          EngineException(
+            'AI 生成超时（超过 ${timeout.inMinutes} 分钟），'
+            '已中断底层请求，请检查网络或稍后重试',
+          ),
+        );
       }
     });
     String content = '';
@@ -139,27 +145,38 @@ class LlmEngine implements GenerationEngine {
     try {
       // 建连与状态校验（429/5xx 在这里退避重来）。
       // 注意：一旦开始收流就不再重试——半章内容重发会变成两段重复正文。
-      final HttpClientResponse response =
-          await _openWithRetry(config, ctx, cancelToken, onProgress);
+      final HttpClientResponse response = await _openWithRetry(
+        config,
+        ctx,
+        cancelToken,
+        onProgress,
+      );
 
       // 流式读取响应，逐 token 拼接并回报进度。
       // 注意顺序：先按行切分（String），再逐行解析。
-      final Stream<String> lines =
-          response.transform(utf8.decoder).transform(const LineSplitter());
+      final Stream<String> lines = response
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
       sub = lines.listen(
         (String line) {
-          if (line.trim().isEmpty) return;
-          final String? delta =
-              _extractDelta(line, reasoningSink: reasoningTokens);
+          if (line.trim().isEmpty) {
+            return;
+          }
+          final String? delta = _extractDelta(
+            line,
+            reasoningSink: reasoningTokens,
+          );
           if (delta != null && delta.isNotEmpty) {
             content += delta;
             total += delta.length;
-            onProgress?.call(GenerationProgress(
-              charsWritten: total,
-              targetWords: config.targetWords,
-              stage: 'AI 写作中（${AppConstants.countWords(content)} 字）…',
-              previewText: content,
-            ));
+            onProgress?.call(
+              GenerationProgress(
+                charsWritten: total,
+                targetWords: config.targetWords,
+                stage: 'AI 写作中（${AppConstants.countWords(content)} 字）…',
+                previewText: content,
+              ),
+            );
           }
         },
         onError: (Object e) {
@@ -174,12 +191,14 @@ class LlmEngine implements GenerationEngine {
         onDone: () {
           if (!completer.isCompleted) {
             final String trimmed = content.trim();
-            completer.complete(GenerationResult(
-              content: trimmed,
-              actualWords: AppConstants.countWords(trimmed),
-              usedConfig: config,
-              reasoningTokens: reasoningTokens,
-            ));
+            completer.complete(
+              GenerationResult(
+                content: trimmed,
+                actualWords: AppConstants.countWords(trimmed),
+                usedConfig: config,
+                reasoningTokens: reasoningTokens,
+              ),
+            );
           }
         },
       );
@@ -205,8 +224,8 @@ class LlmEngine implements GenerationEngine {
   /// 获取或初始化共享 HttpClient；连接池化减少 TCP/TLS 握手。
   HttpClient _obtainClient() {
     _sharedClient ??= (clientFactory ?? HttpClient.new)()
-        ..connectionTimeout = const Duration(seconds: 8)
-        ..idleTimeout = const Duration(seconds: 30);
+      ..connectionTimeout = const Duration(seconds: 8)
+      ..idleTimeout = const Duration(seconds: 30);
     return _sharedClient!;
   }
 
@@ -229,8 +248,11 @@ class LlmEngine implements GenerationEngine {
         try {
           // 每次尝试都重新获取 client：非 2xx 时共享连接已被强制关闭并置空，
           // 复用闭包外的旧 client 会抛 "Client is closed"，导致重试必败。
-          final HttpClientRequest request =
-              await _createRequest(_obtainClient(), genConfig, ctx);
+          final HttpClientRequest request = await _createRequest(
+            _obtainClient(),
+            genConfig,
+            ctx,
+          );
           // close() 失败（连接被服务端提前断开）也必须包装成可重试的
           // 传输错误，并清空损坏的连接——之前它在 try 之外，错误既没分类
           // 也不重试，共享连接还留在池里被下一次复用。
@@ -241,8 +263,9 @@ class LlmEngine implements GenerationEngine {
             throw LlmHttpErrors.fromStatus(
               response.statusCode,
               body,
-              retryAfterHeader:
-                  response.headers.value(HttpHeaders.retryAfterHeader),
+              retryAfterHeader: response.headers.value(
+                HttpHeaders.retryAfterHeader,
+              ),
             );
           }
           return response;
@@ -258,11 +281,13 @@ class LlmEngine implements GenerationEngine {
       // 退避等待期间用户取消 → 立即中断，不再白等 2s/4s/8s。
       isCancelled: () => cancelToken?.isCancelled ?? false,
       onRetry: (int attempt, Duration delay, Object error) {
-        onProgress?.call(GenerationProgress(
-          charsWritten: 0,
-          targetWords: genConfig.targetWords,
-          stage: 'AI 服务繁忙，${delay.inSeconds}s 后重试（第 ${attempt + 1} 次）…',
-        ));
+        onProgress?.call(
+          GenerationProgress(
+            charsWritten: 0,
+            targetWords: genConfig.targetWords,
+            stage: 'AI 服务繁忙，${delay.inSeconds}s 后重试（第 ${attempt + 1} 次）…',
+          ),
+        );
       },
     );
   }
@@ -273,12 +298,16 @@ class LlmEngine implements GenerationEngine {
     if (e is LlmTransportException) {
       return EngineException(e.message, e.cause);
     }
-    if (e is GenerationCancelledException) return e;
+    if (e is GenerationCancelledException) {
+      return e;
+    }
     final msg = e.toString().toLowerCase();
     if (msg.contains('timeout') || msg.contains('time out')) {
       return const EngineException('AI 请求超时，请稍后重试或检查网络连接');
     }
-    if (msg.contains('certificate') || msg.contains('tls') || msg.contains('ssl')) {
+    if (msg.contains('certificate') ||
+        msg.contains('tls') ||
+        msg.contains('ssl')) {
       return const EngineException('TLS 证书验证失败，请检查 API 地址是否正确');
     }
     if (msg.contains('401') || msg.contains('unauthorized')) {
@@ -291,7 +320,10 @@ class LlmEngine implements GenerationEngine {
       return const EngineException('请求频率过高（429），请稍后再试');
     }
     if (msg.contains('500') || msg.contains('502') || msg.contains('503')) {
-      return EngineException('AI 服务暂时不可用（${e.toString().split(' ').first}），请稍后重试', e);
+      return EngineException(
+        'AI 服务暂时不可用（${e.toString().split(' ').first}），请稍后重试',
+        e,
+      );
     }
     return EngineException('LLM 服务异常：$e', e);
   }
@@ -317,7 +349,9 @@ class LlmEngine implements GenerationEngine {
     String rawOutline,
     CancelToken? cancelToken,
   ) async {
-    if (cancelToken?.isCancelled ?? false) return '';
+    if (cancelToken?.isCancelled ?? false) {
+      return '';
+    }
     try {
       final StringBuffer sys = StringBuffer();
       sys.writeln('你是一名资深小说编剧，擅长把大纲扩写成可执行的场景序列。');
@@ -363,14 +397,21 @@ class LlmEngine implements GenerationEngine {
       );
       final LlmChatResult res = await client
           .chat(sys.toString(), user.toString())
-          .timeout(const Duration(seconds: 30), onTimeout: () {
-        throw const EngineException('大纲扩写超时');
-      });
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw const EngineException('大纲扩写超时');
+            },
+          );
       // 请求完成但用户已取消：不做无谓应用，直接回退。
-      if (cancelToken?.isCancelled ?? false) return '';
+      if (cancelToken?.isCancelled ?? false) {
+        return '';
+      }
       final String expanded = res.content.trim();
       // 过长 → 回退：避免挤压正文 token 预算。
-      if (expanded.length > kMaxOutlineExpandedChars) return '';
+      if (expanded.length > kMaxOutlineExpandedChars) {
+        return '';
+      }
       return expanded.length > rawOutline.length ? expanded : '';
     } catch (_) {
       // 扩写失败不阻塞生成：回退原始大纲。
@@ -392,7 +433,9 @@ class LlmEngine implements GenerationEngine {
     if (config.provider == LlmProvider.openaiCompatible &&
         config.apiKey.trim().isNotEmpty) {
       request.headers.set(
-          HttpHeaders.authorizationHeader, 'Bearer ${config.apiKey}');
+        HttpHeaders.authorizationHeader,
+        'Bearer ${config.apiKey}',
+      );
     }
     request.add(utf8.encode(jsonEncode(_payload(genConfig, ctx))));
     return request;
@@ -505,19 +548,26 @@ class LlmEngine implements GenerationEngine {
     final String trimmed = line.trim();
     if (trimmed.startsWith('data:')) {
       final String data = trimmed.substring(5).trim();
-      if (data == '[DONE]') return null;
+      if (data == '[DONE]') {
+        return null;
+      }
       try {
         final Map<String, dynamic> json =
             jsonDecode(data) as Map<String, dynamic>;
-        final List<dynamic> choices = json['choices'] as List<dynamic>? ?? const [];
-        if (choices.isEmpty) return null;
+        final List<dynamic> choices =
+            json['choices'] as List<dynamic>? ?? const [];
+        if (choices.isEmpty) {
+          return null;
+        }
         final Map<String, dynamic> delta =
             (choices.first as Map<String, dynamic>)['delta']
                 as Map<String, dynamic>? ??
             const <String, dynamic>{};
         // reasoning_content → 送到调试 sink，不返回为正文
         final String? reasoning = delta['reasoning_content'] as String?;
-        if (reasoning != null && reasoning.isNotEmpty && reasoningSink != null) {
+        if (reasoning != null &&
+            reasoning.isNotEmpty &&
+            reasoningSink != null) {
           reasoningSink.add(reasoning);
         }
         return delta['content'] as String?;
@@ -527,8 +577,10 @@ class LlmEngine implements GenerationEngine {
     }
     // Ollama 行：{json}。
     try {
-      final Map<String, dynamic> json = jsonDecode(trimmed) as Map<String, dynamic>;
-      final Map<String, dynamic>? message = json['message'] as Map<String, dynamic>?;
+      final Map<String, dynamic> json =
+          jsonDecode(trimmed) as Map<String, dynamic>;
+      final Map<String, dynamic>? message =
+          json['message'] as Map<String, dynamic>?;
       return message?['content'] as String?;
     } catch (_) {
       return null;
@@ -545,8 +597,10 @@ class LlmEngine implements GenerationEngine {
     b.writeln('请根据以下设定，创作一段连贯的中文小说正文。');
     b.writeln();
     b.writeln('【要求】');
-    b.writeln('- 目标字数约 ${genConfig.targetWords} 字，控制在 '
-        '${genConfig.constraints.maxWordsPerChapter} 字以内；');
+    b.writeln(
+      '- 目标字数约 ${genConfig.targetWords} 字，控制在 '
+      '${genConfig.constraints.maxWordsPerChapter} 字以内；',
+    );
     b.writeln('- 保持设定一致，不出现前后矛盾；');
     if (ctx.characters.any((c) => c.dialogueStyle.isNotEmpty)) {
       b.writeln('- 角色的对话必须严格贴合其「说话风格」，不要所有人一个腔调。');
@@ -560,7 +614,8 @@ class LlmEngine implements GenerationEngine {
     b.writeln();
     b.writeln('【题材】${genConfig.genre}');
     b.writeln('【基调】${genConfig.tone}');
-    if (genConfig.protagonistName != null && genConfig.protagonistName!.isNotEmpty) {
+    if (genConfig.protagonistName != null &&
+        genConfig.protagonistName!.isNotEmpty) {
       b.writeln('【主角名】${genConfig.protagonistName}');
     }
 

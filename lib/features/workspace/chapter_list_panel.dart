@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/core/utils/text_fmt.dart';
@@ -95,7 +95,9 @@ class _ChapterListPanelState extends State<ChapterListPanel> {
               : ReorderableListView.builder(
                   buildDefaultDragHandles: false,
                   padding: const EdgeInsets.symmetric(
-                      vertical: AppTokens.s2, horizontal: AppTokens.s2),
+                    vertical: AppTokens.s2,
+                    horizontal: AppTokens.s2,
+                  ),
                   itemCount: widget.chapters.length,
                   onReorderItem: widget.onReorder,
                   itemBuilder: (BuildContext context, int index) {
@@ -147,13 +149,21 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s3, AppTokens.s3, AppTokens.s2, AppTokens.s2),
+        AppTokens.s3,
+        AppTokens.s3,
+        AppTokens.s2,
+        AppTokens.s2,
+      ),
       child: Row(
         children: <Widget>[
           Text(
             '章节',
-            style: AppFonts.text(ink.ink,
-                size: 13.5, weight: FontWeight.w700, height: 1.3),
+            style: AppFonts.text(
+              ink.ink,
+              size: 13.5,
+              weight: FontWeight.w700,
+              height: 1.3,
+            ),
           ),
           const SizedBox(width: AppTokens.s2),
           TintBadge('$count', dense: true),
@@ -162,8 +172,12 @@ class _Header extends StatelessWidget {
             message: words == 0 ? '暂无正文' : '全书 ${TextFmt.words(words)} 字',
             child: Text(
               TextFmt.words(words),
-              style: AppFonts.text(ink.inkFaint,
-                  size: 12, height: 1.3, monoFace: true),
+              style: AppFonts.text(
+                ink.inkFaint,
+                size: 12,
+                height: 1.3,
+                monoFace: true,
+              ),
             ),
           ),
           const SizedBox(width: AppTokens.s2 - 2),
@@ -222,8 +236,9 @@ class _ChapterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final int words = chapter.wordCount();
     final bool hasOutline = chapter.outline.trim().isNotEmpty;
-    final double ratio =
-        targetWords > 0 ? (words / targetWords).clamp(0.0, 1.0).toDouble() : 0;
+    final double ratio = targetWords > 0
+        ? (words / targetWords).clamp(0.0, 1.0).toDouble()
+        : 0;
 
     // 整行可点：以前 onSelect 只是传进来没接上，点章节是没反应的。
     return Hoverable(
@@ -261,7 +276,11 @@ class _ChapterRow extends StatelessWidget {
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                      AppTokens.s3, 8, AppTokens.s2, 8),
+                    AppTokens.s3,
+                    8,
+                    AppTokens.s2,
+                    8,
+                  ),
                   child: Row(
                     children: <Widget>[
                       SizedBox(
@@ -300,13 +319,20 @@ class _ChapterRow extends StatelessWidget {
                               children: <Widget>[
                                 Text(
                                   TextFmt.words(words),
-                                  style: AppFonts.text(ink.inkFaint,
-                                      size: 11.5, height: 1.3, monoFace: true),
+                                  style: AppFonts.text(
+                                    ink.inkFaint,
+                                    size: 11.5,
+                                    height: 1.3,
+                                    monoFace: true,
+                                  ),
                                 ),
                                 if (!hasOutline) ...<Widget>[
                                   const SizedBox(width: AppTokens.s2 - 2),
-                                  Icon(Icons.edit_outlined,
-                                      size: 10, color: ink.warn),
+                                  Icon(
+                                    Icons.edit_outlined,
+                                    size: 10,
+                                    color: ink.warn,
+                                  ),
                                 ],
                                 if (targetWords > 0 && ratio > 0) ...<Widget>[
                                   const SizedBox(width: AppTokens.s2 - 2),
@@ -404,7 +430,10 @@ class _ChapterRow extends StatelessWidget {
           key: const ValueKey<String>('chapter-menu-delete'),
           value: 'delete',
           child: _MenuItem(
-              icon: Icons.delete_outline, text: '删除本章', color: ink.danger),
+            icon: Icons.delete_outline,
+            text: '删除本章',
+            color: ink.danger,
+          ),
         ),
       ],
     );
@@ -465,8 +494,9 @@ class _Mini extends StatelessWidget {
         child: ReorderableDragStartListener(
           index: index,
           child: Padding(
-              padding: const EdgeInsets.all(AppTokens.s1 + 1),
-              child: iconWidget),
+            padding: const EdgeInsets.all(AppTokens.s1 + 1),
+            child: iconWidget,
+          ),
         ),
       );
     }
@@ -476,8 +506,9 @@ class _Mini extends StatelessWidget {
         onTap: onPressed,
         borderRadius: BorderRadius.circular(AppTokens.r1),
         child: Padding(
-            padding: const EdgeInsets.all(AppTokens.s1 + 1),
-            child: iconWidget),
+          padding: const EdgeInsets.all(AppTokens.s1 + 1),
+          child: iconWidget,
+        ),
       ),
     );
   }

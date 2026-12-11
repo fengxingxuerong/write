@@ -92,7 +92,9 @@ class TrashService implements TrashStore {
     final File bak = db.novelBackupFile(id);
     final bool hasMain = await main.exists();
     final bool hasBak = await bak.exists();
-    if (!hasMain && !hasBak) return;
+    if (!hasMain && !hasBak) {
+      return;
+    }
     await directory.create(recursive: true);
 
     final DateTime now = DateTime.now();
@@ -266,7 +268,9 @@ class TrashService implements TrashStore {
 
   @override
   Future<void> purgeAll() async {
-    if (!await directory.exists()) return;
+    if (!await directory.exists()) {
+      return;
+    }
     final List<TrashEntry> entries = await _scan();
     for (final TrashEntry entry in entries) {
       await _purgeEntry(entry);
@@ -281,7 +285,9 @@ class TrashService implements TrashStore {
 
   /// 清理超过保留期的条目（UI 打开回收站时调用）。
   Future<void> purgeExpired({DateTime? now}) async {
-    if (!await directory.exists()) return;
+    if (!await directory.exists()) {
+      return;
+    }
     final DateTime reference = now ?? DateTime.now();
     final DateTime cutoff = reference.subtract(
       const Duration(days: retentionDays),
@@ -301,7 +307,9 @@ class TrashService implements TrashStore {
   /// 超过上限时删最旧的条目，避免回收站无限增长。
   Future<void> _enforceLimit() async {
     final List<TrashEntry> entries = await _scan();
-    if (entries.length <= maxEntries) return;
+    if (entries.length <= maxEntries) {
+      return;
+    }
     entries.sort(
       (TrashEntry a, TrashEntry b) => a.deletedAt.compareTo(b.deletedAt),
     );
@@ -316,10 +324,14 @@ class TrashService implements TrashStore {
   }
 
   Future<List<TrashEntry>> _scan() async {
-    if (!await directory.exists()) return <TrashEntry>[];
+    if (!await directory.exists()) {
+      return <TrashEntry>[];
+    }
     final List<TrashEntry> entries = <TrashEntry>[];
     await for (final FileSystemEntity entity in directory.list()) {
-      if (entity is! Directory) continue;
+      if (entity is! Directory) {
+        continue;
+      }
       final TrashEntry? entry = await _readEntry(entity);
       if (entry != null) entries.add(entry);
     }
@@ -336,7 +348,9 @@ class TrashService implements TrashStore {
       final bool hasBak = await File(
         '${folder.path}$_sep$id.bak.json',
       ).exists();
-      if (!hasMain && !hasBak) return null;
+      if (!hasMain && !hasBak) {
+        return null;
+      }
       return TrashEntry(
         id: id,
         title: (meta['title'] as String?)?.trim().isNotEmpty == true
@@ -354,9 +368,13 @@ class TrashService implements TrashStore {
       // meta 损坏时仍尝试用目录名恢复，不能因为摘要坏了就把作品从列表里藏掉。
       final String name = folder.path.split(_sep).last;
       final int dash = name.indexOf('-');
-      if (dash <= 0) return null;
+      if (dash <= 0) {
+        return null;
+      }
       final String id = name.substring(dash + 1);
-      if (!await File('${folder.path}$_sep$id.json').exists()) return null;
+      if (!await File('${folder.path}$_sep$id.json').exists()) {
+        return null;
+      }
       final int millis = int.tryParse(name.substring(0, dash)) ?? 0;
       return TrashEntry(
         id: id,

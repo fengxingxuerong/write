@@ -45,7 +45,8 @@ class CompositeQualityGate implements QualityGate {
   /// 好稿天然 💥=0，误伤它等于逼模型去写套话）。
   ///
   /// [chaptersInZones] / [total] 供 UI 算比例；[spans] 供报告直接展示区间。
-  static ({int chaptersInZones, int total, List<String> spans}) bookPayoffDrought(
+  static ({int chaptersInZones, int total, List<String> spans})
+  bookPayoffDrought(
     List<ChapterPayoff> history, {
     double threshold = QualityRules.droughtThrillPerK,
     double sideThreshold = QualityRules.droughtSidePerK,
@@ -56,8 +57,7 @@ class CompositeQualityGate implements QualityGate {
     int? start;
     for (int i = 0; i < history.length; i++) {
       final ChapterPayoff p = history[i];
-      final bool flat =
-          p.thrillPerK < threshold && p.sidePerK < sideThreshold;
+      final bool flat = p.thrillPerK < threshold && p.sidePerK < sideThreshold;
       if (flat) {
         start ??= i;
       } else if (start != null) {
@@ -72,11 +72,7 @@ class CompositeQualityGate implements QualityGate {
       inZones += history.length - start;
       spans.add('第${start + 1}-${history.length}章(${history.length - start}章)');
     }
-    return (
-      chaptersInZones: inZones,
-      total: history.length,
-      spans: spans,
-    );
+    return (chaptersInZones: inZones, total: history.length, spans: spans);
   }
 
   @override
@@ -106,117 +102,143 @@ class CompositeQualityGate implements QualityGate {
 
     // ---- 文笔卫生：硬伤（截前 10 条避免刷屏） ----
     for (final QualityViolation v in novel.hardViolations.take(10)) {
-      issues.add(QualityGateIssue(
-        source: QualitySource.novelHygiene,
-        type: switch (v.type) {
-          QualityViolationType.aiEcho => 'AI痕',
-          QualityViolationType.repetition => '重复',
-          QualityViolationType.formatting => '格式',
-        },
-        message: '${v.description}：「${v.matchedText}」',
-        severity: QualitySeverity.warn,
-      ));
+      issues.add(
+        QualityGateIssue(
+          source: QualitySource.novelHygiene,
+          type: switch (v.type) {
+            QualityViolationType.aiEcho => 'AI痕',
+            QualityViolationType.repetition => '重复',
+            QualityViolationType.formatting => '格式',
+          },
+          message: '${v.description}：「${v.matchedText}」',
+          severity: QualitySeverity.warn,
+        ),
+      );
     }
 
     // ---- 过审闸门：不达标项 + 红线 ----
     for (final FanqieGateIssue e in gate.issues) {
-      issues.add(QualityGateIssue(
-        source: QualitySource.fanqieGate,
-        type: e.type,
-        message: e.message,
-        severity: switch (e.action) {
-          FanqieGateAction.rewrite => QualitySeverity.blocking,
-          FanqieGateAction.revise => QualitySeverity.warn,
-          FanqieGateAction.note => QualitySeverity.note,
-          _ => QualitySeverity.note,
-        },
-      ));
+      issues.add(
+        QualityGateIssue(
+          source: QualitySource.fanqieGate,
+          type: e.type,
+          message: e.message,
+          severity: switch (e.action) {
+            FanqieGateAction.rewrite => QualitySeverity.blocking,
+            FanqieGateAction.revise => QualitySeverity.warn,
+            FanqieGateAction.note => QualitySeverity.note,
+            _ => QualitySeverity.note,
+          },
+        ),
+      );
     }
     for (final FanqieRedlineHit h in gate.redlines) {
-      issues.add(QualityGateIssue(
-        source: QualitySource.fanqieGate,
-        type: '红线',
-        message: '「${h.word}」（${h.category}）：${h.context}',
-        severity: h.veto ? QualitySeverity.veto : QualitySeverity.note,
-      ));
+      issues.add(
+        QualityGateIssue(
+          source: QualitySource.fanqieGate,
+          type: '红线',
+          message: '「${h.word}」（${h.category}）：${h.context}',
+          severity: h.veto ? QualitySeverity.veto : QualitySeverity.note,
+        ),
+      );
     }
 
     // ---- 商业指标（与 PipelineQa.chapterIssues 同口径） ----
     if (novel.totalWords > 1500) {
       if (thrill < 0.5 && surge < 1.0) {
-        issues.add(const QualityGateIssue(
-          source: QualitySource.pipelineRules,
-          type: '爽点',
-          message: '爽点过淡（直白爽点 <0.5 且变强异动 <1.0/千字，'
-              '建议安排打脸/升级/收获/揭露至少一处）',
-          severity: QualitySeverity.warn,
-        ));
+        issues.add(
+          const QualityGateIssue(
+            source: QualitySource.pipelineRules,
+            type: '爽点',
+            message:
+                '爽点过淡（直白爽点 <0.5 且变强异动 <1.0/千字，'
+                '建议安排打脸/升级/收获/揭露至少一处）',
+            severity: QualitySeverity.warn,
+          ),
+        );
       } else if (thrill < 0.5) {
-        issues.add(const QualityGateIssue(
-          source: QualitySource.pipelineRules,
-          type: '爽点',
-          message: '含蓄变强流（外显爽点偏少，直白爽点 <0.5/千字）',
-          severity: QualitySeverity.note,
-        ));
+        issues.add(
+          const QualityGateIssue(
+            source: QualitySource.pipelineRules,
+            type: '爽点',
+            message: '含蓄变强流（外显爽点偏少，直白爽点 <0.5/千字）',
+            severity: QualitySeverity.note,
+          ),
+        );
       }
       // 回归护栏（12e7ffa 残留缺陷）：本检查原先被插进上面 else-if（thrill<0.5）
       // 块的内部，而条件要求 thrill>=0.5 → 永不可达，侧面反响告警在组合门禁里
       // 从未生效过；必须保持为与 if/else-if 平级的兄弟分支。
       if (thrill >= 0.5 && sideReaction < 0.3) {
-        issues.add(const QualityGateIssue(
-          source: QualitySource.pipelineRules,
-          type: '侧面反响',
-          message: '侧面反响偏弱（震惊链 <0.3/千字，建议补齐三视角震惊环：反派/路人/权威）',
-          severity: QualitySeverity.note,
-        ));
+        issues.add(
+          const QualityGateIssue(
+            source: QualitySource.pipelineRules,
+            type: '侧面反响',
+            message: '侧面反响偏弱（震惊链 <0.3/千字，建议补齐三视角震惊环：反派/路人/权威）',
+            severity: QualitySeverity.note,
+          ),
+        );
       }
       // 压抑释放结构（爽点落点）：先抑后扬是否成立（与 PipelineQa.chapterIssues
       // 同口径，n>=2 才有结构可言），note 级供人工复核、不扣分。
       final ({String verdict, int hits, double first, double last}) rel =
           PipelineQa.releaseProfile(text);
       if (rel.verdict == 'late_start') {
-        issues.add(QualityGateIssue(
-          source: QualitySource.pipelineRules,
-          type: '落点',
-          message: '压抑过长（首个爽点在全章 ${(rel.first * 100).round()}% 处才释放，'
-              '先抑后扬要求压抑不超过 60%，建议把释放点前移或中段补一处小释放）',
-          severity: QualitySeverity.note,
-        ));
+        issues.add(
+          QualityGateIssue(
+            source: QualitySource.pipelineRules,
+            type: '落点',
+            message:
+                '压抑过长（首个爽点在全章 ${(rel.first * 100).round()}% 处才释放，'
+                '先抑后扬要求压抑不超过 60%，建议把释放点前移或中段补一处小释放）',
+            severity: QualitySeverity.note,
+          ),
+        );
       } else if (rel.verdict == 'front_loaded') {
-        issues.add(QualityGateIssue(
-          source: QualitySource.pipelineRules,
-          type: '落点',
-          message: '爽点前置泄洪（末个爽点在全章 ${(rel.last * 100).round()}% 处，'
-              '后半段零释放，建议后半章补一处打脸/收获落地）',
-          severity: QualitySeverity.note,
-        ));
+        issues.add(
+          QualityGateIssue(
+            source: QualitySource.pipelineRules,
+            type: '落点',
+            message:
+                '爽点前置泄洪（末个爽点在全章 ${(rel.last * 100).round()}% 处，'
+                '后半段零释放，建议后半章补一处打脸/收获落地）',
+            severity: QualitySeverity.note,
+          ),
+        );
       }
     }
     if (!hook && novel.totalWords > 0) {
-      issues.add(const QualityGateIssue(
-        source: QualitySource.pipelineRules,
-        type: '钩子',
-        message: '章末 200 字未检测到钩子信号（直白突变/威胁窥伺/身份伏笔）',
-        severity: QualitySeverity.warn,
-      ));
+      issues.add(
+        const QualityGateIssue(
+          source: QualitySource.pipelineRules,
+          type: '钩子',
+          message: '章末 200 字未检测到钩子信号（直白突变/威胁窥伺/身份伏笔）',
+          severity: QualitySeverity.warn,
+        ),
+      );
     }
     final String triad = PipelineQa.endingTriad(text);
     if (triad.isNotEmpty) {
-      issues.add(QualityGateIssue(
-        source: QualitySource.pipelineRules,
-        type: '收尾',
-        message: '章末三件套收尾：命中「$triad」（规则20禁止身体异动/发光物件收束，AI味一眼假）',
-        severity: QualitySeverity.warn,
-      ));
+      issues.add(
+        QualityGateIssue(
+          source: QualitySource.pipelineRules,
+          type: '收尾',
+          message: '章末三件套收尾：命中「$triad」（规则20禁止身体异动/发光物件收束，AI味一眼假）',
+          severity: QualitySeverity.warn,
+        ),
+      );
     }
     if (deepLevel >= 3) {
-      issues.add(QualityGateIssue(
-        source: QualitySource.pipelineRules,
-        type: 'AI腔',
-        message: '统计层 AI 腔偏重（level=$deepLevel）：'
-            '${PipelineQa.deepAiIssues(text).join('；')}',
-        severity: QualitySeverity.warn,
-      ));
+      issues.add(
+        QualityGateIssue(
+          source: QualitySource.pipelineRules,
+          type: 'AI腔',
+          message:
+              '统计层 AI 腔偏重（level=$deepLevel）：'
+              '${PipelineQa.deepAiIssues(text).join('；')}',
+          severity: QualitySeverity.warn,
+        ),
+      );
     }
 
     // ---- 外显爽点断供（跨章形态，note 级不扣分）----
@@ -225,14 +247,17 @@ class CompositeQualityGate implements QualityGate {
     // 行为与旧版一致。整书视角的汇总见 [bookPayoffDrought]。
     final int droughtLen = PipelineQa.trailingDroughtLen(payoffHistory);
     if (droughtLen >= 3 && thrill < 0.5 && sideReaction < 0.3) {
-      issues.add(QualityGateIssue(
-        source: QualitySource.pipelineRules,
-        type: '爽点断供',
-        message: '已连续 $droughtLen 章无外显爽点（直白爽点 <0.5 且无在场者反应，'
-            '每千字），本章仍未补上——外显兑现是番茄追读引擎，'
-            '含蓄异动不能替代，建议在章内补一处打脸/收获/揭露',
-        severity: QualitySeverity.warn,
-      ));
+      issues.add(
+        QualityGateIssue(
+          source: QualitySource.pipelineRules,
+          type: '爽点断供',
+          message:
+              '已连续 $droughtLen 章无外显爽点（直白爽点 <0.5 且无在场者反应，'
+              '每千字），本章仍未补上——外显兑现是番茄追读引擎，'
+              '含蓄异动不能替代，建议在章内补一处打脸/收获/揭露',
+          severity: QualitySeverity.warn,
+        ),
+      );
     }
 
     // ---- 综合分 ----

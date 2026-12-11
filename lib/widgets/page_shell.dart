@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/widgets/app_card.dart';
@@ -112,8 +112,10 @@ class _ResizablePanesState extends State<ResizablePanes> {
         _left = (_left + delta).clamp(widget.minPaneWidth, widget.maxPaneWidth);
         widget.onLeftWidthChanged?.call(_left);
       } else {
-        _right =
-            (_right - delta).clamp(widget.minPaneWidth, widget.maxPaneWidth);
+        _right = (_right - delta).clamp(
+          widget.minPaneWidth,
+          widget.maxPaneWidth,
+        );
         widget.onRightWidthChanged?.call(_right);
       }
     });
@@ -262,17 +264,23 @@ class ToolButton extends StatelessWidget {
     Widget child = showLabel
         ? Padding(
             padding: const EdgeInsets.symmetric(
-                horizontal: AppTokens.s3, vertical: 7),
+              horizontal: AppTokens.s3,
+              vertical: 7,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Icon(icon, size: 16, color: c),
                 const SizedBox(width: AppTokens.s2),
-                Text(label,
-                    style: AppFonts.text(c,
-                        size: 13,
-                        weight: active ? FontWeight.w600 : FontWeight.w500,
-                        height: 1.3)),
+                Text(
+                  label,
+                  style: AppFonts.text(
+                    c,
+                    size: 13,
+                    weight: active ? FontWeight.w600 : FontWeight.w500,
+                    height: 1.3,
+                  ),
+                ),
               ],
             ),
           )

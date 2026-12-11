@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/constants/app_constants.dart';
@@ -29,7 +29,8 @@ Future<void> showGenerateDialog(
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (BuildContext ctx) => GenerateDialog(novel: novel, onGenerated: onGenerated),
+    builder: (BuildContext ctx) =>
+        GenerateDialog(novel: novel, onGenerated: onGenerated),
   );
 }
 
@@ -72,13 +73,18 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
 
   /// 上一章末尾文本（承接上文用），取末 400 字并截断到句号。
   String get _lastChapterContent {
-    if (widget.novel.chapters.isEmpty) return '';
+    if (widget.novel.chapters.isEmpty) {
+      return '';
+    }
     final String content = widget.novel.chapters.last.content;
     final String trimmed = content.trim();
-    if (trimmed.isEmpty) return '';
+    if (trimmed.isEmpty) {
+      return '';
+    }
     const int tail = 400;
-    final String tailText =
-        trimmed.length <= tail ? trimmed : trimmed.substring(trimmed.length - tail);
+    final String tailText = trimmed.length <= tail
+        ? trimmed
+        : trimmed.substring(trimmed.length - tail);
     // 截断到最近句号，避免半句开头。
     final int dot = tailText.lastIndexOf('。');
     if (dot >= tailText.length - 6) {
@@ -90,14 +96,21 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
   /// 构建前情提要：最近 2 章的「章名 + 结尾片段」，帮助跨章保持一致。
   String _buildPlotSummary() {
     final List<Chapter> chapters = widget.novel.chapters;
-    if (chapters.isEmpty) return '';
-    final List<Chapter> recent =
-        chapters.length <= 2 ? chapters : chapters.sublist(chapters.length - 2);
+    if (chapters.isEmpty) {
+      return '';
+    }
+    final List<Chapter> recent = chapters.length <= 2
+        ? chapters
+        : chapters.sublist(chapters.length - 2);
     final StringBuffer b = StringBuffer();
     for (final Chapter c in recent) {
       final String body = c.content.trim();
-      if (body.isEmpty) continue;
-      b.writeln('- ${c.title}：${body.length > 120 ? body.substring(body.length - 120) : body}');
+      if (body.isEmpty) {
+        continue;
+      }
+      b.writeln(
+        '- ${c.title}：${body.length > 120 ? body.substring(body.length - 120) : body}',
+      );
     }
     return b.toString().trim();
   }
@@ -144,11 +157,12 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
         ? 2000
         : AppConstants.defaultMaxWordsPerChapter;
     _randomLevel = 0.5;
-    _style = WritingStyle.values.asNameMap()[widget.novel.preferredStyle] ??
+    _style =
+        WritingStyle.values.asNameMap()[widget.novel.preferredStyle] ??
         WritingStyle.standard;
     _proseStyle =
         ProseStyle.values.asNameMap()[widget.novel.preferredProseStyle] ??
-            ProseStyle.web;
+        ProseStyle.web;
     _useExisting = true;
     _continueFromLast = widget.novel.chapters.isNotEmpty;
     _chapterCount = 1;
@@ -178,7 +192,8 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
       continuation: _continueFromLast ? _lastChapterContent : null,
       chapterCount: _chapterCount,
       volumeOutline: _chapterCount > 1 ? _volumeCtrl.text.trim() : '',
-      expandOutline: _expandOutline &&
+      expandOutline:
+          _expandOutline &&
           (_outlineCtrl.text.trim().isNotEmpty ||
               (_chapterCount > 1 && _volumeCtrl.text.trim().isNotEmpty)),
       constraints: const GenerationConstraints(
@@ -216,19 +231,29 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
     final int systemChars = WritingGuidelines.systemPrompt.length;
     final int styleChars = WritingGuidelines.genreGuidance(_genre).length;
     final int characterChars = _useExisting
-        ? sumChars(widget.novel.characters.map((c) =>
-            '${c.name}${c.role}${c.traits}${c.background}${c.relationships}${c.dialogueStyle}'))
+        ? sumChars(
+            widget.novel.characters.map(
+              (c) =>
+                  '${c.name}${c.role}${c.traits}${c.background}${c.relationships}${c.dialogueStyle}',
+            ),
+          )
         : 0;
     final int worldChars = _useExisting
-        ? sumChars(widget.novel.worldSettings
-            .map((w) => '${w.title}${w.category}${w.content}'))
+        ? sumChars(
+            widget.novel.worldSettings.map(
+              (w) => '${w.title}${w.category}${w.content}',
+            ),
+          )
         : 0;
-    final int outlineChars = _outlineCtrl.text.trim().length +
+    final int outlineChars =
+        _outlineCtrl.text.trim().length +
         (_chapterCount > 1 ? _volumeCtrl.text.trim().length : 0);
     final int summaryChars = _buildPlotSummary().length;
-    final int continuationChars =
-        _continueFromLast ? _lastChapterContent.length : 0;
-    final int totalChars = systemChars +
+    final int continuationChars = _continueFromLast
+        ? _lastChapterContent.length
+        : 0;
+    final int totalChars =
+        systemChars +
         styleChars +
         characterChars +
         worldChars +
@@ -251,10 +276,14 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
       childrenPadding: const EdgeInsets.only(bottom: AppTokens.s2),
       shape: const Border(),
       collapsedShape: const Border(),
-      title: Text('本次将发送的上下文（估算）',
-          style: AppFonts.text(ink.ink, size: 13, weight: FontWeight.w600)),
-      subtitle: Text('约 $estimatedTokens token · 预算 $budget',
-          style: AppFonts.text(ink.inkFaint, size: 11.5)),
+      title: Text(
+        '本次将发送的上下文（估算）',
+        style: AppFonts.text(ink.ink, size: 13, weight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        '约 $estimatedTokens token · 预算 $budget',
+        style: AppFonts.text(ink.inkFaint, size: 11.5),
+      ),
       children: <Widget>[
         _previewRow(ink, '系统提示词（技法 / 反 AI 腔 / 过审）', '$systemChars 字'),
         _previewRow(ink, '题材与文风指令', '$styleChars 字'),
@@ -298,13 +327,21 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Expanded(
-            child: Text(label,
-                style: AppFonts.text(ink.inkSoft, size: 12, height: 1.5)),
+            child: Text(
+              label,
+              style: AppFonts.text(ink.inkSoft, size: 12, height: 1.5),
+            ),
           ),
           const SizedBox(width: AppTokens.s2),
-          Text(value,
-              style: AppFonts.text(ink.ink,
-                  size: 12, weight: FontWeight.w600, height: 1.5)),
+          Text(
+            value,
+            style: AppFonts.text(
+              ink.ink,
+              size: 12,
+              weight: FontWeight.w600,
+              height: 1.5,
+            ),
+          ),
         ],
       ),
     );
@@ -312,8 +349,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final GenerateState vm =
-        ref.watch(generateViewModelProvider(widget.novel.id));
+    final GenerateState vm = ref.watch(
+      generateViewModelProvider(widget.novel.id),
+    );
     final LlmSettingsState llm = ref.watch(llmSettingsProvider);
 
     // 生成成功 + 记忆完成：回调节并关闭（防重复回调）。
@@ -343,7 +381,10 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
               // 引擎状态提示：模板 / AI。
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(AppTokens.r2),
@@ -365,8 +406,10 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.tertiaryContainer,
                     borderRadius: BorderRadius.circular(AppTokens.r2),
@@ -387,8 +430,10 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.errorContainer,
                     borderRadius: BorderRadius.circular(AppTokens.r2),
@@ -400,13 +445,14 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                           '⚠ AI 尚未配置，请先设置模型与地址',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Theme.of(context).colorScheme.onErrorContainer,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onErrorContainer,
                           ),
                         ),
                       ),
                       TextButton(
-                        onPressed: () =>
-                            showLlmSettingsDialog(context, ref),
+                        onPressed: () => showLlmSettingsDialog(context, ref),
                         child: const Text('去设置'),
                       ),
                     ],
@@ -418,13 +464,17 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 initialValue: _genre,
                 decoration: const InputDecoration(labelText: '题材'),
                 items: GenrePresets.all
-                    .map((e) =>
-                        DropdownMenuItem(value: e.key, child: Text(e.label)))
+                    .map(
+                      (e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.label)),
+                    )
                     .toList(),
                 onChanged: vm.isGenerating
                     ? null
                     : (v) {
-                        if (v == null) return;
+                        if (v == null) {
+                          return;
+                        }
                         setState(() {
                           _genre = v;
                           _tone = GenrePresets.get(v).tones.first;
@@ -435,11 +485,12 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
               DropdownButtonFormField<String>(
                 initialValue: _tone,
                 decoration: const InputDecoration(labelText: '基调'),
-                items: GenrePresets.get(_genre)
-                    .tones
+                items: GenrePresets.get(_genre).tones
                     .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                     .toList(),
-                onChanged: vm.isGenerating ? null : (v) => setState(() => _tone = v ?? _tone),
+                onChanged: vm.isGenerating
+                    ? null
+                    : (v) => setState(() => _tone = v ?? _tone),
               ),
               const SizedBox(height: AppTokens.s3),
               Text('目标字数：$_targetWords'),
@@ -470,20 +521,23 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 initialValue: _style,
                 decoration: const InputDecoration(labelText: '写作风格'),
                 items: WritingStyle.values
-                    .map((e) => DropdownMenuItem(
-                        value: e, child: Text(e.label)))
+                    .map(
+                      (e) => DropdownMenuItem(value: e, child: Text(e.label)),
+                    )
                     .toList(),
                 onChanged: vm.isGenerating
                     ? null
-                    : (v) => setState(() => _style = v ?? WritingStyle.standard),
+                    : (v) =>
+                          setState(() => _style = v ?? WritingStyle.standard),
               ),
               const SizedBox(height: AppTokens.s3),
               DropdownButtonFormField<ProseStyle>(
                 initialValue: _proseStyle,
                 decoration: const InputDecoration(labelText: '文风'),
                 items: ProseStyle.values
-                    .map((e) => DropdownMenuItem(
-                        value: e, child: Text(e.label)))
+                    .map(
+                      (e) => DropdownMenuItem(value: e, child: Text(e.label)),
+                    )
                     .toList(),
                 onChanged: vm.isGenerating
                     ? null
@@ -495,8 +549,7 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 initialValue: _chapterCount,
                 decoration: const InputDecoration(labelText: '连续生成章数'),
                 items: List<int>.generate(10, (i) => i + 1)
-                    .map((e) =>
-                        DropdownMenuItem(value: e, child: Text('$e 章')))
+                    .map((e) => DropdownMenuItem(value: e, child: Text('$e 章')))
                     .toList(),
                 onChanged: vm.isGenerating
                     ? null
@@ -510,7 +563,8 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                   maxLines: 3,
                   decoration: const InputDecoration(
                     labelText: '卷纲（可选，按顺序分配到各章）',
-                    hintText: '每行一个阶段，将按顺序推进到各章。\n例：\n逃离险境，结识同伴\n前往宗门，参加试炼\n揭开身世之谜',
+                    hintText:
+                        '每行一个阶段，将按顺序推进到各章。\n例：\n逃离险境，结识同伴\n前往宗门，参加试炼\n揭开身世之谜',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -565,8 +619,10 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: const Text('✨ AI 扩写大纲', style: TextStyle(fontSize: 13)),
-                subtitle: const Text('把要点扩成场景序列，正文更有层次',
-                    style: TextStyle(fontSize: 11)),
+                subtitle: const Text(
+                  '把要点扩成场景序列，正文更有层次',
+                  style: TextStyle(fontSize: 11),
+                ),
                 value: _expandOutline,
                 onChanged: vm.isGenerating
                     ? null
@@ -587,13 +643,11 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                     constraints: const BoxConstraints(maxHeight: 160),
                     padding: const EdgeInsets.all(AppTokens.s2 + 2),
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(AppTokens.r2),
-                      border: Border.all(
-                        color: Theme.of(context).dividerColor,
-                      ),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: SingleChildScrollView(
                       reverse: true,
@@ -602,8 +656,7 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.6,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -619,8 +672,10 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 const SizedBox(height: AppTokens.s3),
                 Container(
                   width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(AppTokens.r2),
@@ -629,8 +684,7 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                     '🧠 ${vm.memoryNote}',
                     style: TextStyle(
                       fontSize: 13,
-                      color:
-                          Theme.of(context).colorScheme.onPrimaryContainer,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ),
@@ -647,13 +701,11 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                     constraints: const BoxConstraints(maxHeight: 160),
                     padding: const EdgeInsets.all(AppTokens.s2 + 2),
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(AppTokens.r2),
-                      border: Border.all(
-                        color: Theme.of(context).dividerColor,
-                      ),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: SingleChildScrollView(
                       child: Text(
@@ -661,8 +713,7 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.6,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -670,8 +721,10 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 ],
               ] else if (vm.error != null) ...<Widget>[
                 const SizedBox(height: AppTokens.s3),
-                Text(vm.error!,
-                    style: TextStyle(color: AppInk.of(context).danger)),
+                Text(
+                  vm.error!,
+                  style: TextStyle(color: AppInk.of(context).danger),
+                ),
                 if (vm.previewText != null &&
                     vm.previewText!.trim().isNotEmpty) ...<Widget>[
                   const SizedBox(height: 8),
@@ -685,13 +738,11 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                     constraints: const BoxConstraints(maxHeight: 160),
                     padding: const EdgeInsets.all(AppTokens.s2 + 2),
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(AppTokens.r2),
-                      border: Border.all(
-                        color: Theme.of(context).dividerColor,
-                      ),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: SingleChildScrollView(
                       child: Text(
@@ -699,8 +750,7 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.6,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -714,8 +764,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
       actions: <Widget>[
         if (vm.isGenerating)
           TextButton(
-            onPressed: () =>
-                ref.read(generateViewModelProvider(widget.novel.id).notifier).cancel(),
+            onPressed: () => ref
+                .read(generateViewModelProvider(widget.novel.id).notifier)
+                .cancel(),
             child: const Text('取消'),
           )
         else
@@ -724,10 +775,7 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
             child: const Text('关闭'),
           ),
         if (!vm.isGenerating)
-          FilledButton(
-            onPressed: _submit,
-            child: const Text('开始生成'),
-          ),
+          FilledButton(onPressed: _submit, child: const Text('开始生成')),
       ],
     );
   }

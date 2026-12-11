@@ -23,17 +23,17 @@ void main() {
         sleep: rec.call,
       );
       int calls = 0;
-      final String out = await p.run(
-        (int attempt) async {
-          calls++;
-          if (attempt == 0) {
-            throw const LlmTransportException('限流',
-                statusCode: 429, retryable: true);
-          }
-          return 'ok';
-        },
-        isRetryable: LlmHttpErrors.retryable,
-      );
+      final String out = await p.run((int attempt) async {
+        calls++;
+        if (attempt == 0) {
+          throw const LlmTransportException(
+            '限流',
+            statusCode: 429,
+            retryable: true,
+          );
+        }
+        return 'ok';
+      }, isRetryable: LlmHttpErrors.retryable);
       expect(out, 'ok');
       expect(calls, 2);
       expect(rec.waits, const <Duration>[Duration(milliseconds: 900)]);
@@ -42,17 +42,20 @@ void main() {
     test('不可重试的错误立刻抛出，一次都不等', () async {
       final _Recorder rec = _Recorder();
       final RetryPolicy p = RetryPolicy(
-          maxAttempts: 4, baseBackoff: const Duration(seconds: 1), sleep: rec.call);
+        maxAttempts: 4,
+        baseBackoff: const Duration(seconds: 1),
+        sleep: rec.call,
+      );
       int calls = 0;
       await expectLater(
-        p.run(
-          (int attempt) async {
-            calls++;
-            throw const LlmTransportException('密钥无效',
-                statusCode: 401, retryable: false);
-          },
-          isRetryable: LlmHttpErrors.retryable,
-        ),
+        p.run((int attempt) async {
+          calls++;
+          throw const LlmTransportException(
+            '密钥无效',
+            statusCode: 401,
+            retryable: false,
+          );
+        }, isRetryable: LlmHttpErrors.retryable),
         throwsA(isA<LlmTransportException>()),
       );
       expect(calls, 1);
@@ -71,8 +74,11 @@ void main() {
       try {
         await p.run((int attempt) async {
           calls++;
-          throw LlmTransportException('第 $attempt 次失败',
-              statusCode: 503, retryable: true);
+          throw LlmTransportException(
+            '第 $attempt 次失败',
+            statusCode: 503,
+            retryable: true,
+          );
         }, isRetryable: LlmHttpErrors.retryable);
       } catch (e) {
         caught = e;
@@ -100,13 +106,19 @@ void main() {
         baseBackoff: Duration(milliseconds: 500),
         maxBackoff: Duration(seconds: 10),
       );
-      expect(p.backoffFor(0, serverHint: const Duration(seconds: 6)),
-          const Duration(seconds: 6));
-      expect(p.backoffFor(0, serverHint: const Duration(minutes: 9)),
-          const Duration(seconds: 10));
+      expect(
+        p.backoffFor(0, serverHint: const Duration(seconds: 6)),
+        const Duration(seconds: 6),
+      );
+      expect(
+        p.backoffFor(0, serverHint: const Duration(minutes: 9)),
+        const Duration(seconds: 10),
+      );
       // 0 秒（有些网关这么回）不该被当成有效提示。
-      expect(p.backoffFor(1, serverHint: Duration.zero),
-          const Duration(milliseconds: 1000));
+      expect(
+        p.backoffFor(1, serverHint: Duration.zero),
+        const Duration(milliseconds: 1000),
+      );
     });
 
     test('抖动只在 0~25% 之间，且同种子可复现', () {
@@ -131,18 +143,26 @@ void main() {
       final _Recorder rec = _Recorder();
       final List<String> notes = <String>[];
       final RetryPolicy p = RetryPolicy(
-          maxAttempts: 2,
-          baseBackoff: const Duration(milliseconds: 300),
-          sleep: rec.call);
-      await p.run((int attempt) async {
-        if (attempt == 0) {
-          throw const LlmTransportException('忙',
-              statusCode: 429, retryable: true);
-        }
-        return 1;
-      }, isRetryable: LlmHttpErrors.retryable,
-          onRetry: (int a, Duration d, Object e) =>
-              notes.add('$a|${d.inMilliseconds}|${(e as LlmTransportException).statusCode}'));
+        maxAttempts: 2,
+        baseBackoff: const Duration(milliseconds: 300),
+        sleep: rec.call,
+      );
+      await p.run(
+        (int attempt) async {
+          if (attempt == 0) {
+            throw const LlmTransportException(
+              '忙',
+              statusCode: 429,
+              retryable: true,
+            );
+          }
+          return 1;
+        },
+        isRetryable: LlmHttpErrors.retryable,
+        onRetry: (int a, Duration d, Object e) => notes.add(
+          '$a|${d.inMilliseconds}|${(e as LlmTransportException).statusCode}',
+        ),
+      );
       expect(notes, <String>['0|300|429']);
     });
   });
@@ -170,8 +190,9 @@ void main() {
     test('HTTP-date 已过期时给 0（而不是负数等待）', () {
       final DateTime now = DateTime.utc(1994, 11, 6, 8, 50, 0);
       expect(
-          RetryPolicy.parseRetryAfter('Sun, 06 Nov 1994 08:49:37 GMT', now: now),
-          Duration.zero);
+        RetryPolicy.parseRetryAfter('Sun, 06 Nov 1994 08:49:37 GMT', now: now),
+        Duration.zero,
+      );
     });
 
     test('HTTP-date 在未来时给出正差值', () {
@@ -183,8 +204,10 @@ void main() {
     });
 
     test('HttpDate 只认 IMF-fixdate，乱码返回 null', () {
-      expect(HttpDate.tryParse('Sun, 06 Nov 1994 08:49:37 GMT')!.toUtc(),
-          DateTime.utc(1994, 11, 6, 8, 49, 37));
+      expect(
+        HttpDate.tryParse('Sun, 06 Nov 1994 08:49:37 GMT')!.toUtc(),
+        DateTime.utc(1994, 11, 6, 8, 49, 37),
+      );
       expect(HttpDate.tryParse('06 Nov 1994'), isNull);
       expect(HttpDate.tryParse('Sun, 06 Xyz 1994 08:49:37 GMT'), isNull);
     });
@@ -205,38 +228,47 @@ void main() {
     });
 
     test('401 不可重试，且不会把整页 HTML 甩给作者', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(401, '<html>${'x' * 5000}</html>');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        401,
+        '<html>${'x' * 5000}</html>',
+      );
       expect(e.retryable, isFalse);
       expect(e.message, contains('API 密钥无效'));
       expect(e.message.length, lessThan(260));
     });
 
     test('连接层错误：证书问题不重试，拒绝连接可重试', () {
-      final LlmTransportException tls = LlmHttpErrors
-          .transport(Exception('Handshake failed: certificate verify failed'));
+      final LlmTransportException tls = LlmHttpErrors.transport(
+        Exception('Handshake failed: certificate verify failed'),
+      );
       expect(tls.message, contains('证书'));
       expect(tls.retryable, isFalse);
 
-      final LlmTransportException refused =
-          LlmHttpErrors.transport(const SocketException('Connection refused'));
+      final LlmTransportException refused = LlmHttpErrors.transport(
+        const SocketException('Connection refused'),
+      );
       expect(refused.retryable, isTrue);
 
       final LlmTransportException dns = LlmHttpErrors.transport(
-          const SocketException('Failed host lookup: api.example.com'));
+        const SocketException('Failed host lookup: api.example.com'),
+      );
       expect(dns.message, contains('域名解析失败'));
     });
 
     test('retryable() 只认带标记的传输异常', () {
       expect(LlmHttpErrors.retryable(const EngineException('x')), isFalse);
       expect(
-          LlmHttpErrors.retryable(
-              const LlmTransportException('x', retryable: true)),
-          isTrue);
+        LlmHttpErrors.retryable(
+          const LlmTransportException('x', retryable: true),
+        ),
+        isTrue,
+      );
       expect(
-          LlmHttpErrors.retryable(
-              const LlmTransportException('x', retryable: false)),
-          isFalse);
+        LlmHttpErrors.retryable(
+          const LlmTransportException('x', retryable: false),
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -253,8 +285,11 @@ void main() {
         p.run(
           (int attempt) async {
             calls++;
-            throw const LlmTransportException('限流',
-                statusCode: 429, retryable: true);
+            throw const LlmTransportException(
+              '限流',
+              statusCode: 429,
+              retryable: true,
+            );
           },
           isRetryable: LlmHttpErrors.retryable,
           isCancelled: () => true,
@@ -276,18 +311,18 @@ void main() {
       );
       final Future<void> pending = p.run<void>(
         (int attempt) async {
-          throw const LlmTransportException('限流',
-              statusCode: 429, retryable: true);
+          throw const LlmTransportException(
+            '限流',
+            statusCode: 429,
+            retryable: true,
+          );
         },
         isRetryable: LlmHttpErrors.retryable,
         isCancelled: () => cancelled,
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
       cancelled = true;
-      await expectLater(
-        pending,
-        throwsA(isA<GenerationCancelledException>()),
-      );
+      await expectLater(pending, throwsA(isA<GenerationCancelledException>()));
     });
 
     test('取消发生在第二次失败后：第一次退避照常，第二次失败即中断', () async {
@@ -302,8 +337,11 @@ void main() {
         p.run(
           (int attempt) async {
             calls++;
-            throw const LlmTransportException('服务端错误',
-                statusCode: 500, retryable: true);
+            throw const LlmTransportException(
+              '服务端错误',
+              statusCode: 500,
+              retryable: true,
+            );
           },
           isRetryable: LlmHttpErrors.retryable,
           isCancelled: () => calls >= 2,

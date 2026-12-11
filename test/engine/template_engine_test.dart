@@ -161,9 +161,36 @@ void main() {
       const engine = TemplateEngine();
       // 闸门冲突标记词表（fanqie_gate_checker._conflict 的子集）。
       const List<String> conflictMarks = <String>[
-        '吼', '骂', '砸', '押', '欠', '逐', '抢', '抓', '审', '封门', '退婚',
-        '断', '碎', '伤', '血', '死', '遗物', '最后', '偿命', '让位', '除名',
-        '罚', '跪', '赔', '欠条', '警告', '期限', '当场', '拉走', '抬走',
+        '吼',
+        '骂',
+        '砸',
+        '押',
+        '欠',
+        '逐',
+        '抢',
+        '抓',
+        '审',
+        '封门',
+        '退婚',
+        '断',
+        '碎',
+        '伤',
+        '血',
+        '死',
+        '遗物',
+        '最后',
+        '偿命',
+        '让位',
+        '除名',
+        '罚',
+        '跪',
+        '赔',
+        '欠条',
+        '警告',
+        '期限',
+        '当场',
+        '拉走',
+        '抬走',
       ];
       for (final double level in <double>[0.1, 0.4, 0.7, 0.95]) {
         final result = await engine.generate(
@@ -199,8 +226,11 @@ void main() {
         int han(String s) => RegExp(r'[\u4e00-\u9fff]').allMatches(s).length;
         final int total = han(text);
         final double ratio = total == 0 ? 0 : han(inner.toString()) / total;
-        expect(ratio, greaterThanOrEqualTo(0.18),
-            reason: 'randomLevel=$level：对白字数占比 ${ratio.toStringAsFixed(3)}');
+        expect(
+          ratio,
+          greaterThanOrEqualTo(0.18),
+          reason: 'randomLevel=$level：对白字数占比 ${ratio.toStringAsFixed(3)}',
+        );
       }
     });
 
@@ -214,8 +244,10 @@ void main() {
           ? first.content.substring(first.content.length - 300)
           : first.content;
       final GenerationResult second = await engine.generate(
-        _buildConfig(targetWords: 1500, randomLevel: 0.35)
-            .copyWith(continuation: tail),
+        _buildConfig(
+          targetWords: 1500,
+          randomLevel: 0.35,
+        ).copyWith(continuation: tail),
         _buildContext(),
       );
       final Iterable<String> tailSentences = tail
@@ -223,8 +255,7 @@ void main() {
           .map((String s) => s.trim())
           .where((String s) => s.length >= 10);
       for (final String s in tailSentences) {
-        expect(second.content.contains(s), isFalse,
-            reason: '续写章复用了上一章结尾句：$s');
+        expect(second.content.contains(s), isFalse, reason: '续写章复用了上一章结尾句：$s');
       }
     });
 
@@ -244,14 +275,17 @@ void main() {
       // 不允许单一开头吃掉超过 1/3 的段落。
       final Map<String, int> prefixCount = <String, int>{};
       for (final String p in paragraphs) {
-        final String prefix =
-            p.length >= 4 ? p.substring(0, 4) : p.padRight(4);
+        final String prefix = p.length >= 4 ? p.substring(0, 4) : p.padRight(4);
         prefixCount[prefix] = (prefixCount[prefix] ?? 0) + 1;
       }
-      final int maxFreq =
-          prefixCount.values.reduce((int a, int b) => a > b ? a : b);
-      expect(maxFreq * 3, lessThanOrEqualTo(paragraphs.length + 2),
-          reason: '单一开头频率过高：$prefixCount');
+      final int maxFreq = prefixCount.values.reduce(
+        (int a, int b) => a > b ? a : b,
+      );
+      expect(
+        maxFreq * 3,
+        lessThanOrEqualTo(paragraphs.length + 2),
+        reason: '单一开头频率过高：$prefixCount',
+      );
     });
 
     test('小型目标产出为正且不超限（引擎容量内的稳健断言）', () async {
@@ -284,13 +318,15 @@ void main() {
       // 拿同一随机序列，生成节奏/句式/人物出场完全同构的「换皮章节」。
       const engine = TemplateEngine();
       final r1 = await engine.generate(
-        _buildConfig(targetWords: 500)
-            .copyWith(continuation: '上一章结尾：他握紧了手中的剑。'),
+        _buildConfig(
+          targetWords: 500,
+        ).copyWith(continuation: '上一章结尾：他握紧了手中的剑。'),
         _buildContext(),
       );
       final r2 = await engine.generate(
-        _buildConfig(targetWords: 500)
-            .copyWith(continuation: '上一章结尾：她转身走进了雨里。'),
+        _buildConfig(
+          targetWords: 500,
+        ).copyWith(continuation: '上一章结尾：她转身走进了雨里。'),
         _buildContext(),
       );
       expect(r1.content, isNot(equals(r2.content)));
@@ -352,8 +388,10 @@ void main() {
           ? first.content.substring(first.content.length - 300)
           : first.content;
       final GenerationResult result = await engine.generate(
-        _buildConfig(targetWords: 800, randomLevel: 0.4)
-            .copyWith(continuation: tail),
+        _buildConfig(
+          targetWords: 800,
+          randomLevel: 0.4,
+        ).copyWith(continuation: tail),
         _buildContext(),
       );
       final List<String> paras = result.content
@@ -376,18 +414,23 @@ void main() {
       final Set<String> all = TemplateEngine.hintLeadIns.toSet();
       final Set<String> ante = TemplateEngine.antecedentLeadIns.toSet();
       final Set<String> start = TemplateEngine.chapterStartLeadIns.toSet();
-      expect(all.length, TemplateEngine.hintLeadIns.length,
-          reason: 'hintLeadIns 存在重复条目');
-      expect(ante.length, TemplateEngine.antecedentLeadIns.length,
-          reason: 'antecedentLeadIns 存在重复条目');
+      expect(
+        all.length,
+        TemplateEngine.hintLeadIns.length,
+        reason: 'hintLeadIns 存在重复条目',
+      );
+      expect(
+        ante.length,
+        TemplateEngine.antecedentLeadIns.length,
+        reason: 'antecedentLeadIns 存在重复条目',
+      );
       expect(
         ante.difference(all),
         isEmpty,
         reason: 'antecedentLeadIns 里有不在引导语池的条目——打字错误会让章首规则静默失效',
       );
       expect(start.intersection(ante), isEmpty, reason: '章首池与前指池重叠');
-      expect(start.union(ante), all,
-          reason: '二划分不完整：有条目既不在章首池也不在前指池');
+      expect(start.union(ante), all, reason: '二划分不完整：有条目既不在章首池也不在前指池');
       expect(start, isNotEmpty, reason: '章首池为空会让章首退化成无引导语');
     });
 
@@ -404,10 +447,9 @@ void main() {
 
       // 显式指定主角名时必须原样沿用（承接口径）。
       final GenerationResult r2 = await engine.generate(
-        _buildConfig(targetWords: 600).copyWith(
-          protagonistName: hero,
-          continuation: '上一章结尾：他握紧了手中的剑。',
-        ),
+        _buildConfig(
+          targetWords: 600,
+        ).copyWith(protagonistName: hero, continuation: '上一章结尾：他握紧了手中的剑。'),
         _buildContext(),
       );
       expect((r2.usedConfig.protagonistName ?? '').trim(), equals(hero));

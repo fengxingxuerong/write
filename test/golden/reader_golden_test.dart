@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,10 +50,14 @@ void main() {
 
       // 正文限宽：桌面宽窗口下正文块必须被夹住——不限宽一行会到 60+ 字，
       // 眼睛回到下一行找不到起点。这条断言就是那处修复的哨兵。
-      final double w =
-          tester.getSize(find.byKey(const Key('reader-body'))).width;
-      expect(w, lessThanOrEqualTo(AppTokens.maxWidthReading),
-          reason: '正文宽度必须被 maxWidthReading 夹住');
+      final double w = tester
+          .getSize(find.byKey(const Key('reader-body')))
+          .width;
+      expect(
+        w,
+        lessThanOrEqualTo(AppTokens.maxWidthReading),
+        reason: '正文宽度必须被 maxWidthReading 夹住',
+      );
 
       // 阅读进度条存在。
       expect(find.byType(LinearProgressIndicator), findsWidgets);
@@ -61,7 +65,9 @@ void main() {
   }
 
   testWidgets('golden：阅读器三主题截图对比（仅本地）', (WidgetTester tester) async {
-    if (!record) return;
+    if (!record) {
+      return;
+    }
     for (final (String name, ReaderTheme theme) in themes) {
       await _pumpReader(tester, novel: novel, theme: theme, width: 1280);
       await expectLater(
@@ -85,7 +91,7 @@ Future<void> _pumpReader(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: <Override>[
+      overrides: [
         // 直接灌状态：真实 controller 会在构造时发起读盘，而 fake-async 下
         // 文件 IO 不会完成，state 就停在我们设的初始值上。
         readerSettingsProvider.overrideWith(
@@ -103,8 +109,9 @@ Future<void> _pumpReader(
 
   // 兜底：无论是「读盘完成把 state 覆盖回默认」还是别的时序，这里从容器
   // 重设一次，把主题钉死（update 只改内存状态，落盘失败不影响断言）。
-  final ProviderContainer container =
-      ProviderScope.containerOf(tester.element(find.byType(ReaderPage)));
+  final ProviderContainer container = ProviderScope.containerOf(
+    tester.element(find.byType(ReaderPage)),
+  );
   container
       .read(readerSettingsProvider.notifier)
       .update(ReaderSettings(theme: theme));
@@ -114,7 +121,7 @@ Future<void> _pumpReader(
 /// 直接灌状态的阅读设置（不读盘）。
 class _StubReaderSettings extends ReaderSettingsController {
   _StubReaderSettings(ReaderSettings initial)
-      : super(ReaderSettingsRepository(Directory.systemTemp.path)) {
+    : super(ReaderSettingsRepository(Directory.systemTemp.path)) {
     state = initial;
   }
 }
@@ -148,15 +155,15 @@ Future<void> _loadCjkFonts() async {
 Novel _sampleNovel() {
   final DateTime t = DateTime(2026, 10, 1);
   Chapter ch(int order, String title, String content) => Chapter(
-        id: 'c$order',
-        novelId: 'n1',
-        title: title,
-        order: order,
-        content: content,
-        outline: '本章大纲',
-        createdAt: t,
-        updatedAt: t,
-      );
+    id: 'c$order',
+    novelId: 'n1',
+    title: title,
+    order: order,
+    content: content,
+    outline: '本章大纲',
+    createdAt: t,
+    updatedAt: t,
+  );
   return Novel(
     id: 'n1',
     title: '碎星航线',

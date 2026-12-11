@@ -664,10 +664,18 @@ class FanqieGateChecker {
 
     void push(String raw) {
       final String t = raw.trim().replaceAll(_termTail, '');
-      if (!_han.hasMatch(t)) return;
-      if (t.length < 2 || t.length > 12) return;
-      if (generic.contains(t)) return;
-      if (!_termOk.hasMatch(t)) return;
+      if (!_han.hasMatch(t)) {
+        return;
+      }
+      if (t.length < 2 || t.length > 12) {
+        return;
+      }
+      if (generic.contains(t)) {
+        return;
+      }
+      if (!_termOk.hasMatch(t)) {
+        return;
+      }
       if (out.length < 14) out.add(t);
     }
 
@@ -703,7 +711,9 @@ class FanqieGateChecker {
       if (g != null) quoted += _hanCount(g);
     }
     final int total = _hanCount(text);
-    if (total == 0) return 0;
+    if (total == 0) {
+      return 0;
+    }
     return quoted / total;
   }
 
@@ -722,13 +732,21 @@ class FanqieGateChecker {
     int bad = 0;
     int counted = 0;
     for (final String p in list) {
-      if (_hanCount(p) < 40) continue;
+      if (_hanCount(p) < 40) {
+        continue;
+      }
       counted++;
-      if (p.contains('“') || p.contains('"') || p.contains('「')) continue;
-      if (_drive.any(p.contains)) continue;
+      if (p.contains('“') || p.contains('"') || p.contains('「')) {
+        continue;
+      }
+      if (_drive.any(p.contains)) {
+        continue;
+      }
       bad++;
     }
-    if (counted == 0) return (ratio: 0.0, counted: 0);
+    if (counted == 0) {
+      return (ratio: 0.0, counted: 0);
+    }
     return (ratio: bad * 100.0 / counted, counted: counted);
   }
 
@@ -779,7 +797,9 @@ class FanqieGateChecker {
         final int lj = gj.length;
         // 尺寸预筛：Jaccard ≤ min(|A|,|B|)/max(|A|,|B|)，尺寸差超 15% 的段落对
         // 数学上到不了 0.85，直接跳过集合比对（长章段落多时省掉大部分配对）。
-        if (lj < li ? lj * 100 < li * 85 : li * 100 < lj * 85) continue;
+        if (lj < li ? lj * 100 < li * 85 : li * 100 < lj * 85) {
+          continue;
+        }
         if (_jaccardOf(gj, gi) >= 0.85) {
           final String p = longParas[i];
           return (
@@ -807,7 +827,9 @@ class FanqieGateChecker {
   static List<List<int>> _dupSpans(String t) {
     final int n = t.length;
     final List<List<int>> spans = <List<int>>[];
-    if (n < _intraGram) return spans;
+    if (n < _intraGram) {
+      return spans;
+    }
     final Map<int, List<int>> seen = <int, List<int>>{};
     int h = 0;
     for (int k = 0; k < _intraGram; k++) {
@@ -876,7 +898,9 @@ class FanqieGateChecker {
     final String g = genre.trim();
     final bool lock =
         g.isNotEmpty && _ancientGenres.any((String a) => g.contains(a));
-    if (!lock) return (level: '', hits: <String>[], count: 0);
+    if (!lock) {
+      return (level: '', hits: <String>[], count: 0);
+    }
     // 现代词表 36 个，旧实现是逐个 contains 扫全文；先过 TextIndex 把必然
     // 不命中的词挡掉（命中集合与顺序不变，只省扫描）。
     // [index] 由 [check] 传入时复用本章已建的索引，避免重复全码元扫描。
@@ -886,8 +910,12 @@ class FanqieGateChecker {
     for (final String w in hits) {
       count += _countOccurrences(text, w);
     }
-    if (hits.length >= 3) return (level: '重写', hits: hits, count: count);
-    if (hits.isNotEmpty) return (level: '修改', hits: hits, count: count);
+    if (hits.length >= 3) {
+      return (level: '重写', hits: hits, count: count);
+    }
+    if (hits.isNotEmpty) {
+      return (level: '修改', hits: hits, count: count);
+    }
     return (level: '', hits: <String>[], count: 0);
   }
 
@@ -902,18 +930,26 @@ class FanqieGateChecker {
     int maxWords = 260,
   }) {
     final String p = patch.trim();
-    if (p.isEmpty) return '空产出';
-    if (_hanCount(p) > maxWords) return '超长（${_hanCount(p)} 字 > $maxWords）';
+    if (p.isEmpty) {
+      return '空产出';
+    }
+    if (_hanCount(p) > maxWords) {
+      return '超长（${_hanCount(p)} 字 > $maxWords）';
+    }
     final List<String> leak = <String>[
       ..._leak.where(p.contains),
       ..._metaTalk.where(p.contains),
     ];
-    if (leak.isNotEmpty) return '指令/元话语残留「${leak.first}」';
+    if (leak.isNotEmpty) {
+      return '指令/元话语残留「${leak.first}」';
+    }
     final ({String level, List<String> hits, int count}) gd = genreDrift(
       p,
       genre,
     );
-    if (gd.level.isNotEmpty) return '题材漂移：${gd.hits.take(3).join('、')}';
+    if (gd.level.isNotEmpty) {
+      return '题材漂移：${gd.hits.take(3).join('、')}';
+    }
     if (baseText.trim().isNotEmpty) {
       final String flatP = p.replaceAll(_ws, '');
       final String base = baseText.replaceAll(_ws, '');
@@ -949,7 +985,9 @@ class FanqieGateChecker {
   /// 并集用容斥 |A∪B| = |A|+|B|-|A∩B| 算，省掉 `A.union(B)` 每次新建临时集合；
   /// 交集遍历较小集合，计数与旧 `A.intersection(B).length` 完全一致。
   static double _jaccardOf(Set<int> ga, Set<int> gb) {
-    if (ga.isEmpty || gb.isEmpty) return 0.0;
+    if (ga.isEmpty || gb.isEmpty) {
+      return 0.0;
+    }
     final Set<int> small = ga.length <= gb.length ? ga : gb;
     final Set<int> large = identical(small, ga) ? gb : ga;
     int inter = 0;
@@ -961,12 +999,16 @@ class FanqieGateChecker {
 
   /// 子串出现次数。
   static int _countOccurrences(String text, String needle) {
-    if (needle.isEmpty) return 0;
+    if (needle.isEmpty) {
+      return 0;
+    }
     int count = 0;
     int i = 0;
     while (true) {
       final int found = text.indexOf(needle, i);
-      if (found < 0) break;
+      if (found < 0) {
+        break;
+      }
       count++;
       i = found + needle.length;
     }
@@ -1010,22 +1052,32 @@ class FanqieGateChecker {
   /// 专名池是大纲 world 里的完整短语（「星洲奥体中心」），正文可能写「星洲青训基地」；
   /// 「体能师老韩」正文写「老韩」。整串包含会把接住设定的正文误判为跑题。
   static bool _termHit(String text, String term) {
-    if (term.isEmpty || text.isEmpty) return false;
-    if (text.contains(term)) return true;
+    if (term.isEmpty || text.isEmpty) {
+      return false;
+    }
+    if (text.contains(term)) {
+      return true;
+    }
     for (int i = 0; i + 3 <= term.length; i++) {
-      if (text.contains(term.substring(i, i + 3))) return true;
+      if (text.contains(term.substring(i, i + 3))) {
+        return true;
+      }
     }
     return term.length >= 2 && text.contains(term.substring(term.length - 2));
   }
 
   static int _countAny(String text, List<String> words, {TextIndex? index}) {
-    if (words.isEmpty || text.isEmpty) return 0;
+    if (words.isEmpty || text.isEmpty) {
+      return 0;
+    }
     // 主动/被动句词表各数十词，逐词 indexOf 扫全文；先挡掉必然不命中的词。
     // [index] 由 [check] 传入时复用本章已建的索引。
     final TextIndex idx = index ?? TextIndex(text);
     int n = 0;
     for (final String w in words) {
-      if (!idx.mayContain(w)) continue;
+      if (!idx.mayContain(w)) {
+        continue;
+      }
       int i = text.indexOf(w);
       while (i != -1) {
         n++;
@@ -1040,7 +1092,9 @@ class FanqieGateChecker {
     final List<String> pool = sentences
         .where((String s) => s.length >= 10)
         .toList();
-    if (pool.isEmpty) return 0;
+    if (pool.isEmpty) {
+      return 0;
+    }
     final Set<String> seen = <String>{};
     int dup = 0;
     for (final String s in pool) {
@@ -1061,7 +1115,9 @@ class FanqieGateChecker {
     }
 
     final Set<String> ga = grams(a);
-    if (ga.isEmpty) return 0;
+    if (ga.isEmpty) {
+      return 0;
+    }
     final Set<String> gb = grams(b);
     return ga.intersection(gb).length * 100.0 / ga.length;
   }
@@ -1091,12 +1147,16 @@ class FanqieGateChecker {
   /// `indexOf` 循环不复制任何内容，计数口径与 split 完全一致（非重叠、
   /// 空串已由调用方拦掉）。
   static int _countOccur(String text, String needle) {
-    if (needle.isEmpty) return 0;
+    if (needle.isEmpty) {
+      return 0;
+    }
     int n = 0;
     int i = 0;
     while (true) {
       final int found = text.indexOf(needle, i);
-      if (found < 0) break;
+      if (found < 0) {
+        break;
+      }
       n++;
       i = found + needle.length;
     }
@@ -1109,7 +1169,9 @@ class FanqieGateChecker {
       final String nm = m.group(1)!;
       final bool isName =
           _surnameSet.contains(nm.isEmpty ? '' : nm[0]) || nm == protagonist;
-      if (!isName) continue;
+      if (!isName) {
+        continue;
+      }
       cnt[nm] = (cnt[nm] ?? 0) + 1;
     }
     final List<String> hot = cnt.entries
@@ -1146,7 +1208,9 @@ class FanqieGateChecker {
     final TextIndex idx = index ?? TextIndex(text);
     _extraRedline.forEach((String cat, List<String> words) {
       for (final String w in words) {
-        if (!idx.mayContain(w)) continue;
+        if (!idx.mayContain(w)) {
+          continue;
+        }
         int i = text.indexOf(w);
         while (i != -1) {
           final String wide = _window(text, i, w.length);

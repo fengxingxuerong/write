@@ -41,8 +41,9 @@ void main() {
           ),
         },
       );
-      final AiPipelineConfig restored =
-          AiPipelineConfig.fromJson(config.toJson());
+      final AiPipelineConfig restored = AiPipelineConfig.fromJson(
+        config.toJson(),
+      );
       expect(restored.totalWords, 50000);
       expect(restored.genre, '悬疑');
       expect(restored.useEditor, isFalse);
@@ -53,21 +54,24 @@ void main() {
 
   group('AiPipelineTask', () {
     test('序列化往返一致（含章节与日志）', () {
-      final AiPipelineTask task = AiPipelineTask(
-        id: '123',
-        config: const AiPipelineConfig(totalWords: 10000),
-        createdAt: DateTime(2026, 9, 5),
-      )
-        ..addLog('测试日志')
-        ..chapters.add(const PipelineChapter(
-          idx: 1,
-          title: '第一章',
-          content: '正文内容',
-          rawWords: 3,
-          words: 4,
-          issues: <String>['冲突1'],
-        ))
-        ..totalWords = 4;
+      final AiPipelineTask task =
+          AiPipelineTask(
+              id: '123',
+              config: const AiPipelineConfig(totalWords: 10000),
+              createdAt: DateTime(2026, 9, 5),
+            )
+            ..addLog('测试日志')
+            ..chapters.add(
+              const PipelineChapter(
+                idx: 1,
+                title: '第一章',
+                content: '正文内容',
+                rawWords: 3,
+                words: 4,
+                issues: <String>['冲突1'],
+              ),
+            )
+            ..totalWords = 4;
       final AiPipelineTask restored = AiPipelineTask.fromJson(task.toJson());
       expect(restored.id, '123');
       expect(restored.chapterCount, 1);
@@ -159,14 +163,14 @@ void main() {
   // ================================================================
   group('PipelineChapter 场景残缺记账', () {
     PipelineChapter make({int planned = 4, int written = 4}) => PipelineChapter(
-          idx: 1,
-          title: '残缺章',
-          content: '正文',
-          rawWords: 2000,
-          words: 1900,
-          scenesPlanned: planned,
-          scenesWritten: written,
-        );
+      idx: 1,
+      title: '残缺章',
+      content: '正文',
+      rawWords: 2000,
+      words: 1900,
+      scenesPlanned: planned,
+      scenesWritten: written,
+    );
 
     test('场景齐全时不判残缺', () {
       final PipelineChapter c = make();
@@ -188,8 +192,7 @@ void main() {
 
     test('序列化往返保留场景计数', () {
       final PipelineChapter c = make(planned: 4, written: 2);
-      final PipelineChapter back =
-          PipelineChapter.fromJson(c.toJson());
+      final PipelineChapter back = PipelineChapter.fromJson(c.toJson());
       expect(back.scenesPlanned, 4);
       expect(back.scenesWritten, 2);
       expect(back.hasLostScenes, isTrue);

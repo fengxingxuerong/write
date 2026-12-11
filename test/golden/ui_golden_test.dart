@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,31 +38,41 @@ void main() {
   ]) {
     for (final double width in <double>[1560, 1180, 940]) {
       testWidgets(
-          '书架版式体检 · ${brightness == Brightness.dark ? '深色' : '浅色'} @ ${width.toInt()}px',
-          (WidgetTester tester) async {
-        await _pumpShelf(tester, width: width, brightness: brightness, shelf: shelf);
+        '书架版式体检 · ${brightness == Brightness.dark ? '深色' : '浅色'} @ ${width.toInt()}px',
+        (WidgetTester tester) async {
+          await _pumpShelf(
+            tester,
+            width: width,
+            brightness: brightness,
+            shelf: shelf,
+          );
 
-        // 刊头与工具条不能被挤掉。
-        expect(find.text('我的作品'), findsOneWidget);
-        expect(find.text('新建作品'), findsWidgets);
-        // 删除可恢复的入口必须真的在书架上，而不是只写在文档里。
-        expect(
-          find.byTooltip('回收站（删除的作品保留 30 天，可恢复）'),
-          findsOneWidget,
-        );
-        // 空态不该出现（有数据时）。
-        expect(find.text('书架还是空的'), findsNothing);
-        // 6 本书 + 末尾「新建」卡。
-        expect(find.byType(Card), findsNothing); // 不再用裸 Card
-        expect(tester.widgetList<Hoverable>(find.byType(Hoverable)).length,
-            greaterThanOrEqualTo(shelf.length));
-        // 溢出会以异常形式抛出；这里显式断言没有异常。
-        expect(tester.takeException(), isNull);
-      });
+          // 刊头与工具条不能被挤掉。
+          expect(find.text('我的作品'), findsOneWidget);
+          expect(find.text('新建作品'), findsWidgets);
+          // 删除可恢复的入口必须真的在书架上，而不是只写在文档里。
+          expect(find.byTooltip('回收站（删除的作品保留 30 天，可恢复）'), findsOneWidget);
+          // 空态不该出现（有数据时）。
+          expect(find.text('书架还是空的'), findsNothing);
+          // 6 本书 + 末尾「新建」卡。
+          expect(find.byType(Card), findsNothing); // 不再用裸 Card
+          expect(
+            tester.widgetList<Hoverable>(find.byType(Hoverable)).length,
+            greaterThanOrEqualTo(shelf.length),
+          );
+          // 溢出会以异常形式抛出；这里显式断言没有异常。
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
 
     testWidgets('空书架时给出可点的下一步', (WidgetTester tester) async {
-      await _pumpShelf(tester, width: 1280, brightness: brightness, shelf: const []);
+      await _pumpShelf(
+        tester,
+        width: 1280,
+        brightness: brightness,
+        shelf: const [],
+      );
       expect(find.text('书架还是空的'), findsOneWidget);
       expect(find.text('新建作品'), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
@@ -75,7 +85,12 @@ void main() {
     });
 
     testWidgets('搜索能把列表滤到空并给出解释', (WidgetTester tester) async {
-      await _pumpShelf(tester, width: 1280, brightness: brightness, shelf: shelf);
+      await _pumpShelf(
+        tester,
+        width: 1280,
+        brightness: brightness,
+        shelf: shelf,
+      );
       await tester.enterText(find.byType(TextField).first, '不存在的名字');
       await tester.pump();
       expect(find.text('没有符合条件的作品'), findsOneWidget);
@@ -91,7 +106,12 @@ void main() {
       ('light', Brightness.light),
       ('dark', Brightness.dark),
     ]) {
-      await _pumpShelf(tester, width: 1560, brightness: brightness, shelf: shelf);
+      await _pumpShelf(
+        tester,
+        width: 1560,
+        brightness: brightness,
+        shelf: shelf,
+      );
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/shelf_$name.png'),
@@ -122,10 +142,11 @@ Future<void> _pumpShelf(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: <Override>[
+      overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        projectListViewModelProvider
-            .overrideWith((Ref ref) => _StubList(db, shelf)),
+        projectListViewModelProvider.overrideWith(
+          (Ref ref) => _StubList(db, shelf),
+        ),
       ],
       child: MaterialApp(
         theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
@@ -170,7 +191,7 @@ Future<void> _loadCjkFonts() async {
 /// 直接灌状态的列表模型（版式测试不碰磁盘）。
 class _StubList extends ProjectListViewModel {
   _StubList(AppDatabase db, List<NovelSummary> items)
-      : super(NovelRepository(db)) {
+    : super(NovelRepository(db)) {
     state = ProjectListState(novels: items);
   }
 

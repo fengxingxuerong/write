@@ -139,17 +139,17 @@ class _FakeChapterRepo implements ChapterRepository {
 
   /// 供 `_FakeChapterRepo()` 默认使用的空项目（无文风参考）。
   static Novel _defaultNovel() => Novel(
-        id: 'n1',
-        title: '测试书',
-        genre: '玄幻',
-        tone: '热血',
-        targetWordsPerChapter: 3000,
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-        chapters: const <Chapter>[],
-        characters: const <Character>[],
-        worldSettings: const <WorldSetting>[],
-      );
+    id: 'n1',
+    title: '测试书',
+    genre: '玄幻',
+    tone: '热血',
+    targetWordsPerChapter: 3000,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+    chapters: const <Chapter>[],
+    characters: const <Character>[],
+    worldSettings: const <WorldSetting>[],
+  );
 
   final List<Chapter> saved = <Chapter>[];
 
@@ -765,7 +765,7 @@ void main() {
           repo,
           _FakeSettingRepo(),
           'n1',
-          _InjectedRef(
+          () => (
             llm: LlmSettingsState(
               useLlm: true,
               autoMemory: false,
@@ -890,7 +890,8 @@ ContextBundle _bundle() {
 /// 用真 ProviderContainer 提供 llmSettingsProvider（useLlm=false → 不触发记忆）
 /// 与 sensitiveWordsProvider（敏感词检查不炸）。
 /// riverpod 2.6 的 ProviderContainer 不 implements Ref，用 _ContainerRef 包装。
-Ref _fakeRef() {
+({LlmSettingsState llm, SensitiveWordsService sensitive}) Function()
+_fakeRef() {
   final container = ProviderContainer(
     overrides: [
       llmSettingsProvider.overrideWith(
@@ -906,37 +907,10 @@ Ref _fakeRef() {
     ],
   );
   addTearDown(container.dispose);
-  return _ContainerRef(container);
+  return () => (
+    llm: container.read(llmSettingsProvider),
+    sensitive: container.read(sensitiveWordsProvider),
+  );
 }
 
 /// 注入式 Ref：直接返回预构造的 LLM 设置与敏感词服务，绕开异步落盘加载。
-class _InjectedRef implements Ref {
-  _InjectedRef({required this.llm, required this.sensitive});
-
-  final LlmSettingsState llm;
-  final SensitiveWordsService sensitive;
-
-  @override
-  T read<T>(ProviderListenable<T> provider) {
-    if (identical(provider, llmSettingsProvider)) return llm as T;
-    if (identical(provider, sensitiveWordsProvider)) return sensitive as T;
-    throw UnimplementedError('测试不支持的 provider：$provider');
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} 不应被调用');
-}
-
-class _ContainerRef implements Ref {
-  _ContainerRef(this._container);
-
-  final ProviderContainer _container;
-
-  @override
-  T read<T>(ProviderListenable<T> provider) => _container.read(provider);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} 不应被调用');
-}

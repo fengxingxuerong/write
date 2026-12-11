@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/core/utils/text_fmt.dart';
@@ -43,13 +43,17 @@ class _TrashDialogState extends State<_TrashDialog> {
     });
     try {
       final List<TrashEntry> entries = await widget.store.list();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _entries = entries;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _loading = false;
         _error = '$e';
@@ -58,11 +62,15 @@ class _TrashDialogState extends State<_TrashDialog> {
   }
 
   Future<void> _restore(TrashEntry entry) async {
-    if (_busy) return;
+    if (_busy) {
+      return;
+    }
     setState(() => _busy = true);
     try {
       await widget.store.restore(entry);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.success(context, '《${entry.title}》已恢复到书架');
       await _load();
     } catch (e) {
@@ -73,7 +81,9 @@ class _TrashDialogState extends State<_TrashDialog> {
   }
 
   Future<void> _purge(TrashEntry entry) async {
-    if (_busy) return;
+    if (_busy) {
+      return;
+    }
     final bool ok = await showConfirmDialog(
       context,
       title: '永久删除',
@@ -83,11 +93,15 @@ class _TrashDialogState extends State<_TrashDialog> {
       confirmLabel: '永久删除',
       danger: true,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) {
+      return;
+    }
     setState(() => _busy = true);
     try {
       await widget.store.purge(entry);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.info(context, '已永久删除《${entry.title}》');
       await _load();
     } catch (e) {
@@ -98,7 +112,9 @@ class _TrashDialogState extends State<_TrashDialog> {
   }
 
   Future<void> _purgeAll() async {
-    if (_busy || _entries.isEmpty) return;
+    if (_busy || _entries.isEmpty) {
+      return;
+    }
     final bool ok = await showConfirmDialog(
       context,
       title: '清空回收站',
@@ -106,11 +122,15 @@ class _TrashDialogState extends State<_TrashDialog> {
       confirmLabel: '全部删除',
       danger: true,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) {
+      return;
+    }
     setState(() => _busy = true);
     try {
       await widget.store.purgeAll();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.info(context, '回收站已清空');
       await _load();
     } catch (e) {
@@ -196,7 +216,7 @@ class _TrashDialogState extends State<_TrashDialog> {
         Expanded(
           child: ListView.separated(
             itemCount: _entries.length,
-            separatorBuilder: (_, __) => Divider(height: 1, color: ink.divider),
+            separatorBuilder: (_, _) => Divider(height: 1, color: ink.divider),
             itemBuilder: (BuildContext context, int index) {
               final TrashEntry entry = _entries[index];
               return ListTile(

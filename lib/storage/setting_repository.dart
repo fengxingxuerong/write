@@ -42,10 +42,9 @@ class SettingRepository {
         relationships: relationships,
         dialogueStyle: dialogueStyle,
       );
-      await db.writeNovel(novel.copyWith(characters: <Character>[
-        ...novel.characters,
-        ch,
-      ]));
+      await db.writeNovel(
+        novel.copyWith(characters: <Character>[...novel.characters, ch]),
+      );
       return ch;
     });
   }
@@ -54,8 +53,9 @@ class SettingRepository {
   Future<void> updateCharacter(String novelId, Character ch) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      final List<Character> list =
-          novel.characters.map((c) => c.id == ch.id ? ch : c).toList();
+      final List<Character> list = novel.characters
+          .map((c) => c.id == ch.id ? ch : c)
+          .toList();
       await db.writeNovel(novel.copyWith(characters: list));
     });
   }
@@ -64,9 +64,11 @@ class SettingRepository {
   Future<void> deleteCharacter(String novelId, String id) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      await db.writeNovel(novel.copyWith(
-        characters: novel.characters.where((c) => c.id != id).toList(),
-      ));
+      await db.writeNovel(
+        novel.copyWith(
+          characters: novel.characters.where((c) => c.id != id).toList(),
+        ),
+      );
     });
   }
 
@@ -106,10 +108,11 @@ class SettingRepository {
         category: category,
         content: content,
       );
-      await db.writeNovel(novel.copyWith(worldSettings: <WorldSetting>[
-        ...novel.worldSettings,
-        w,
-      ]));
+      await db.writeNovel(
+        novel.copyWith(
+          worldSettings: <WorldSetting>[...novel.worldSettings, w],
+        ),
+      );
       return w;
     });
   }
@@ -118,8 +121,9 @@ class SettingRepository {
   Future<void> updateWorldSetting(String novelId, WorldSetting w) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      final List<WorldSetting> list =
-          novel.worldSettings.map((x) => x.id == w.id ? w : x).toList();
+      final List<WorldSetting> list = novel.worldSettings
+          .map((x) => x.id == w.id ? w : x)
+          .toList();
       await db.writeNovel(novel.copyWith(worldSettings: list));
     });
   }
@@ -128,9 +132,11 @@ class SettingRepository {
   Future<void> deleteWorldSetting(String novelId, String id) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
-      await db.writeNovel(novel.copyWith(
-        worldSettings: novel.worldSettings.where((w) => w.id != id).toList(),
-      ));
+      await db.writeNovel(
+        novel.copyWith(
+          worldSettings: novel.worldSettings.where((w) => w.id != id).toList(),
+        ),
+      );
     });
   }
 }

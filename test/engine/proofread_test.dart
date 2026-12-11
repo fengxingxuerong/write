@@ -39,8 +39,7 @@ void main() {
           reason: '错别字',
         ),
       ];
-      final ProofreadResult r =
-          ProofreadResult.applyFixes(text, issues);
+      final ProofreadResult r = ProofreadResult.applyFixes(text, issues);
       expect(r.revised, equals('他握着剑，剑身泛着光芒。光茫很冷。'));
       expect(r.issues.length, equals(1));
       expect(r.hasIssues, isTrue);
@@ -62,15 +61,16 @@ void main() {
           reason: '助词错误',
         ),
       ];
-      final ProofreadResult r =
-          ProofreadResult.applyFixes(text, issues);
+      final ProofreadResult r = ProofreadResult.applyFixes(text, issues);
       expect(r.revised, equals('光芒在夜风中显得格外坚定。'));
     });
 
     test('无问题时 revised 与原文一致', () {
       const String text = '全文流畅，没有错误。';
-      final ProofreadResult r =
-          ProofreadResult.applyFixes(text, const <ProofreadIssue>[]);
+      final ProofreadResult r = ProofreadResult.applyFixes(
+        text,
+        const <ProofreadIssue>[],
+      );
       expect(r.hasIssues, isFalse);
       expect(r.revised, equals(text));
     });
@@ -91,8 +91,7 @@ void main() {
           reason: '建议精简',
         ),
       ];
-      final ProofreadResult r =
-          ProofreadResult.applyFixes(text, issues);
+      final ProofreadResult r = ProofreadResult.applyFixes(text, issues);
       expect(r.revised, equals(text));
     });
 
@@ -112,8 +111,7 @@ void main() {
           reason: '错别字',
         ),
       ];
-      final ProofreadResult r =
-          ProofreadResult.applyFixes(text, issues);
+      final ProofreadResult r = ProofreadResult.applyFixes(text, issues);
       expect(r.revised, equals('他握着剑，剑身泛着光芒。'));
     });
   });

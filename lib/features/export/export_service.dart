@@ -35,21 +35,21 @@ enum ExportFormat {
 extension ExportFormatExt on ExportFormat {
   /// 显示名。
   String get label => switch (this) {
-        ExportFormat.txt => '纯文本',
-        ExportFormat.markdown => 'Markdown',
-        ExportFormat.epub => 'EPUB 电子书',
-        ExportFormat.docx => 'Word 文档',
-        ExportFormat.backup => 'JSON 备份',
-      };
+    ExportFormat.txt => '纯文本',
+    ExportFormat.markdown => 'Markdown',
+    ExportFormat.epub => 'EPUB 电子书',
+    ExportFormat.docx => 'Word 文档',
+    ExportFormat.backup => 'JSON 备份',
+  };
 
   /// 文件扩展名。
   String get ext => switch (this) {
-        ExportFormat.txt => 'txt',
-        ExportFormat.markdown => 'md',
-        ExportFormat.epub => 'epub',
-        ExportFormat.docx => 'docx',
-        ExportFormat.backup => 'json',
-      };
+    ExportFormat.txt => 'txt',
+    ExportFormat.markdown => 'md',
+    ExportFormat.epub => 'epub',
+    ExportFormat.docx => 'docx',
+    ExportFormat.backup => 'json',
+  };
 }
 
 /// 导出服务：拼接正文并提供保存路径选择（完全离线，零网络）。
@@ -110,15 +110,12 @@ class ExportService {
   }
 
   /// 追加角色与世界观附录。
-  void _appendSettings(
-    StringBuffer buffer,
-    Novel novel,
-    bool markdown,
-  ) {
+  void _appendSettings(StringBuffer buffer, Novel novel, bool markdown) {
     final bool hasChars = novel.characters.isNotEmpty;
     final bool hasWorlds = novel.worldSettings.isNotEmpty;
-    if (!hasChars && !hasWorlds) return;
-
+    if (!hasChars && !hasWorlds) {
+      return;
+    }
     if (markdown) {
       buffer.writeln('---');
       buffer.writeln();
@@ -148,13 +145,21 @@ class ExportService {
           buffer.writeln(head);
         }
         if (ch.traits.isNotEmpty) {
-          buffer.writeln(markdown ? '  - 性格：${ch.traits}' : '  性格：${ch.traits}');
+          buffer.writeln(
+            markdown ? '  - 性格：${ch.traits}' : '  性格：${ch.traits}',
+          );
         }
         if (ch.background.isNotEmpty) {
-          buffer.writeln(markdown ? '  - 背景：${ch.background}' : '  背景：${ch.background}');
+          buffer.writeln(
+            markdown ? '  - 背景：${ch.background}' : '  背景：${ch.background}',
+          );
         }
         if (ch.relationships.isNotEmpty) {
-          buffer.writeln(markdown ? '  - 关系：${ch.relationships}' : '  关系：${ch.relationships}');
+          buffer.writeln(
+            markdown
+                ? '  - 关系：${ch.relationships}'
+                : '  关系：${ch.relationships}',
+          );
         }
         buffer.writeln();
       }
@@ -168,7 +173,8 @@ class ExportService {
         buffer.writeln('【世界观设定】');
       }
       for (final WorldSetting w in novel.worldSettings) {
-        final String head = w.title + (w.category.isNotEmpty ? '（${w.category}）' : '');
+        final String head =
+            w.title + (w.category.isNotEmpty ? '（${w.category}）' : '');
         if (markdown) {
           buffer.writeln('- **$head**：${w.content}');
         } else {
@@ -193,8 +199,10 @@ class ExportService {
 
     final StringBuffer opf = StringBuffer();
     opf.writeln('<?xml version="1.0" encoding="UTF-8"?>');
-    opf.writeln('<package xmlns="http://www.idpf.org/2007/opf" '
-        'version="3.0" unique-identifier="book-id">');
+    opf.writeln(
+      '<package xmlns="http://www.idpf.org/2007/opf" '
+      'version="3.0" unique-identifier="book-id">',
+    );
     opf.writeln('  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">');
     opf.writeln('    <dc:identifier id="book-id">$uuid</dc:identifier>');
     opf.writeln('    <dc:title>${_xml(title)}</dc:title>');
@@ -202,15 +210,23 @@ class ExportService {
     opf.writeln('    <meta property="dcterms:modified">$modified</meta>');
     opf.writeln('  </metadata>');
     opf.writeln('  <manifest>');
-    opf.writeln('    <item id="nav" href="nav.xhtml" '
-        'media-type="application/xhtml+xml" properties="nav"/>');
-    opf.writeln('    <item id="ncx" href="toc.ncx" '
-        'media-type="application/x-dtbncx+xml"/>');
-    opf.writeln('    <item id="css" href="style.css" '
-        'media-type="text/css"/>');
+    opf.writeln(
+      '    <item id="nav" href="nav.xhtml" '
+      'media-type="application/xhtml+xml" properties="nav"/>',
+    );
+    opf.writeln(
+      '    <item id="ncx" href="toc.ncx" '
+      'media-type="application/x-dtbncx+xml"/>',
+    );
+    opf.writeln(
+      '    <item id="css" href="style.css" '
+      'media-type="text/css"/>',
+    );
     for (int i = 0; i < chapters.length; i++) {
-      opf.writeln('    <item id="ch${i + 1}" href="ch${i + 1}.xhtml" '
-          'media-type="application/xhtml+xml"/>');
+      opf.writeln(
+        '    <item id="ch${i + 1}" href="ch${i + 1}.xhtml" '
+        'media-type="application/xhtml+xml"/>',
+      );
     }
     opf.writeln('  </manifest>');
     opf.writeln('  <spine toc="ncx">');
@@ -222,11 +238,12 @@ class ExportService {
 
     final StringBuffer ncx = StringBuffer();
     ncx.writeln('<?xml version="1.0" encoding="UTF-8"?>');
-    ncx.writeln('<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" '
-        'version="2005-1">');
-    ncx.writeln('  <head>');
     ncx.writeln(
-        '    <meta name="dtb:uid" content="$uuid"/>');
+      '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" '
+      'version="2005-1">',
+    );
+    ncx.writeln('  <head>');
+    ncx.writeln('    <meta name="dtb:uid" content="$uuid"/>');
     ncx.writeln('    <meta name="dtb:depth" content="1"/>');
     ncx.writeln('  </head>');
     ncx.writeln('  <docTitle><text>${_xml(title)}</text></docTitle>');
@@ -234,7 +251,8 @@ class ExportService {
     for (int i = 0; i < chapters.length; i++) {
       ncx.writeln('    <navPoint id="nav${i + 1}" playOrder="${i + 1}">');
       ncx.writeln(
-          '      <navLabel><text>${_xml(chapters[i].title)}</text></navLabel>');
+        '      <navLabel><text>${_xml(chapters[i].title)}</text></navLabel>',
+      );
       ncx.writeln('      <content src="ch${i + 1}.xhtml"/>');
       ncx.writeln('    </navPoint>');
     }
@@ -243,17 +261,22 @@ class ExportService {
 
     final StringBuffer nav = StringBuffer();
     nav.writeln('<?xml version="1.0" encoding="UTF-8"?>');
-    nav.writeln('<html xmlns="http://www.w3.org/1999/xhtml" '
-        'xmlns:epub="http://www.idpf.org/2007/ops">');
+    nav.writeln(
+      '<html xmlns="http://www.w3.org/1999/xhtml" '
+      'xmlns:epub="http://www.idpf.org/2007/ops">',
+    );
     nav.writeln('<head><title>${_xml(title)}</title></head>');
     nav.writeln('<body><nav epub:type="toc"><h1>${_xml(title)}</h1><ol>');
     for (int i = 0; i < chapters.length; i++) {
-      nav.writeln('  <li><a href="ch${i + 1}.xhtml">'
-          '${_xml(chapters[i].title)}</a></li>');
+      nav.writeln(
+        '  <li><a href="ch${i + 1}.xhtml">'
+        '${_xml(chapters[i].title)}</a></li>',
+      );
     }
     nav.writeln('</ol></nav></body></html>');
 
-    const String css = 'body { font-family: serif; line-height: 1.8; '
+    const String css =
+        'body { font-family: serif; line-height: 1.8; '
         'margin: 5% 6%; } h1 { font-size: 1.4em; } p { text-indent: 2em; }\n';
 
     // zip 条目：路径 -> 内容。
@@ -299,26 +322,36 @@ class ExportService {
   Uint8List buildDocx(Novel novel, {bool includeSettings = false}) {
     final StringBuffer document = StringBuffer();
     document.writeln('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
-    document.writeln('<w:document '
-        'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">');
+    document.writeln(
+      '<w:document '
+      'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
+    );
     document.writeln('  <w:body>');
     // 书名标题。
-    document.writeln('    <w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr>'
-        '<w:r><w:t>${_xml(novel.title)}</w:t></w:r></w:p>');
+    document.writeln(
+      '    <w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr>'
+      '<w:r><w:t>${_xml(novel.title)}</w:t></w:r></w:p>',
+    );
     // 信息行。
-    document.writeln('    <w:p><w:pPr><w:pStyle w:val="Subtitle"/></w:pPr>'
-        '<w:r><w:t>${_xml('题材：${GenrePresets.get(novel.genre).label} ｜ 基调：${novel.tone}')}</w:t></w:r></w:p>');
+    document.writeln(
+      '    <w:p><w:pPr><w:pStyle w:val="Subtitle"/></w:pPr>'
+      '<w:r><w:t>${_xml('题材：${GenrePresets.get(novel.genre).label} ｜ 基调：${novel.tone}')}</w:t></w:r></w:p>',
+    );
     // 章节。
     for (final Chapter c in _orderedChapters(novel)) {
-      document.writeln('    <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>'
-          '<w:r><w:t>${_xml('第${c.order + 1}章 ${c.title}')}</w:t></w:r></w:p>');
+      document.writeln(
+        '    <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>'
+        '<w:r><w:t>${_xml('第${c.order + 1}章 ${c.title}')}</w:t></w:r></w:p>',
+      );
       // 按空行分段。
       final List<String> paras = c.content
           .split(RegExp(r'\n\s*\n'))
           .where((String p) => p.trim().isNotEmpty)
           .toList();
       for (final String p in paras) {
-        document.writeln('    <w:p><w:r><w:t>${_xml(p.trim())}</w:t></w:r></w:p>');
+        document.writeln(
+          '    <w:p><w:r><w:t>${_xml(p.trim())}</w:t></w:r></w:p>',
+        );
       }
     }
     // 附加入口：角色与世界观附录（复用纯文本拼接，再按行转段落）。
@@ -327,11 +360,14 @@ class ExportService {
       _appendSettings(appendix, novel, false);
       for (final String line in appendix.toString().split('\n')) {
         final String t = line.trim();
-        if (t.isEmpty) continue;
+        if (t.isEmpty) {
+          continue;
+        }
         final bool isHeading = t.startsWith('【') && t.endsWith('】');
         document.writeln(
-            '    <w:p>${isHeading ? '<w:pPr><w:pStyle w:val="Heading2"/></w:pPr>' : ''}'
-            '<w:r><w:t>${_xml(t)}</w:t></w:r></w:p>');
+          '    <w:p>${isHeading ? '<w:pPr><w:pStyle w:val="Heading2"/></w:pPr>' : ''}'
+          '<w:r><w:t>${_xml(t)}</w:t></w:r></w:p>',
+        );
       }
     }
     document.writeln('  </w:body>');
@@ -389,7 +425,9 @@ class ExportService {
   /// 将正文转为 HTML 段落（按空行分段，逐段 <p>）。
   String _bodyHtml(String content) {
     final String trimmed = content.trim();
-    if (trimmed.isEmpty) return '';
+    if (trimmed.isEmpty) {
+      return '';
+    }
     return trimmed
         .split(RegExp(r'\n\s*\n'))
         .where((String p) => p.trim().isNotEmpty)
@@ -406,7 +444,8 @@ class ExportService {
   String _xml(String s) {
     final StringBuffer sb = StringBuffer();
     for (final int r in s.runes) {
-      final bool legal = r == 0x9 ||
+      final bool legal =
+          r == 0x9 ||
           r == 0xA ||
           r == 0xD ||
           (r >= 0x20 && r <= 0xD7FF) ||
@@ -553,27 +592,27 @@ class ExportService {
   }) async {
     final (Uint8List bytes, String suggested, String ext) = switch (format) {
       ExportFormat.epub => (
-          buildEpub(novel),
-          '${AppConstants.safeFileName(novel.title)}_${AppConstants.timestamp()}.epub',
-          'epub',
-        ),
+        buildEpub(novel),
+        '${AppConstants.safeFileName(novel.title)}_${AppConstants.timestamp()}.epub',
+        'epub',
+      ),
       ExportFormat.docx => (
-          buildDocx(novel, includeSettings: includeSettings),
-          '${AppConstants.safeFileName(novel.title)}_${AppConstants.timestamp()}.docx',
-          'docx',
-        ),
+        buildDocx(novel, includeSettings: includeSettings),
+        '${AppConstants.safeFileName(novel.title)}_${AppConstants.timestamp()}.docx',
+        'docx',
+      ),
       ExportFormat.backup => (
-          utf8.encode(const JsonEncoder.withIndent('  ').convert(novel.toJson())),
-          '${AppConstants.safeFileName(novel.title)}_backup_${AppConstants.timestamp()}.json',
-          'json',
-        ),
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(novel.toJson())),
+        '${AppConstants.safeFileName(novel.title)}_backup_${AppConstants.timestamp()}.json',
+        'json',
+      ),
       ExportFormat.txt || ExportFormat.markdown => (
-          utf8.encode(
-            await buildContent(novel, format, includeSettings: includeSettings),
-          ),
-          '${AppConstants.safeFileName(novel.title)}_${AppConstants.timestamp()}.${format.ext}',
-          format.ext,
+        utf8.encode(
+          await buildContent(novel, format, includeSettings: includeSettings),
         ),
+        '${AppConstants.safeFileName(novel.title)}_${AppConstants.timestamp()}.${format.ext}',
+        format.ext,
+      ),
     };
     return _pickAndWrite(suggested, bytes, ext);
   }
