@@ -39,7 +39,7 @@ jobs:
               s = s.replace('final Ref _ref;', 'final ({LlmSettingsState llm, SensitiveWordsService sensitive}) Function() _readDeps;')
               s = re.sub(r'_ref\.read\(\s*llmSettingsProvider,?\s*\)', '_readDeps().llm', s)
               s = re.sub(r'_ref\.read\(\s*sensitiveWordsProvider,?\s*\)', '_readDeps().sensitive', s)
-              assert '_ref.' not in s and 'Ref _ref' not in s, [l for l in s.splitlines() if '_ref.' in l]
+              assert not re.search(r'\b_ref\.', s) and 'Ref _ref' not in s
               p.write_text(s); print('patched:', p)
           p = pathlib.Path('lib/core/di/providers.dart'); s = p.read_text()
           if '_readDeps' not in s and 'GenerateViewModel(' in s:
