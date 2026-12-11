@@ -1,0 +1,49 @@
+name: apply-write-fixes
+on:
+  push:
+    branches: [fix/write-deps-adapt]
+    paths: ['.github/workflows/apply-write-fixes.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: fix/write-deps-adapt
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter config --enable-web
+      - run: flutter pub get
+      - name: legacy imports
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          legacy = re.compile(r'\b(StateNotifier|StateNotifierProvider|StateProvider|ChangeNotifierProvider|Override|ProviderListenable)\b')
+          for p in list(pathlib.Path('lib').rglob('*.dart')) + list(pathlib.Path('test').rglob('*.dart')):
+              s = p.read_text()
+              if 'flutter_riverpod/legacy.dart' in s or not legacy.search(s):
+                  continue
+              if "import 'package:flutter_riverpod/flutter_riverpod.dart';" in s:
+                  s = s.replace("import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';\nimport 'package:flutter_riverpod/legacy.dart';", 1)
+                  p.write_text(s); print('legacy import:', p)
+          PY
+      - name: dart fix
+        run: dart fix --apply || true
+      - name: format
+        run: dart format lib test
+      - name: analyze
+        run: flutter analyze
+      - name: test
+        run: flutter test
+      - name: commit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A -- ':!.github/workflows/apply-write-fixes.yml'
+          git diff --cached --stat
+          git commit -m 'fix(deps): 适配 riverpod 3 legacy import 与 flutter_lints 6'
+          git push origin HEAD:fix/write-deps-adapt
