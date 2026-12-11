@@ -46,9 +46,9 @@ jobs:
               p.write_text(s2); print('patched:', p)
           p = pathlib.Path('test/features/generate_viewmodel_test.dart'); s = p.read_text()
           if '_InjectedRef' in s:
-              s = s.replace('Ref _fakeRef({LlmSettingsState? llm}) {', '({LlmSettingsState llm, SensitiveWordsService sensitive}) Function() _fakeRef({LlmSettingsState? llm}) {')
-              s = s.replace('return _InjectedRef(llm);', 'return () => (llm: llm ?? const LlmSettingsState(), sensitive: SensitiveWordsService());')
+              s = s.replace('Ref _fakeRef() {', '({LlmSettingsState llm, SensitiveWordsService sensitive}) Function() _fakeRef() {')
               s = s.replace('return _ContainerRef(container);', 'return () => (llm: container.read(llmSettingsProvider), sensitive: container.read(sensitiveWordsProvider));')
+              s = s.replace('_InjectedRef(', '() => (')
               for cls in ['_InjectedRef', '_ContainerRef']:
                   s, n = re.subn(r'(?m)^class ' + cls + r'\b.*?^}\n', '', s, flags=re.S)
                   print(cls, 'removed', n)
