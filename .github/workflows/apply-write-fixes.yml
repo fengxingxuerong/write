@@ -31,23 +31,29 @@ jobs:
                   s = s.replace("import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';\nimport 'package:flutter_riverpod/legacy.dart';", 1)
               if s != orig:
                   p.write_text(s); print('patched:', p)
-          p = pathlib.Path('lib/core/di/providers.dart'); s = p.read_text()
-          if 'withState' not in s:
-              anchor = '  final LlmSettingsRepository _repo;'
-              assert anchor in s
-              ctor = '''  /// 以给定状态构造（不读盘），供测试注入。
-            LlmSettingsController.withState(LlmSettingsState initial)
-              : _repo = LlmSettingsRepository(Directory.systemTemp.path, secretStore: InMemorySecretStore()),
-                super(initial);
-          '''
-              s = s.replace(anchor, ctor + anchor, 1)
+          # riverpod 3 的 Ref 是 sealed class，不能手写 fake Ref。
+          # GenerateViewModel 改为注入 reader 函数（llm + sensitive 两个依赖的现读值）。
+          p = pathlib.Path('lib/features/generate/generate_viewmodel.dart'); s = p.read_text()
+          if '_readDeps' not in s:
+              s = s.replace('this._ref,', 'this._readDeps,')
+              s = s.replace('final Ref _ref;', 'final ({LlmSettingsState llm, SensitiveWordsService sensitive}) Function() _readDeps;')
+              s = re.sub(r'_ref\.read\(\s*llmSettingsProvider,?\s*\)', '_readDeps().llm', s)
+              s = re.sub(r'_ref\.read\(\s*sensitiveWordsProvider,?\s*\)', '_readDeps().sensitive', s)
+              assert '_ref' not in s, [l for l in s.splitlines() if '_ref' in l]
               p.write_text(s); print('patched:', p)
+          p = pathlib.Path('lib/core/di/providers.dart'); s = p.read_text()
+          if '_readDeps' not in s and 'GenerateViewModel(' in s:
+              s2, n = re.subn(r'(GenerateViewModel\(\n\s*)ref,', r'\1() => (llm: ref.read(llmSettingsProvider), sensitive: ref.read(sensitiveWordsProvider)),', s)
+              assert n == 1, n
+              p.write_text(s2); print('patched:', p)
           p = pathlib.Path('test/features/generate_viewmodel_test.dart'); s = p.read_text()
           if '_InjectedRef' in s:
-              s = s.replace('return _InjectedRef(llm);', 'return ProviderContainer(overrides: [llmSettingsProvider.overrideWith((ref) => LlmSettingsController.withState(llm))]);')
-              s = s.replace('return _ContainerRef(container);', 'return container;')
+              s = s.replace('Ref _fakeRef({LlmSettingsState? llm}) {', '({LlmSettingsState llm, SensitiveWordsService sensitive}) Function() _fakeRef({LlmSettingsState? llm}) {')
+              s = s.replace('return _InjectedRef(llm);', 'return () => (llm: llm ?? const LlmSettingsState(), sensitive: SensitiveWordsService());')
+              s = s.replace('return _ContainerRef(container);', 'return () => (llm: container.read(llmSettingsProvider), sensitive: container.read(sensitiveWordsProvider));')
               s, n = re.subn(r'class _InjectedRef.*?^}\n\nclass _ContainerRef.*?^}\n', '', s, flags=re.S | re.M)
               assert n == 1, n
+              assert '_InjectedRef' not in s and '_ContainerRef' not in s
               p.write_text(s); print('patched:', p)
           PY
       - name: dart fix
