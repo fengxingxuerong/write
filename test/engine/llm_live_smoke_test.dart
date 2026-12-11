@@ -72,7 +72,9 @@ const List<_Ep> _eps = <_Ep>[
 _Ep? _firstOk;
 
 Future<_Ep> _firstAvailable() async {
-  if (_firstOk != null) return _firstOk!;
+  if (_firstOk != null) {
+    return _firstOk!;
+  }
   for (final _Ep ep in _eps) {
     if ((Platform.environment[ep.keyEnv] ?? '').isEmpty) {
       print('${ep.name}: SKIP（缺 ${ep.keyEnv}）');

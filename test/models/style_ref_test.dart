@@ -9,25 +9,26 @@ import 'package:novel_writer/models/style_ref.dart';
 /// 异常都会导致整本打不开，故 tryFromJson 必须对任何坏输入都返回 null 而不是抛。
 void main() {
   Novel novelWith(StyleRef? ref) => Novel(
-        id: 'n1',
-        title: '测试书',
-        genre: '玄幻',
-        tone: '热血',
-        targetWordsPerChapter: 3000,
-        createdAt: DateTime.utc(2026, 1, 1),
-        updatedAt: DateTime.utc(2026, 1, 1),
-        chapters: const [],
-        characters: const [],
-        worldSettings: const [],
-        styleRef: ref,
-      );
+    id: 'n1',
+    title: '测试书',
+    genre: '玄幻',
+    tone: '热血',
+    targetWordsPerChapter: 3000,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+    chapters: const [],
+    characters: const [],
+    worldSettings: const [],
+    styleRef: ref,
+  );
 
   StyleRef refOf(String source) => StyleRef(
-        source: source,
-        fingerprint: PipelineQa.styleFingerprint(
-            List<String>.filled(40, '他推开门，众人哑口无言。').join('\n')),
-        savedAt: DateTime.utc(2026, 9, 29),
-      );
+    source: source,
+    fingerprint: PipelineQa.styleFingerprint(
+      List<String>.filled(40, '他推开门，众人哑口无言。').join('\n'),
+    ),
+    savedAt: DateTime.utc(2026, 9, 29),
+  );
 
   group('StyleRef', () {
     test('序列化往返一致', () {
@@ -36,8 +37,7 @@ void main() {
       expect(b, isNotNull);
       expect(b!.source, a.source);
       expect(b.words, a.words);
-      expect(b.fingerprint['sent_len_mean'],
-          a.fingerprint['sent_len_mean']);
+      expect(b.fingerprint['sent_len_mean'], a.fingerprint['sent_len_mean']);
       expect(b.savedAt, a.savedAt);
     });
 
@@ -47,15 +47,21 @@ void main() {
       expect(StyleRef.tryFromJson(<String, dynamic>{}), isNull);
       expect(StyleRef.tryFromJson(<String, dynamic>{'source': 'x'}), isNull);
       expect(
-          StyleRef.tryFromJson(
-              <String, dynamic>{'source': 'x', 'fingerprint': '不是 map'}),
-          isNull);
+        StyleRef.tryFromJson(<String, dynamic>{
+          'source': 'x',
+          'fingerprint': '不是 map',
+        }),
+        isNull,
+      );
     });
 
     test('fingerprint 里的非数值项被忽略而不是崩', () {
       final StyleRef? r = StyleRef.tryFromJson(<String, dynamic>{
         'source': 'x',
-        'fingerprint': <String, dynamic>{'words': 1234, '坏项': <int>[1]},
+        'fingerprint': <String, dynamic>{
+          'words': 1234,
+          '坏项': <int>[1],
+        },
         'savedAt': '不是日期',
       });
       expect(r, isNotNull);
@@ -99,8 +105,7 @@ void main() {
 
     test('copyWith 能改也能显式清空', () {
       final Novel n = novelWith(refOf('ref.txt'));
-      final Novel replaced =
-          n.copyWith(styleRef: refOf('other.txt'));
+      final Novel replaced = n.copyWith(styleRef: refOf('other.txt'));
       expect(replaced.styleRef!.source, 'other.txt');
       // 不给参数时保持原值
       expect(n.copyWith(title: '改名').styleRef!.source, 'ref.txt');

@@ -56,15 +56,15 @@ class Character {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'novelId': novelId,
-        'name': name,
-        'role': role,
-        'traits': traits,
-        'background': background,
-        'relationships': relationships,
-        'dialogueStyle': dialogueStyle,
-      };
+    'id': id,
+    'novelId': novelId,
+    'name': name,
+    'role': role,
+    'traits': traits,
+    'background': background,
+    'relationships': relationships,
+    'dialogueStyle': dialogueStyle,
+  };
 
   /// 不可变更新副本。
   Character copyWith({
@@ -106,13 +106,13 @@ class Character {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        novelId,
-        name,
-        role,
-        traits,
-        background,
-        relationships,
-        dialogueStyle,
-      );
+    id,
+    novelId,
+    name,
+    role,
+    traits,
+    background,
+    relationships,
+    dialogueStyle,
+  );
 }

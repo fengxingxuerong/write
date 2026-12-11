@@ -27,17 +27,17 @@ void main() {
   });
 
   Novel makeNovel(String id, String title) => Novel(
-        id: id,
-        title: title,
-        genre: 'xuanhuan',
-        tone: '热血',
-        targetWordsPerChapter: 2000,
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-        chapters: <Chapter>[],
-        characters: const <Character>[],
-        worldSettings: const <WorldSetting>[],
-      );
+    id: id,
+    title: title,
+    genre: 'xuanhuan',
+    tone: '热血',
+    targetWordsPerChapter: 2000,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+    chapters: <Chapter>[],
+    characters: const <Character>[],
+    worldSettings: const <WorldSetting>[],
+  );
 
   test('writeNovel 后生成 .bak 备份（内容与主文件一致）', () async {
     await db.writeNovel(makeNovel('n1', '备份测试'));
@@ -75,10 +75,7 @@ void main() {
   test('主文件损坏且无备份时抛 StorageException', () async {
     final file = db.novelFile('n3');
     await file.writeAsString('{broken');
-    expect(
-      () => db.readNovel('n3'),
-      throwsA(isA<StorageException>()),
-    );
+    expect(() => db.readNovel('n3'), throwsA(isA<StorageException>()));
   });
 
   test('索引损坏时从备份自愈', () async {

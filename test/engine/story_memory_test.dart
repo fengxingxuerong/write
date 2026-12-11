@@ -72,29 +72,29 @@ void main() {
   }
 
   Novel makeNovel({bool withProtagonist = true}) => Novel(
-        id: 'n1',
-        title: '测试小说',
-        genre: 'xuanhuan',
-        tone: '热血',
-        targetWordsPerChapter: 2000,
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-        chapters: const <Chapter>[],
-        characters: withProtagonist
-            ? <Character>[
-                const Character(
-                  id: 'c1',
-                  novelId: 'n1',
-                  name: '主角',
-                  role: '主角',
-                  traits: '坚韧',
-                  background: '',
-                  relationships: '',
-                ),
-              ]
-            : const <Character>[],
-        worldSettings: const <WorldSetting>[],
-      );
+    id: 'n1',
+    title: '测试小说',
+    genre: 'xuanhuan',
+    tone: '热血',
+    targetWordsPerChapter: 2000,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+    chapters: const <Chapter>[],
+    characters: withProtagonist
+        ? <Character>[
+            const Character(
+              id: 'c1',
+              novelId: 'n1',
+              name: '主角',
+              role: '主角',
+              traits: '坚韧',
+              background: '',
+              relationships: '',
+            ),
+          ]
+        : const <Character>[],
+    worldSettings: const <WorldSetting>[],
+  );
 
   test('extractAndMerge 提取新角色/设定并落库', () async {
     final LlmConfig config = LlmConfig(
@@ -125,8 +125,9 @@ void main() {
     expect(saved.worldSettings.length, equals(1));
     expect(saved.worldSettings.first.title, equals('天玄大陆'));
     // 主角 traits 合并了「本章突破筑基期」。
-    final Character protagonist =
-        saved.characters.firstWhere((c) => c.name == '主角');
+    final Character protagonist = saved.characters.firstWhere(
+      (c) => c.name == '主角',
+    );
     expect(protagonist.traits, contains('本章突破筑基期'));
   });
 
@@ -148,28 +149,27 @@ void main() {
     // 林晚只出现一次（去重合并 traits）。
     expect(saved.characters.where((c) => c.name == '林晚').length, equals(1));
     // traits 两次合并：冷静果断；冷静果断。
-    final Character linwan =
-        saved.characters.firstWhere((c) => c.name == '林晚');
+    final Character linwan = saved.characters.firstWhere((c) => c.name == '林晚');
     expect(linwan.traits, contains('冷静果断'));
     // 重复内容不叠加（_mergeField 去重）。
-    expect(
-      RegExp('冷静果断').allMatches(linwan.traits).length,
-      equals(1),
-    );
+    expect(RegExp('冷静果断').allMatches(linwan.traits).length, equals(1));
   });
 
   test('LLM 返回空 JSON 时 isEmpty 且不落库', () async {
     // 换一个返回空结果的 server：重新 bind 覆盖当前 handler 不可行，
     // 直接用一个新 server 端口测试。
-    final HttpServer emptyServer =
-        await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final HttpServer emptyServer = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
     emptyServer.listen((HttpRequest req) async {
       await utf8.decoder.bind(req).join();
       final String resp = jsonEncode(<String, dynamic>{
         'choices': <Map<String, dynamic>>[
           <String, dynamic>{
             'message': <String, dynamic>{
-              'content': '{"characters": [], "worldSettings": [], "characterUpdates": {}}',
+              'content':
+                  '{"characters": [], "worldSettings": [], "characterUpdates": {}}',
             },
           },
         ],
@@ -212,9 +212,10 @@ void main() {
     await memory.extractAndMerge(await createNovel(makeNovel()), '正文内容');
     expect(receivedBodies, isNotEmpty);
     final Map<String, dynamic> body = receivedBodies.first;
-    expect(body['chat_template_kwargs'], equals(<String, dynamic>{
-      'enable_thinking': false,
-    }));
+    expect(
+      body['chat_template_kwargs'],
+      equals(<String, dynamic>{'enable_thinking': false}),
+    );
     final List<dynamic> messages = body['messages'] as List<dynamic>;
     expect(messages.length, equals(2));
     expect((messages[0] as Map<String, dynamic>)['role'], equals('system'));
@@ -235,14 +236,8 @@ void main() {
         'worldSettings': <dynamic>[],
         'characterUpdates': <dynamic, dynamic>{},
         'foreshadowsPlanted': <dynamic>[
-          <String, dynamic>{
-            'title': '铜镜中的影子',
-            'description': '镜中多出的影子身份未明',
-          },
-          <String, dynamic>{
-            'title': '断裂的剑穗',
-            'description': '父亲遗物剑穗被人为割断',
-          },
+          <String, dynamic>{'title': '铜镜中的影子', 'description': '镜中多出的影子身份未明'},
+          <String, dynamic>{'title': '断裂的剑穗', 'description': '父亲遗物剑穗被人为割断'},
         ],
         'foreshadowsResolved': <dynamic>[],
       }),
@@ -252,16 +247,15 @@ void main() {
         'worldSettings': <dynamic>[],
         'characterUpdates': <dynamic, dynamic>{},
         'foreshadowsPlanted': <dynamic>[
-          <String, dynamic>{
-            'title': '断裂的剑穗',
-            'description': '重复埋设应被去重',
-          },
+          <String, dynamic>{'title': '断裂的剑穗', 'description': '重复埋设应被去重'},
         ],
         'foreshadowsResolved': <dynamic>['铜镜中的影子'],
       }),
     ];
-    final HttpServer seqServer =
-        await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final HttpServer seqServer = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
     seqServer.listen((HttpRequest req) async {
       await utf8.decoder.bind(req).join();
       final String resp = jsonEncode(<String, dynamic>{
@@ -298,15 +292,15 @@ void main() {
     expect(s1.describe, contains('埋设 2 条伏笔'));
 
     // 第 2 章：回收一条，重复埋设被去重。
-    final MemoryWriteSummary s2 =
-        await memory.extractAndMerge(novel, '第二章');
+    final MemoryWriteSummary s2 = await memory.extractAndMerge(novel, '第二章');
     expect(s2.plantedForeshadows, equals(0));
     expect(s2.resolvedForeshadows, equals(1));
 
     // 落库验证。
     final Novel saved = await db.readNovel('n1');
-    final WorldSetting mirror = saved.worldSettings
-        .firstWhere((WorldSetting w) => w.title == '铜镜中的影子');
+    final WorldSetting mirror = saved.worldSettings.firstWhere(
+      (WorldSetting w) => w.title == '铜镜中的影子',
+    );
     expect(mirror.category, equals(StoryMemory.foreshadowResolved));
     final List<WorldSetting> tassel = saved.worldSettings
         .where((WorldSetting w) => w.title == '断裂的剑穗')
@@ -317,12 +311,12 @@ void main() {
 
   test('buildForeshadowLedger：过滤未回收 + 条数上限 + 空账本', () {
     WorldSetting f(String title, String category) => WorldSetting(
-          id: title,
-          novelId: 'n1',
-          title: title,
-          category: category,
-          content: '$title 的悬念',
-        );
+      id: title,
+      novelId: 'n1',
+      title: title,
+      category: category,
+      content: '$title 的悬念',
+    );
 
     // 空账本。
     expect(StoryMemory.buildForeshadowLedger(const <WorldSetting>[]), isEmpty);

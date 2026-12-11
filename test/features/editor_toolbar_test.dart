@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:novel_writer/features/editor/editor_toolbar.dart';
@@ -10,9 +10,9 @@ void main() {
   // ink_sparkle.frag（runtime stages 版本 0≠2），点击按钮加载水波纹即抛异常。
   // 用 NoSplash 绕开 shader 加载，仅影响测试，不影响真机。
   Widget wrap(Widget child) => MaterialApp(
-        theme: ThemeData(splashFactory: NoSplash.splashFactory),
-        home: Scaffold(body: child),
-      );
+    theme: ThemeData(splashFactory: NoSplash.splashFactory),
+    home: Scaffold(body: child),
+  );
 
   EditorToolbar buildToolbar({
     VoidCallback? onToggleSearch,
@@ -90,9 +90,7 @@ void main() {
 
   testWidgets('点击写作统计按钮触发回调', (tester) async {
     var stats = 0;
-    await tester.pumpWidget(
-      wrap(buildToolbar(onShowStats: () => stats++)),
-    );
+    await tester.pumpWidget(wrap(buildToolbar(onShowStats: () => stats++)));
     await tester.tap(find.byIcon(Icons.query_stats));
     expect(stats, 1);
   });
@@ -136,16 +134,9 @@ void main() {
 
   testWidgets('敏感词命中显示徽标且可点击', (tester) async {
     var checkTapped = 0;
-    const result = SensitiveCheckResult(
-      <SensitiveHit>[
-        SensitiveHit(
-          word: '暴力',
-          category: '暴力血腥',
-          start: 0,
-          context: '血腥暴力',
-        ),
-      ],
-    );
+    const result = SensitiveCheckResult(<SensitiveHit>[
+      SensitiveHit(word: '暴力', category: '暴力血腥', start: 0, context: '血腥暴力'),
+    ]);
     await tester.pumpWidget(
       wrap(buildToolbar(check: result, onShowCheck: () => checkTapped++)),
     );

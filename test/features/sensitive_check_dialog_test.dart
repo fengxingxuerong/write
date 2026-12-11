@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,14 +22,13 @@ void main() {
     } catch (_) {}
   });
 
-  Widget wrap(Widget child) =>
-      ProviderScope(
-        child: MaterialApp(
-          // NoSplash 绕开 flutter_tester 无法解码 ink_sparkle.frag 的环境问题。
-          theme: ThemeData(splashFactory: NoSplash.splashFactory),
-          home: Scaffold(body: child),
-        ),
-      );
+  Widget wrap(Widget child) => ProviderScope(
+    child: MaterialApp(
+      // NoSplash 绕开 flutter_tester 无法解码 ink_sparkle.frag 的环境问题。
+      theme: ThemeData(splashFactory: NoSplash.splashFactory),
+      home: Scaffold(body: child),
+    ),
+  );
 
   testWidgets('干净结果：显示「内容安全」徽标与未发现提示', (tester) async {
     const result = SensitiveCheckResult(<SensitiveHit>[]);
@@ -46,12 +45,7 @@ void main() {
 
   testWidgets('命中结果：显示分类统计与命中词', (tester) async {
     const result = SensitiveCheckResult(<SensitiveHit>[
-      SensitiveHit(
-        word: '暴力',
-        category: '暴力血腥',
-        start: 0,
-        context: '画面血腥暴力',
-      ),
+      SensitiveHit(word: '暴力', category: '暴力血腥', start: 0, context: '画面血腥暴力'),
     ]);
     final service = SensitiveWordsService(
       customPath: '${tempDir.path}/custom.txt',

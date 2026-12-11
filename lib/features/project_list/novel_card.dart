@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/constants/genre_presets.dart';
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -74,30 +74,44 @@ class NovelCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppTokens.s4, AppTokens.s3, AppTokens.s2, 0),
+                AppTokens.s4,
+                AppTokens.s3,
+                AppTokens.s2,
+                0,
+              ),
               child: Row(
                 children: <Widget>[
                   _Mini(
-                      label: '章',
-                      value: novel.chapterCount.toString(),
-                      ink: ink),
+                    label: '章',
+                    value: novel.chapterCount.toString(),
+                    ink: ink,
+                  ),
                   _Mini(
-                      label: '字',
-                      value: TextFmt.words(novel.wordCount),
-                      ink: ink),
+                    label: '字',
+                    value: TextFmt.words(novel.wordCount),
+                    ink: ink,
+                  ),
                   _Mini(
-                      label: '更新',
-                      value: TextFmt.relativeTime(novel.updatedAt),
-                      ink: ink,
-                      flex: 2),
+                    label: '更新',
+                    value: TextFmt.relativeTime(novel.updatedAt),
+                    ink: ink,
+                    flex: 2,
+                  ),
                 ],
               ),
             ),
             if (height != null) const Spacer(),
-            const Divider(height: AppTokens.hairline, thickness: AppTokens.hairline),
+            const Divider(
+              height: AppTokens.hairline,
+              thickness: AppTokens.hairline,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppTokens.s3, 2, AppTokens.s2, 2),
+                AppTokens.s3,
+                2,
+                AppTokens.s2,
+                2,
+              ),
               child: Row(
                 children: <Widget>[
                   Expanded(
@@ -158,7 +172,11 @@ class _Cover extends StatelessWidget {
     return Container(
       height: 100,
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s4, AppTokens.s4, AppTokens.s4, AppTokens.s3),
+        AppTokens.s4,
+        AppTokens.s4,
+        AppTokens.s4,
+        AppTokens.s3,
+      ),
       decoration: BoxDecoration(
         // 三停渐变：左上浓、右下淡。原来的两停会让色块显得「平」——
         // 封面是书架的第一眼，平涂看起来像占位图。
@@ -195,8 +213,7 @@ class _Cover extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: dark ? 0.30 : 0.16),
                   borderRadius: BorderRadius.circular(AppTokens.r1),
@@ -204,8 +221,12 @@ class _Cover extends StatelessWidget {
                 ),
                 child: Text(
                   genreLabel,
-                  style: AppFonts.text(color,
-                      size: 11, weight: FontWeight.w600, height: 1.4),
+                  style: AppFonts.text(
+                    color,
+                    size: 11,
+                    weight: FontWeight.w600,
+                    height: 1.4,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -250,8 +271,12 @@ class _Mini extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppFonts.text(ink.ink,
-                  size: 13.5, weight: FontWeight.w600, height: 1.35),
+              style: AppFonts.text(
+                ink.ink,
+                size: 13.5,
+                weight: FontWeight.w600,
+                height: 1.35,
+              ),
             ),
           ],
         ),
@@ -299,26 +324,34 @@ class _CardMenu extends StatelessWidget {
         if (onQa != null)
           const PopupMenuItem(
             value: 'qa',
-            child: _MenuLine(
-                icon: Icons.fact_check_outlined, text: '全书体检'),
+            child: _MenuLine(icon: Icons.fact_check_outlined, text: '全书体检'),
           ),
         if (onRename != null)
           const PopupMenuItem(
             value: 'rename',
-            child: _MenuLine(icon: Icons.drive_file_rename_outline, text: '重命名'),
+            child: _MenuLine(
+              icon: Icons.drive_file_rename_outline,
+              text: '重命名',
+            ),
           ),
         if (onArchive != null)
           PopupMenuItem(
             value: 'archive',
             child: _MenuLine(
-                icon: archived ? Icons.unarchive_outlined : Icons.archive_outlined,
-                text: archived ? '取消归档' : '归档'),
+              icon: archived
+                  ? Icons.unarchive_outlined
+                  : Icons.archive_outlined,
+              text: archived ? '取消归档' : '归档',
+            ),
           ),
         if (onDelete != null)
           const PopupMenuItem(
             value: 'delete',
             child: _MenuLine(
-                icon: Icons.delete_outline, text: '删除', danger: true),
+              icon: Icons.delete_outline,
+              text: '删除',
+              danger: true,
+            ),
           ),
       ],
     );
@@ -326,8 +359,11 @@ class _CardMenu extends StatelessWidget {
 }
 
 class _MenuLine extends StatelessWidget {
-  const _MenuLine(
-      {required this.icon, required this.text, this.danger = false});
+  const _MenuLine({
+    required this.icon,
+    required this.text,
+    this.danger = false,
+  });
 
   final IconData icon;
   final String text;

@@ -45,11 +45,11 @@ void main() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'getApplicationSupportDirectory') {
-        return _testDir.path;
-      }
-      return null;
-    });
+          if (call.method == 'getApplicationSupportDirectory') {
+            return _testDir.path;
+          }
+          return null;
+        });
     db = await AppDatabase.init();
     novelRepo = NovelRepository(db);
     chapterRepo = ChapterRepository(db);
@@ -166,8 +166,7 @@ void main() {
             .list()
             .where((e) => e.path.endsWith('.tmp'))
             .toList();
-        expect(tmpFiles, isEmpty,
-            reason: '失败路径也必须清理临时文件，否则残留 .tmp 会卡住后续写入');
+        expect(tmpFiles, isEmpty, reason: '失败路径也必须清理临时文件，否则残留 .tmp 会卡住后续写入');
       } finally {
         await blocker.delete(recursive: true);
       }
@@ -324,8 +323,7 @@ void main() {
         title: '章节测试',
         genre: 'xuanhuan',
         tone: '热血',
-      ))
-          .id;
+      )).id;
     });
 
     test('addChapter 追加到末尾并默认标题', () async {
@@ -398,11 +396,7 @@ void main() {
         title: '草稿一',
         content: '第一份草稿。',
       );
-      await chapterRepo.addDraft(
-        novelId,
-        title: '',
-        content: '第二份草稿。',
-      );
+      await chapterRepo.addDraft(novelId, title: '', content: '第二份草稿。');
       final list = await chapterRepo.listDrafts(novelId);
       expect(list.length, equals(2));
       // 空标题回退「未命名草稿」；列表按创建时间倒序。
@@ -445,8 +439,7 @@ void main() {
         title: '设定测试',
         genre: 'xuanhuan',
         tone: '热血',
-      ))
-          .id;
+      )).id;
     });
 
     test('addCharacter / update / delete', () async {
@@ -476,7 +469,10 @@ void main() {
       expect(w.title, equals('修炼体系'));
       final novel = await novelRepo.getNovel(novelId);
       expect(novel.worldSettings.length, equals(1));
-      await settingRepo.updateWorldSetting(novelId, w.copyWith(content: '灵气充盈。'));
+      await settingRepo.updateWorldSetting(
+        novelId,
+        w.copyWith(content: '灵气充盈。'),
+      );
       final updated = await novelRepo.getNovel(novelId);
       expect(updated.worldSettings.first.content, equals('灵气充盈。'));
       await settingRepo.deleteWorldSetting(novelId, w.id);
@@ -499,8 +495,7 @@ void main() {
       final withRef = await novelRepo.getNovel(novelId);
       expect(withRef.styleRef, isNotNull);
       expect(withRef.styleRef!.source, '参考文.txt');
-      expect(withRef.styleRef!.words, 1200,
-          reason: '指纹数值必须落盘，否则重启后注入悄悄消失');
+      expect(withRef.styleRef!.words, 1200, reason: '指纹数值必须落盘，否则重启后注入悄悄消失');
 
       // 重读（模拟重启）仍在。
       final reloaded = await novelRepo.getNovel(novelId);
@@ -508,8 +503,7 @@ void main() {
 
       await settingRepo.clearStyleRef(novelId);
       final cleared = await novelRepo.getNovel(novelId);
-      expect(cleared.styleRef, isNull,
-          reason: '清除后必须回到「不注入指纹」的旧行为');
+      expect(cleared.styleRef, isNull, reason: '清除后必须回到「不注入指纹」的旧行为');
     });
   });
 
@@ -525,7 +519,12 @@ void main() {
 
       await Future.wait([
         chapterRepo.updateChapterContent(novel.id, ch1.id, '编辑器的正文：张三拔剑。'),
-        chapterRepo.saveGeneratedChapter(novel.id, 1, 'AI 第二章', 'AI 生成的正文：李四收刀。'),
+        chapterRepo.saveGeneratedChapter(
+          novel.id,
+          1,
+          'AI 第二章',
+          'AI 生成的正文：李四收刀。',
+        ),
         settingRepo.addCharacter(novel.id, name: '王五'),
       ]);
 
@@ -595,14 +594,12 @@ void main() {
       List<NovelSummary> index = await db.readIndex();
       expect(index.first.wordCount, 0, reason: '新建时首页应为 0 字');
 
-      await chapterRepo.saveGeneratedChapter(
-          novel.id, 1, '第一章', '甲' * 500);
+      await chapterRepo.saveGeneratedChapter(novel.id, 1, '第一章', '甲' * 500);
       index = await db.readIndex();
       expect(index.first.chapterCount, 1);
       expect(index.first.wordCount, 500);
 
-      await chapterRepo.saveGeneratedChapter(
-          novel.id, 2, '第二章', '乙' * 300);
+      await chapterRepo.saveGeneratedChapter(novel.id, 2, '第二章', '乙' * 300);
       index = await db.readIndex();
       expect(index.first.chapterCount, 2);
       expect(index.first.wordCount, 800, reason: '第二章写完后首页要看到 800 字');
@@ -684,8 +681,11 @@ void main() {
       await novelRepo.deleteNovel(novel.id);
 
       expect(await db.novelFile(novel.id).exists(), isFalse);
-      expect(await db.novelBackupFile(novel.id).exists(), isFalse,
-          reason: '备份残留会让 readNovel 的自愈逻辑把已删项目"复活"');
+      expect(
+        await db.novelBackupFile(novel.id).exists(),
+        isFalse,
+        reason: '备份残留会让 readNovel 的自愈逻辑把已删项目"复活"',
+      );
       // 读取同样必须抛异常，而不是从备份返回数据。
       await expectLater(
         novelRepo.getNovel(novel.id),
@@ -712,10 +712,12 @@ void main() {
       await chapterRepo.updateChapterContent(novel.id, ch.id, '正文内容');
 
       final Novel afterSecond = await novelRepo.getNovel(novel.id);
-      expect(afterSecond.chapters.first.updatedAt, firstSavedAt,
-          reason: '内容相同不应触发整本重写（防抖/失焦保存可能空转）');
+      expect(
+        afterSecond.chapters.first.updatedAt,
+        firstSavedAt,
+        reason: '内容相同不应触发整本重写（防抖/失焦保存可能空转）',
+      );
       expect(afterSecond.chapters.first.content, '正文内容');
     });
   });
-
 }

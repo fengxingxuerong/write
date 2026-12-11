@@ -25,7 +25,9 @@ class DpapiSecretStore implements SecretStore {
 
   @override
   Future<String> protect(String plaintext) async {
-    if (plaintext.isEmpty) return '';
+    if (plaintext.isEmpty) {
+      return '';
+    }
     final Uint8List? bytes = await _channel.invokeMethod<Uint8List>(
       'protect',
       <String, Object?>{'plaintext': plaintext},
@@ -38,7 +40,9 @@ class DpapiSecretStore implements SecretStore {
 
   @override
   Future<String> unprotect(String protectedValue) async {
-    if (protectedValue.isEmpty) return '';
+    if (protectedValue.isEmpty) {
+      return '';
+    }
     final Uint8List bytes = base64Decode(protectedValue);
     final String? plaintext = await _channel.invokeMethod<String>(
       'unprotect',
@@ -60,7 +64,9 @@ class InMemorySecretStore implements SecretStore {
 
   @override
   Future<String> protect(String plaintext) async {
-    if (plaintext.isEmpty) return '';
+    if (plaintext.isEmpty) {
+      return '';
+    }
     final String token = 'memory-${_sequence++}';
     _values[token] = plaintext;
     return token;
@@ -68,7 +74,9 @@ class InMemorySecretStore implements SecretStore {
 
   @override
   Future<String> unprotect(String protectedValue) async {
-    if (protectedValue.isEmpty) return '';
+    if (protectedValue.isEmpty) {
+      return '';
+    }
     final String? value = _values[protectedValue];
     if (value == null) {
       throw StateError('Unknown in-memory protected value');

@@ -19,7 +19,9 @@ class TextIndex {
   /// 对 [text] 建索引。
   TextIndex(String text) {
     final int n = text.length;
-    if (n == 0) return;
+    if (n == 0) {
+      return;
+    }
     int prev = text.codeUnitAt(0);
     _units.add(prev);
     for (int i = 1; i < n; i++) {
@@ -42,11 +44,19 @@ class TextIndex {
   /// 此处不做语义假设（保守放行）。
   bool mayContain(String word) {
     final int n = word.length;
-    if (n == 0) return true;
+    if (n == 0) {
+      return true;
+    }
     final int first = word.codeUnitAt(0);
-    if (!_units.contains(first)) return false;
-    if (n == 1) return true;
-    if (!_units.contains(word.codeUnitAt(n - 1))) return false;
+    if (!_units.contains(first)) {
+      return false;
+    }
+    if (n == 1) {
+      return true;
+    }
+    if (!_units.contains(word.codeUnitAt(n - 1))) {
+      return false;
+    }
     return _pairs.contains((first << 16) | word.codeUnitAt(1));
   }
 }
@@ -58,12 +68,16 @@ class TextIndex {
 /// 循环而让 ai_pipeline 反向依赖。实现逐字照搬，**非重叠**语义不变
 /// （`idx` 跳到 `found + needle.length`，故 "aa" 在 "aaa" 里记 1 次）。
 int countOccurrences(String text, String needle) {
-  if (needle.isEmpty) return 0;
+  if (needle.isEmpty) {
+    return 0;
+  }
   int count = 0;
   int idx = 0;
   while (true) {
     final int found = text.indexOf(needle, idx);
-    if (found < 0) break;
+    if (found < 0) {
+      break;
+    }
     count++;
     idx = found + needle.length;
   }

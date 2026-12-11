@@ -31,6 +31,7 @@ import 'package:novel_writer/ai_pipeline/services/pipeline_qa.dart';
 /// 断掉后记得从该脚本的 `KNOWN_CYCLES` 删掉对应条目（它有一条反向断言盯着登记项）。
 class CrossChapterQa {
   const CrossChapterQa._();
+
   /// 外显爽点断供带（💥 通道枯竭区）：连续 >=[minRun] 章直白爽点低于 [threshold]。
   ///
   /// 背景（与 Python `payoff_drought_zones` 同口径，2026-09-29 真实成书回测）：
@@ -99,20 +100,26 @@ class CrossChapterQa {
     List<double>? sidePerK,
     double sideThreshold = QualityRules.droughtSidePerK,
   }) {
-    final List<({int start, int end, int chapters})> zones =
-        payoffDroughtZones(thrillPerK,
-            threshold: threshold,
-            minRun: minRun,
-            sidePerK: sidePerK,
-            sideThreshold: sideThreshold);
-    if (zones.isEmpty) return '';
-    final int total =
-        zones.fold<int>(0, (int s, ({int end, int start, int chapters}) z) =>
-            s + z.chapters);
+    final List<({int start, int end, int chapters})> zones = payoffDroughtZones(
+      thrillPerK,
+      threshold: threshold,
+      minRun: minRun,
+      sidePerK: sidePerK,
+      sideThreshold: sideThreshold,
+    );
+    if (zones.isEmpty) {
+      return '';
+    }
+    final int total = zones.fold<int>(
+      0,
+      (int s, ({int end, int start, int chapters}) z) => s + z.chapters,
+    );
     final String spans = zones
         .take(4)
-        .map((({int chapters, int end, int start}) z) =>
-            '第${z.start + 1}-${z.end + 1}章(${z.chapters}章)')
+        .map(
+          (({int chapters, int end, int start}) z) =>
+              '第${z.start + 1}-${z.end + 1}章(${z.chapters}章)',
+        )
         .join('、');
     return '外显爽点断供：连续 $total 章 💥<$threshold/千字且无在场者反应（$spans）'
         '——含蓄异动不能替代外显兑现，此区间「期待感」维度不应高于 40 分';
@@ -135,7 +142,9 @@ class CrossChapterQa {
     for (int i = history.length - 1; i >= 0; i--) {
       final ChapterPayoff p = history[i];
       final bool flat = p.thrillPerK < threshold && p.sidePerK < sideThreshold;
-      if (!flat) break;
+      if (!flat) {
+        break;
+      }
       k++;
     }
     return k;
@@ -212,7 +221,7 @@ class CrossChapterQa {
   /// [exclude] 供调用方传入**人名/专名**（主角「陆沉」真机出现 298 次，
   /// 那是人物名不是意象复用），从候选中剔除。
   static List<({String term, int total, double perThousand, int chapters})>
-      crossChapterImagery(
+  crossChapterImagery(
     List<String> chapterTexts, {
     int minTotal = 40,
     double minPerThousand = 1.0,
@@ -220,12 +229,18 @@ class CrossChapterQa {
     List<String> exclude = const <String>[],
   }) {
     if (chapterTexts.length < spreadChapters) {
-      return const <({String term, int total, double perThousand, int chapters})>[];
+      return const <
+        ({String term, int total, double perThousand, int chapters})
+      >[];
     }
     final int totalWords = chapterTexts.fold<int>(
-        0, (int s, String t) => s + AppConstants.countWords(t));
+      0,
+      (int s, String t) => s + AppConstants.countWords(t),
+    );
     if (totalWords == 0) {
-      return const <({String term, int total, double perThousand, int chapters})>[];
+      return const <
+        ({String term, int total, double perThousand, int chapters})
+      >[];
     }
     final Set<String> skip = <String>{...exclude, ...imageryCommonStop};
     final Map<String, int> total = <String, int>{};
@@ -234,18 +249,24 @@ class CrossChapterQa {
       // 同一章内同一词只计一次章分布（否则一章里刷 20 次就虚高「跨章」）
       final Set<String> seenInChapter = <String>{};
       for (final MapEntry<String, int> e in _imageryCandidates(t).entries) {
-        if (skip.contains(e.key)) continue;
+        if (skip.contains(e.key)) {
+          continue;
+        }
         total[e.key] = (total[e.key] ?? 0) + e.value;
         if (seenInChapter.add(e.key)) spread[e.key] = (spread[e.key] ?? 0) + 1;
       }
     }
-    final List<({String term, int total, double perThousand, int chapters})> out =
-        <({String term, int total, double perThousand, int chapters})>[];
+    final List<({String term, int total, double perThousand, int chapters})>
+    out = <({String term, int total, double perThousand, int chapters})>[];
     total.forEach((String term, int n) {
       final int ch = spread[term] ?? 0;
-      if (n < minTotal || ch < spreadChapters) return;
+      if (n < minTotal || ch < spreadChapters) {
+        return;
+      }
       final double pk = n / totalWords * 1000;
-      if (pk < minPerThousand) return;
+      if (pk < minPerThousand) {
+        return;
+      }
       out.add((
         term: term,
         total: n,
@@ -258,8 +279,9 @@ class CrossChapterQa {
   }
 
   /// 意象候选的虚词黑名单（含 1 字判定用字符类）。
-  static final RegExp _imageryStopword =
-      RegExp(r'[了的着过是在有和就不都也很又还只把被让使个们这那我你他她它]');
+  static final RegExp _imageryStopword = RegExp(
+    r'[了的着过是在有和就不都也很又还只把被让使个们这那我你他她它]',
+  );
 
   /// 抽单章的 2~3 字意象候选词及其词频。
   ///
@@ -306,7 +328,9 @@ class CrossChapterQa {
         .toList(growable: false);
     for (final String three in threes) {
       final int n3 = freq[three]!;
-      if (n3 < 3) continue;
+      if (n3 < 3) {
+        continue;
+      }
       bool isFragment = false;
       for (int k = 0; k < 2; k++) {
         // 子链频次与自身持平 → 说明这 3 字只是某个 2 字词的另一种切法
@@ -322,7 +346,9 @@ class CrossChapterQa {
       // 3 字链是独立意象：剪掉被它覆盖的 2 字碎片（避免同一个意象占两个名额）
       for (int k = 0; k < 2; k++) {
         final String sub = three.substring(k, k + 2);
-        if ((freq[sub] ?? 0) <= 0) continue;
+        if ((freq[sub] ?? 0) <= 0) {
+          continue;
+        }
         if (n3 * 10 >= (freq[sub] ?? 0) * 6) freq.remove(sub);
       }
     }
@@ -356,7 +382,9 @@ class CrossChapterQa {
     for (final ({String content, int idx}) c in chapters) {
       final int words = AppConstants.countWords(c.content);
       // 短章不判：几百字的样本对白占比天然低，没有可比性。
-      if (words < minWords) continue;
+      if (words < minWords) {
+        continue;
+      }
       final double r = PipelineQa.dialogueRatioOf(c.content);
       if (r < ratioThreshold) {
         out.add((idx: c.idx, ratio: r, words: words));
@@ -376,18 +404,29 @@ class CrossChapterQa {
     int minWords = 800,
   }) {
     final List<({int idx, double ratio, int words})> hits =
-        dialogueCollapseChapters(chapters,
-            ratioThreshold: ratioThreshold, minWords: minWords);
-    if (hits.isEmpty) return '';
+        dialogueCollapseChapters(
+          chapters,
+          ratioThreshold: ratioThreshold,
+          minWords: minWords,
+        );
+    if (hits.isEmpty) {
+      return '';
+    }
     final int judged = chapters
-        .where((({String content, int idx}) c) =>
-            AppConstants.countWords(c.content) >= minWords)
+        .where(
+          (({String content, int idx}) c) =>
+              AppConstants.countWords(c.content) >= minWords,
+        )
         .length;
-    if (judged == 0) return '';
+    if (judged == 0) {
+      return '';
+    }
     final String list = hits
         .take(8)
-        .map((({double ratio, int words, int idx}) h) =>
-            '第${h.idx}章(${(h.ratio * 100).toStringAsFixed(1)}%)')
+        .map(
+          (({double ratio, int words, int idx}) h) =>
+              '第${h.idx}章(${(h.ratio * 100).toStringAsFixed(1)}%)',
+        )
         .join('、');
     final String more = hits.length > 8 ? ' 等 ${hits.length} 章' : '';
     return '对白塌陷：${hits.length}/$judged 章引号内字数占比低于 '
@@ -410,17 +449,23 @@ class CrossChapterQa {
     int spreadChapters = 8,
     List<String> exclude = const <String>[],
   }) {
-    final List<({String term, int total, double perThousand, int chapters})> hits =
-        crossChapterImagery(chapterTexts,
-            minTotal: minTotal,
-            minPerThousand: minPerThousand,
-            spreadChapters: spreadChapters,
-            exclude: exclude);
-    if (hits.isEmpty) return '';
+    final List<({String term, int total, double perThousand, int chapters})>
+    hits = crossChapterImagery(
+      chapterTexts,
+      minTotal: minTotal,
+      minPerThousand: minPerThousand,
+      spreadChapters: spreadChapters,
+      exclude: exclude,
+    );
+    if (hits.isEmpty) {
+      return '';
+    }
     final String top = hits
         .take(5)
-        .map((({int chapters, int total, double perThousand, String term}) h) =>
-            '${h.term}×${h.total}(跨${h.chapters}章)')
+        .map(
+          (({int chapters, int total, double perThousand, String term}) h) =>
+              '${h.term}×${h.total}(跨${h.chapters}章)',
+        )
         .join('、');
     return '跨章意象复读：$top'
         '——同一批意象在多章反复出现，「氛围描写」维度应下调，'

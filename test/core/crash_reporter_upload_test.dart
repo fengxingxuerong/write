@@ -41,8 +41,9 @@ void main() {
   );
 
   test('2xx：返回 true，载荷已脱敏，重定向关闭且连接被释放', () async {
-    File('${crashDir.path}/crash-ok.log')
-        .writeAsStringSync('apiKey: sk-abcdefgh12345678\nboom');
+    File(
+      '${crashDir.path}/crash-ok.log',
+    ).writeAsStringSync('apiKey: sk-abcdefgh12345678\nboom');
     bool drained = false;
     final FakeHttpClient client = FakeHttpClient(
       respond: (FakeHttpRequest request, Uri url) async =>
@@ -60,11 +61,12 @@ void main() {
     );
 
     expect(ok, isTrue);
-    expect(client.requestUrls.single.toString(),
-        'https://diagnostics.example.com/api/crash');
+    expect(
+      client.requestUrls.single.toString(),
+      'https://diagnostics.example.com/api/crash',
+    );
     final FakeHttpRequest request = client.requests.single;
-    expect(request.followRedirects, isFalse,
-        reason: '禁止跟随重定向，防止把载荷带去其它主机');
+    expect(request.followRedirects, isFalse, reason: '禁止跟随重定向，防止把载荷带去其它主机');
     expect(request.headers.contentType?.mimeType, 'application/json');
     expect(request.headers.values['user-agent'], 'MojiangInkSmith/0.1');
     final Map<String, dynamic> payload =
@@ -72,8 +74,11 @@ void main() {
     expect(payload['machineId'], '[redacted]');
     expect(payload['file'], 'crash-ok.log');
     expect(payload['version'], '0.1.0');
-    expect(payload['content'], isNot(contains('sk-abcdefgh12345678')),
-        reason: '上报内容必须脱敏后再发送');
+    expect(
+      payload['content'],
+      isNot(contains('sk-abcdefgh12345678')),
+      reason: '上报内容必须脱敏后再发送',
+    );
     expect(drained, isTrue, reason: '必须先读完响应体再判状态码，避免连接泄漏');
     expect(client.closed, isTrue, reason: '上传结束后必须释放 client');
   });

@@ -26,7 +26,8 @@ void main() {
       // 一段纯原创、无 AI 高频词的内容。
       // 口径修订 2026-09-30：本检查器只查文笔卫生，不判情节/人物/设定，
       // 故干净文本封顶 90——满分会让人误以为「可以直接投产」。
-      const String good = '张三推开门，看见院子里那棵老槐树。'
+      const String good =
+          '张三推开门，看见院子里那棵老槐树。'
           '树下的石桌上放着半杯残茶。风一吹，落叶擦过他的鞋面。';
       final QualityReport r = NovelQualityChecker.check(good);
       expect(r.hardViolations, isEmpty);
@@ -68,22 +69,25 @@ void main() {
     });
 
     test('命中 AI 囷痕关键词命中数会累加', () {
-      const String text = '他深吸一口气，看着远方。'
+      const String text =
+          '他深吸一口气，看着远方。'
           '嘴角勾起一抹笑意，眼底闪过一丝精光。'
           '空气仿佛凝固了，时间仿佛静止。';
       final QualityReport r = NovelQualityChecker.check(text);
       expect(r.hardViolations.length, greaterThanOrEqualTo(4));
       // 验证至少命中这几类
       expect(
-        r.hardViolations.map((v) => v.description).where(
-            (d) => d.contains('深吸一口气') || d.contains('嘴角')),
+        r.hardViolations
+            .map((v) => v.description)
+            .where((d) => d.contains('深吸一口气') || d.contains('嘴角')),
         hasLength(greaterThanOrEqualTo(2)),
       );
     });
 
     test('囷痕密度超过阈值触发 needsPolish', () {
       // 全篇都是高频 AI 词，密度肯定超限
-      const String bad = '他深吸一口气。她深吸一口气。他们都深吸一口气。'
+      const String bad =
+          '他深吸一口气。她深吸一口气。他们都深吸一口气。'
           '嘴角一抹笑。眼底一丝光。空气凝固。空气凝固。';
       final QualityReport r = NovelQualityChecker.check(bad);
       expect(r.aiEchoScore, greaterThan(0));
@@ -91,16 +95,21 @@ void main() {
     });
 
     test('相邻高相似段落被标记为 repetition', () {
-      const String text = '第一章：春日里的花园，蝴蝶翩翩起舞。'
+      const String text =
+          '第一章：春日里的花园，蝴蝶翩翩起舞。'
           '\n\n'
           '春日里的花园，蝴蝶翩翩起舞，微风吹过花瓣。';
       final QualityReport r = NovelQualityChecker.check(text);
       // 相似度可能不高（仅抄了前 12 字），但不应抛错
-      expect(r.hardViolations.any((v) => v.type == QualityViolationType.repetition), isA<bool>());
+      expect(
+        r.hardViolations.any((v) => v.type == QualityViolationType.repetition),
+        isA<bool>(),
+      );
     });
 
     test('非视觉感官匹配', () {
-      const String text = '他闻到一股芬芳的气息，听到远处传来的声音，'
+      const String text =
+          '他闻到一股芬芳的气息，听到远处传来的声音，'
           '手指触碰到冰凉的石头，身上感觉寒冷。';
       final QualityReport r = NovelQualityChecker.check(text);
       expect(r.sensoryScore, greaterThan(0));
@@ -126,13 +135,14 @@ void main() {
     test('position 与 matchedText 对齐原文', () {
       const String text = '后缀：眼底闪过一丝寒光。';
       final QualityReport r = NovelQualityChecker.check(text);
-      final QualityViolation? v = r.hardViolations.cast<QualityViolation?>().firstWhere(
-        (e) => e!.matchedText.contains('眼底'),
-        orElse: () => null,
-      );
+      final QualityViolation? v = r.hardViolations
+          .cast<QualityViolation?>()
+          .firstWhere((e) => e!.matchedText.contains('眼底'), orElse: () => null);
       expect(v, isNotNull);
-      expect(text.substring(v!.position, v.position + v.matchedText.length),
-          v.matchedText);
+      expect(
+        text.substring(v!.position, v.position + v.matchedText.length),
+        v.matchedText,
+      );
     });
   });
 

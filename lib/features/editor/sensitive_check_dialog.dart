@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -18,8 +18,9 @@ class SensitiveBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool clean = check.clean;
-    final Color color =
-        clean ? AppInk.of(context).success : Theme.of(context).colorScheme.error;
+    final Color color = clean
+        ? AppInk.of(context).success
+        : Theme.of(context).colorScheme.error;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTokens.r4),
@@ -41,10 +42,9 @@ class SensitiveBadge extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               clean ? '内容安全' : '${check.count} 处需注意',
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(color: color),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: color),
             ),
           ],
         ),
@@ -84,7 +84,9 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
 
   Future<void> _addWord() async {
     final String w = _wordCtrl.text.trim();
-    if (w.isEmpty) return;
+    if (w.isEmpty) {
+      return;
+    }
     try {
       await widget.service.addCustomWord(w);
       _wordCtrl.clear();
@@ -101,9 +103,9 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
 
   /// 历史累计命中 TOP 统计区。
   Widget _buildStatsSection(BuildContext context) {
-    final List<MapEntry<String, int>> top = widget.service.hitStats.entries
-        .toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final List<MapEntry<String, int>> top =
+        widget.service.hitStats.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
     final List<MapEntry<String, int>> top5 = top.take(5).toList();
     final int total = top.fold<int>(0, (int sum, e) => sum + e.value);
     return Padding(
@@ -120,15 +122,17 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
             spacing: 8,
             runSpacing: 4,
             children: top5
-                .map((e) => Chip(
-                      avatar: Icon(
-                        Icons.trending_up,
-                        size: 14,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      label: Text('${e.key} ×${e.value}'),
-                      visualDensity: VisualDensity.compact,
-                    ))
+                .map(
+                  (e) => Chip(
+                    avatar: Icon(
+                      Icons.trending_up,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    label: Text('${e.key} ×${e.value}'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                )
                 .toList(),
           ),
         ],
@@ -139,15 +143,20 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
   @override
   Widget build(BuildContext context) {
     final SensitiveCheckResult r = widget.result;
-    final Set<String> builtin =
-        SensitiveWordsService.builtinWords.values.expand((l) => l).toSet();
+    final Set<String> builtin = SensitiveWordsService.builtinWords.values
+        .expand((l) => l)
+        .toSet();
     final List<String> customList = widget.service.allWords
         .where((w) => !builtin.contains(w))
         .toList();
     return AlertDialog(
       title: Text('内容安全检查（${r.count} 处命中）'),
       contentPadding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s4, AppTokens.s6, 0),
+        AppTokens.s6,
+        AppTokens.s4,
+        AppTokens.s6,
+        0,
+      ),
       content: SizedBox(
         width: 520,
         child: Column(
@@ -159,10 +168,12 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
                 spacing: 8,
                 runSpacing: 8,
                 children: r.byCategory.entries
-                    .map((e) => Chip(
-                          label: Text('${e.key} ×${e.value}'),
-                          visualDensity: VisualDensity.compact,
-                        ))
+                    .map(
+                      (e) => Chip(
+                        label: Text('${e.key} ×${e.value}'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    )
                     .toList(),
               ),
             if (widget.service.hitStats.isNotEmpty) _buildStatsSection(context),
@@ -177,7 +188,7 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: r.hits.length > 50 ? 50 : r.hits.length,
-                  separatorBuilder: (_, __) => const Divider(height: 8),
+                  separatorBuilder: (_, _) => const Divider(height: 8),
                   itemBuilder: (context, i) {
                     final SensitiveHit h = r.hits[i];
                     return Row(
@@ -185,12 +196,13 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
                       children: <Widget>[
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .error
-                                .withValues(alpha: 0.1),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.error.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(AppTokens.r1),
                           ),
                           child: Text(
@@ -206,17 +218,17 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Text(h.context,
-                                  style: Theme.of(context).textTheme.bodySmall),
+                              Text(
+                                h.context,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
                               Text(
                                 h.category,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
+                                style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -256,23 +268,26 @@ class _SensitiveCheckDialogState extends ConsumerState<SensitiveCheckDialog> {
                 spacing: 6,
                 runSpacing: 6,
                 children: customList
-                    .map((w) => InputChip(
-                          label: Text(w),
-                          visualDensity: VisualDensity.compact,
-                          onDeleted: () async {
-                              try {
-                                await widget.service.removeCustomWord(w);
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context)
-                                    ..hideCurrentSnackBar()
-                                    ..showSnackBar(SnackBar(
-                                        content: Text('删除「$w」失败：$e')));
-                                }
-                              }
-                              if (mounted) setState(() {});
-                            },
-                        ))
+                    .map(
+                      (w) => InputChip(
+                        label: Text(w),
+                        visualDensity: VisualDensity.compact,
+                        onDeleted: () async {
+                          try {
+                            await widget.service.removeCustomWord(w);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(content: Text('删除「$w」失败：$e')),
+                                );
+                            }
+                          }
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    )
                     .toList(),
               ),
           ],

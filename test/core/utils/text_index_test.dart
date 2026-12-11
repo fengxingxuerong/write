@@ -3,7 +3,8 @@ import 'package:novel_writer/core/utils/text_index.dart';
 
 /// [TextIndex] 的契约测试：只允许「多放行」，绝不允许漏判。
 void main() {
-  const String text = '陈默在擂台把灵力压进指节，听见瓦片在屋脊上碎开，'
+  const String text =
+      '陈默在擂台把灵力压进指节，听见瓦片在屋脊上碎开，'
       '碎屑落进领口里冰凉。他低声道：“再往前一步，今日就没人有台阶可下了。”'
       '他的嘴角勾起一抹极淡的弧度，眼底闪过一丝冷意。\n'
       '九幽宗盘踞北境雪谷，以炼体术闻名。MVP 数据流 12345 vx:';
@@ -11,9 +12,27 @@ void main() {
   group('TextIndex.mayContain', () {
     test('命中词一律放行（contains 为真 → mayContain 必须为真）', () {
       const List<String> present = <String>[
-        '陈默', '擂台', '灵力', '碎开', '冰凉', '台阶', '九幽宗', '雪谷',
-        '炼体术', 'MVP', '12345', 'vx:', '“', '。”', '，', 'M', '1',
-        '九幽', '幽宗', '嘴', '勾起一抹',
+        '陈默',
+        '擂台',
+        '灵力',
+        '碎开',
+        '冰凉',
+        '台阶',
+        '九幽宗',
+        '雪谷',
+        '炼体术',
+        'MVP',
+        '12345',
+        'vx:',
+        '“',
+        '。”',
+        '，',
+        'M',
+        '1',
+        '九幽',
+        '幽宗',
+        '嘴',
+        '勾起一抹',
       ];
       final TextIndex index = TextIndex(text);
       for (final String w in present) {

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/ai_pipeline/services/pipeline_qa.dart';
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -73,22 +73,22 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
   bool _busy = false;
 
   /// 九项指标的展示名与格式（与注入块里的表述一致，便于对照）。
-  static const List<(String, String, String)> _rows = <(String, String, String)>[
-    ('句长均值', 'sent_len_mean', '字'),
-    ('句长变异', 'sent_len_cv', ''),
-    ('对白占比', 'dialogue_ratio', '%'),
-    ('段落均长', 'para_len_mean', '字'),
-    ('单句成段', 'single_para_rate', '%'),
-    ('的字密度', 'de_density', '%'),
-    ('叠词', 'adverb_density', '/千字'),
-    ('句首连接词', 'connector_rate', '%'),
-    ('比喻', 'metaphor_density', '/千字'),
-  ];
+  static const List<(String, String, String)> _rows =
+      <(String, String, String)>[
+        ('句长均值', 'sent_len_mean', '字'),
+        ('句长变异', 'sent_len_cv', ''),
+        ('对白占比', 'dialogue_ratio', '%'),
+        ('段落均长', 'para_len_mean', '字'),
+        ('单句成段', 'single_para_rate', '%'),
+        ('的字密度', 'de_density', '%'),
+        ('叠词', 'adverb_density', '/千字'),
+        ('句首连接词', 'connector_rate', '%'),
+        ('比喻', 'metaphor_density', '/千字'),
+      ];
 
   String _fmt(String key, String unit) {
     final double v = _fp?[key] ?? 0;
-    final double shown =
-        (unit == '%' || key == 'connector_rate') ? v * 100 : v;
+    final double shown = (unit == '%' || key == 'connector_rate') ? v * 100 : v;
     final int digits = key == 'sent_len_mean' || key == 'para_len_mean' ? 1 : 2;
     return '${shown.toStringAsFixed(digits)}$unit';
   }
@@ -112,9 +112,13 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
     } catch (_) {
       text = null;
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _busy = false);
-    if (text == null) return;
+    if (text == null) {
+      return;
+    }
     _apply(text, name.isEmpty ? '参考文' : name);
   }
 
@@ -150,7 +154,9 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
         ],
       ),
     );
-    if (!mounted || text == null) return;
+    if (!mounted || text == null) {
+      return;
+    }
     _apply(text, '粘贴的参考文');
   }
 
@@ -164,21 +170,20 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
 
   Future<void> _save() async {
     final Map<String, double>? fp = _fp;
-    if (fp == null) return;
+    if (fp == null) {
+      return;
+    }
     if ((fp['words'] ?? 0) < StyleRef.minWords) {
-      AppToast.warn(context,
-          '参考文不足 ${StyleRef.minWords} 字，指纹噪声过大，请换更长的文本');
+      AppToast.warn(context, '参考文不足 ${StyleRef.minWords} 字，指纹噪声过大，请换更长的文本');
       return;
     }
     setState(() => _busy = true);
     await widget.onSave(
-      StyleRef(
-        source: _source,
-        fingerprint: fp,
-        savedAt: DateTime.now(),
-      ),
+      StyleRef(source: _source, fingerprint: fp, savedAt: DateTime.now()),
     );
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _busy = false);
     AppToast.info(context, '文风参考已保存，生成时会注入写手提示词');
     if (mounted) Navigator.pop(context);
@@ -225,8 +230,10 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
             ),
             if (cur != null) ...<Widget>[
               const SizedBox(height: AppTokens.s2),
-              Text('当前：${cur.source}（${cur.words.round()} 字）',
-                  style: AppFonts.text(ink.inkFaint, size: 12)),
+              Text(
+                '当前：${cur.source}（${cur.words.round()} 字）',
+                style: AppFonts.text(ink.inkFaint, size: 12),
+              ),
             ],
             if (fp != null) ...<Widget>[
               const SizedBox(height: AppTokens.s3),
@@ -236,9 +243,14 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('《$_source》文风指纹 · ${(fp['words'] ?? 0).round()} 字',
-                          style: AppFonts.text(ink.ink,
-                              size: 13, weight: FontWeight.bold)),
+                      Text(
+                        '《$_source》文风指纹 · ${(fp['words'] ?? 0).round()} 字',
+                        style: AppFonts.text(
+                          ink.ink,
+                          size: 13,
+                          weight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: AppTokens.s2),
                       for (final (String, String, String) r in _rows)
                         Padding(
@@ -247,14 +259,19 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
                             children: <Widget>[
                               SizedBox(
                                 width: 84,
-                                child: Text(r.$1,
-                                    style: AppFonts.text(ink.inkSoft,
-                                        size: 12)),
+                                child: Text(
+                                  r.$1,
+                                  style: AppFonts.text(ink.inkSoft, size: 12),
+                                ),
                               ),
-                              Text(_fmt(r.$2, r.$3),
-                                  style: AppFonts.text(ink.ink,
-                                      size: 12,
-                                      weight: FontWeight.w600)),
+                              Text(
+                                _fmt(r.$2, r.$3),
+                                style: AppFonts.text(
+                                  ink.ink,
+                                  size: 12,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -267,8 +284,10 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
               const SizedBox(height: AppTokens.s2),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: Text('查看将注入模型的提示块',
-                    style: AppFonts.text(ink.ink, size: 13)),
+                title: Text(
+                  '查看将注入模型的提示块',
+                  style: AppFonts.text(ink.ink, size: 13),
+                ),
                 children: <Widget>[
                   Container(
                     width: double.infinity,
@@ -317,14 +336,21 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
 
   /// 当前正文与参考文的距离卡（含噪声带提醒——单点不判收敛）。
   Widget _distanceCard(
-      BuildContext context, AppInk ink, Map<String, double> fp) {
+    BuildContext context,
+    AppInk ink,
+    Map<String, double> fp,
+  ) {
     final String text = widget.currentText.trim();
     if (text.isEmpty) {
-      return Text('本书还没有正文，导入后将用于后续生成。',
-          style: AppFonts.text(ink.inkFaint, size: 12));
+      return Text(
+        '本书还没有正文，导入后将用于后续生成。',
+        style: AppFonts.text(ink.inkFaint, size: 12),
+      );
     }
     final double d = PipelineQa.fingerprintDistance(
-        fp, PipelineQa.styleFingerprint(text));
+      fp,
+      PipelineQa.styleFingerprint(text),
+    );
     return Container(
       padding: const EdgeInsets.all(AppTokens.s2),
       decoration: BoxDecoration(
@@ -334,13 +360,17 @@ class _StyleRefDialogState extends State<StyleRefDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('本书现有正文与参考文的距离：${d.toStringAsFixed(2)}'
-              '（0=同分布，越大越远）',
-              style: AppFonts.text(ink.ink, size: 12)),
+          Text(
+            '本书现有正文与参考文的距离：${d.toStringAsFixed(2)}'
+            '（0=同分布，越大越远）',
+            style: AppFonts.text(ink.ink, size: 12),
+          ),
           const SizedBox(height: 4),
-          Text('距离会随新章生成逐步变化；单次波动不代表收敛，'
-              '看多章趋势。',
-              style: AppFonts.text(ink.inkFaint, size: 11, height: 1.4)),
+          Text(
+            '距离会随新章生成逐步变化；单次波动不代表收敛，'
+            '看多章趋势。',
+            style: AppFonts.text(ink.inkFaint, size: 11, height: 1.4),
+          ),
         ],
       ),
     );

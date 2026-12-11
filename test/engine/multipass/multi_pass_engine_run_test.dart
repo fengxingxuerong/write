@@ -164,7 +164,9 @@ void main() {
       final FakeHttpClient client = FakeHttpClient(
         respond: (FakeHttpRequest req, Uri url) async {
           hits++;
-          if (hits == 1) return _chatReply('   ');
+          if (hits == 1) {
+            return _chatReply('   ');
+          }
           return _chatReply('重试后的场景正文。');
         },
       );
@@ -191,7 +193,9 @@ void main() {
       final FakeHttpClient client = FakeHttpClient(
         respond: (FakeHttpRequest req, Uri url) async {
           hits++;
-          if (hits == 1) return _chatReply('字' * 900);
+          if (hits == 1) {
+            return _chatReply('字' * 900);
+          }
           return _chatReply('陆昭推开舱门，门外突然传来父亲的脚步声。');
         },
       );
@@ -225,7 +229,9 @@ void main() {
       final FakeHttpClient client = FakeHttpClient(
         respond: (FakeHttpRequest req, Uri url) async {
           hits++;
-          if (hits <= 2) return _chatReply(block);
+          if (hits <= 2) {
+            return _chatReply(block);
+          }
           return _chatReply('陆昭转身，门外突然传来父亲的脚步声。');
         },
       );
@@ -284,7 +290,9 @@ void main() {
       final FakeHttpClient client = FakeHttpClient(
         respond: (FakeHttpRequest req, Uri url) async {
           hits++;
-          if (hits == 1) return _chatReply('第一幕正文。');
+          if (hits == 1) {
+            return _chatReply('第一幕正文。');
+          }
           return FakeHttpResponse(statusCode: 500);
         },
       );

@@ -28,7 +28,7 @@ import '../support/fake_http.dart';
 String _sse(String content, {String? reasoning}) {
   final Map<String, dynamic> delta = <String, dynamic>{
     if (content.isNotEmpty) 'content': content,
-    if (reasoning != null) 'reasoning_content': reasoning,
+    'reasoning_content': ?reasoning,
   };
   return 'data: ${jsonEncode(<String, dynamic>{
     'choices': <Map<String, dynamic>>[
@@ -38,46 +38,47 @@ String _sse(String content, {String? reasoning}) {
 }
 
 LlmConfig _openAiCfg(int port) => LlmConfig(
-      provider: LlmProvider.openaiCompatible,
-      model: 'fake-model',
-      apiKey: 'sk-test',
-      baseUrl: 'http://127.0.0.1:$port/v1',
-    );
+  provider: LlmProvider.openaiCompatible,
+  model: 'fake-model',
+  apiKey: 'sk-test',
+  baseUrl: 'http://127.0.0.1:$port/v1',
+);
 
 LlmConfig _ollamaCfg(int port) => LlmConfig(
-      provider: LlmProvider.ollama,
-      model: 'qwen2.5:7b',
-      baseUrl: 'http://127.0.0.1:$port',
-    );
+  provider: LlmProvider.ollama,
+  model: 'qwen2.5:7b',
+  baseUrl: 'http://127.0.0.1:$port',
+);
 
 GenerationConfig _genCfg({bool expandOutline = false}) => GenerationConfig(
-      genre: 'xuanhuan',
-      tone: '热血',
-      targetWords: 2000,
-      expandOutline: expandOutline,
-      constraints: const GenerationConstraints(maxWordsPerChapter: 20000),
-    );
+  genre: 'xuanhuan',
+  tone: '热血',
+  targetWords: 2000,
+  expandOutline: expandOutline,
+  constraints: const GenerationConstraints(maxWordsPerChapter: 20000),
+);
 
 ContextBundle _ctx({
   String outline = '',
   List<Character> characters = const <Character>[],
   String plotSummary = '',
-}) =>
-    ContextBundle(
-      characters: characters,
-      worldSettings: const <WorldSetting>[],
-      genrePreset: GenrePresets.get('xuanhuan'),
-      plotSkeleton: PlotSkeleton.forGenre('xuanhuan'),
-      outline: outline,
-      plotSummary: plotSummary,
-    );
+}) => ContextBundle(
+  characters: characters,
+  worldSettings: const <WorldSetting>[],
+  genrePreset: GenrePresets.get('xuanhuan'),
+  plotSkeleton: PlotSkeleton.forGenre('xuanhuan'),
+  outline: outline,
+  plotSummary: plotSummary,
+);
 
 /// 启动本地伪端点；请求体已解析为 [body] 传入（勿重复读取请求流）。
 Future<HttpServer> _startServer(
   Future<void> Function(HttpRequest req, Map<String, dynamic> body) handler,
 ) async {
-  final HttpServer server =
-      await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  final HttpServer server = await HttpServer.bind(
+    InternetAddress.loopbackIPv4,
+    0,
+  );
   server.listen((HttpRequest req) async {
     try {
       final String raw = await utf8.decoder.bind(req).join();
@@ -96,8 +97,11 @@ Future<HttpServer> _startServer(
 
 /// SSE 输出若干正文增量并收尾。
 Future<void> _writeSse(HttpRequest req, List<String> pieces) async {
-  req.response.headers.contentType =
-      ContentType('text', 'event-stream', charset: 'utf-8');
+  req.response.headers.contentType = ContentType(
+    'text',
+    'event-stream',
+    charset: 'utf-8',
+  );
   for (final String p in pieces) {
     req.response.write(_sse(p));
     await req.response.flush();
@@ -123,7 +127,8 @@ void main() {
       expect(body['stream'], isTrue);
       expect((body['max_tokens'] as num).toInt(), greaterThan(0));
       expect(
-        (body['chat_template_kwargs'] as Map<String, dynamic>)['enable_thinking'],
+        (body['chat_template_kwargs']
+            as Map<String, dynamic>)['enable_thinking'],
         isFalse,
       );
       final List<dynamic> messages = body['messages'] as List<dynamic>;
@@ -137,8 +142,11 @@ void main() {
         maxRetries: 0,
       );
       final List<GenerationProgress> progress = <GenerationProgress>[];
-      final GenerationResult r =
-          await engine.generate(_genCfg(), _ctx(), onProgress: progress.add);
+      final GenerationResult r = await engine.generate(
+        _genCfg(),
+        _ctx(),
+        onProgress: progress.add,
+      );
       expect(r.content, contains('雨点敲打'));
       expect(r.content, contains('窗棂'));
       expect(r.content, contains('陆沉握紧了剑'));
@@ -157,8 +165,11 @@ void main() {
   test('reasoning_content 进思考链收集，不混入正文', () async {
     final HttpServer server = await _startServer((req, body) async {
       expect(body['stream'], isTrue);
-      req.response.headers.contentType =
-          ContentType('text', 'event-stream', charset: 'utf-8');
+      req.response.headers.contentType = ContentType(
+        'text',
+        'event-stream',
+        charset: 'utf-8',
+      );
       req.response.write(_sse('', reasoning: '先想一下结构'));
       req.response.write(_sse('正文第一句。'));
       req.response.write('data: [DONE]\n\n');
@@ -262,14 +273,22 @@ void main() {
         (body['options'] as Map<String, dynamic>)['num_predict'],
         greaterThan(0),
       );
-      expect(body['max_tokens'], isNull, reason: 'Ollama 走 options.num_predict');
+      expect(
+        body['max_tokens'],
+        isNull,
+        reason: 'Ollama 走 options.num_predict',
+      );
       req.response.headers.contentType = ContentType.json;
-      req.response.write('${jsonEncode(<String, dynamic>{
-            'message': <String, dynamic>{'content': '夜色'},
-          })}\n');
-      req.response.write('${jsonEncode(<String, dynamic>{
-            'message': <String, dynamic>{'content': '如水。'},
-          })}\n');
+      req.response.write(
+        '${jsonEncode(<String, dynamic>{
+          'message': <String, dynamic>{'content': '夜色'},
+        })}\n',
+      );
+      req.response.write(
+        '${jsonEncode(<String, dynamic>{
+          'message': <String, dynamic>{'content': '如水。'},
+        })}\n',
+      );
       req.response.write('${jsonEncode(<String, dynamic>{'done': true})}\n');
       await req.response.close();
     });
@@ -296,13 +315,15 @@ void main() {
       if (user.contains('请扩写成场景序列')) {
         // 扩写请求：返回比原大纲更短的无效结果 → 引擎应回退。
         req.response.headers.contentType = ContentType.json;
-        req.response.write(jsonEncode(<String, dynamic>{
-          'choices': <Map<String, dynamic>>[
-            <String, dynamic>{
-              'message': <String, dynamic>{'content': '太短'},
-            },
-          ],
-        }));
+        req.response.write(
+          jsonEncode(<String, dynamic>{
+            'choices': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'message': <String, dynamic>{'content': '太短'},
+              },
+            ],
+          }),
+        );
         await req.response.close();
         return;
       }
@@ -370,8 +391,7 @@ void main() {
           ),
         ),
       );
-      expect(client.closed, isTrue,
-          reason: '超时必须强断底层连接，否则请求悬挂、连接泄漏');
+      expect(client.closed, isTrue, reason: '超时必须强断底层连接，否则请求悬挂、连接泄漏');
       expect(engine.config.isConfigured, isTrue);
       await hanging.close();
     });
@@ -393,39 +413,59 @@ void main() {
     test('流中途错误分类：超时 / TLS / 401 / 403 / 429 / 500', () async {
       await expectClassified(
         Exception('TimeoutException: 请求超时'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            contains('AI 请求超时')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          contains('AI 请求超时'),
+        ),
       );
       await expectClassified(
         Exception('HandshakeException: certificate verify failed'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            contains('TLS 证书验证失败')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          contains('TLS 证书验证失败'),
+        ),
       );
       await expectClassified(
         Exception('HTTP 401 Unauthorized'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            contains('API 密钥无效（401）')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          contains('API 密钥无效（401）'),
+        ),
       );
       await expectClassified(
         Exception('HTTP 403 Forbidden'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            contains('访问被拒绝（403）')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          contains('访问被拒绝（403）'),
+        ),
       );
       await expectClassified(
         Exception('HTTP 429 rate limit exceeded'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            contains('请求频率过高（429）')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          contains('请求频率过高（429）'),
+        ),
       );
       await expectClassified(
         Exception('HTTP 503 Service Unavailable'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            contains('AI 服务暂时不可用')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          contains('AI 服务暂时不可用'),
+        ),
       );
     });
 
     test('流中途错误分类：传输异常透传原因 / 取消原样抛 / 未知错误兜底', () async {
-      const LlmTransportException transport =
-          LlmTransportException('自定义传输错误', cause: 'raw');
+      const LlmTransportException transport = LlmTransportException(
+        '自定义传输错误',
+        cause: 'raw',
+      );
       await expectClassified(
         transport,
         isA<EngineException>()
@@ -438,8 +478,11 @@ void main() {
       );
       await expectClassified(
         Exception('boom'),
-        isA<EngineException>().having((EngineException e) => e.message, 'message',
-            startsWith('LLM 服务异常')),
+        isA<EngineException>().having(
+          (EngineException e) => e.message,
+          'message',
+          startsWith('LLM 服务异常'),
+        ),
       );
     });
   });
@@ -448,8 +491,9 @@ void main() {
     test('扩写成功：扩写文本替换正文大纲，主角/角色/前情进入扩写请求', () async {
       const String rawOutline = '一、主角在宗门大比落败；二、觉醒剑魂。';
       final String expanded = List<String>.filled(
-              6, '场景 N：擂台落败\n- 地点：宗门擂台\n- 事件：当众受辱')
-          .join('\n');
+        6,
+        '场景 N：擂台落败\n- 地点：宗门擂台\n- 事件：当众受辱',
+      ).join('\n');
       final List<String> expandUsers = <String>[];
       final List<String> mainUsers = <String>[];
       final HttpServer server = await _startServer((req, body) async {
@@ -458,13 +502,15 @@ void main() {
         if (user.contains('请扩写成场景序列')) {
           expandUsers.add(user);
           req.response.headers.contentType = ContentType.json;
-          req.response.write(jsonEncode(<String, dynamic>{
-            'choices': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'message': <String, dynamic>{'content': expanded},
-              },
-            ],
-          }));
+          req.response.write(
+            jsonEncode(<String, dynamic>{
+              'choices': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'message': <String, dynamic>{'content': expanded},
+                },
+              ],
+            }),
+          );
           await req.response.close();
           return;
         }
@@ -508,10 +554,16 @@ void main() {
         expect(expandUsers.single, contains('【前情提要】'));
         expect(expandUsers.single, contains('陈渊被逐出家门'));
         expect(mainUsers, hasLength(1));
-        expect(mainUsers.single, contains('场景 N：擂台落败'),
-            reason: '扩写结果应替换正文简报里的大纲');
-        expect(mainUsers.single, isNot(contains('一、主角在宗门大比落败')),
-            reason: '扩写成功时不应再注入原始大纲');
+        expect(
+          mainUsers.single,
+          contains('场景 N：擂台落败'),
+          reason: '扩写结果应替换正文简报里的大纲',
+        );
+        expect(
+          mainUsers.single,
+          isNot(contains('一、主角在宗门大比落败')),
+          reason: '扩写成功时不应再注入原始大纲',
+        );
       } finally {
         await server.close(force: true);
       }
@@ -529,16 +581,20 @@ void main() {
           if (!expandSeen.isCompleted) expandSeen.complete();
           await releaseExpand.future;
           req.response.headers.contentType = ContentType.json;
-          req.response.write(jsonEncode(<String, dynamic>{
-            'choices': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'message': <String, dynamic>{
-                  'content':
-                      List<String>.filled(8, '场景 1：长文本扩写内容').join('\n'),
+          req.response.write(
+            jsonEncode(<String, dynamic>{
+              'choices': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'message': <String, dynamic>{
+                    'content': List<String>.filled(
+                      8,
+                      '场景 1：长文本扩写内容',
+                    ).join('\n'),
+                  },
                 },
-              },
-            ],
-          }));
+              ],
+            }),
+          );
           await req.response.close();
           return;
         }
@@ -559,7 +615,10 @@ void main() {
         await expandSeen.future;
         token.cancel();
         releaseExpand.complete();
-        await expectLater(pending, throwsA(isA<GenerationCancelledException>()));
+        await expectLater(
+          pending,
+          throwsA(isA<GenerationCancelledException>()),
+        );
         expect(mainRequests, 0, reason: '取消后不得再发正文请求');
       } finally {
         await server.close(force: true);
@@ -573,7 +632,9 @@ void main() {
       final FakeHttpClient client = FakeHttpClient(
         respond: (FakeHttpRequest request, Uri url) async {
           hits++;
-          if (hits == 1) return FakeHttpResponse(statusCode: 503);
+          if (hits == 1) {
+            return FakeHttpResponse(statusCode: 503);
+          }
           return FakeHttpResponse(
             body: utf8.encode('${_sse('重试后正文。')}data: [DONE]\n\n'),
           );
@@ -587,8 +648,11 @@ void main() {
         clientFactory: () => client,
       );
       final List<GenerationProgress> progress = <GenerationProgress>[];
-      final GenerationResult r =
-          await engine.generate(_genCfg(), _ctx(), onProgress: progress.add);
+      final GenerationResult r = await engine.generate(
+        _genCfg(),
+        _ctx(),
+        onProgress: progress.add,
+      );
       expect(r.content, '重试后正文。');
       expect(hits, 2);
       expect(
@@ -600,16 +664,19 @@ void main() {
 
     test('端点末尾斜杠被规范化；SensNova 类模型附带 options.Thinking=false', () async {
       final HttpServer server = await _startServer((req, body) async {
-        expect(req.uri.path, '/v1/chat/completions',
-            reason: 'baseUrl 末尾斜杠不应产生 //chat/completions');
+        expect(
+          req.uri.path,
+          '/v1/chat/completions',
+          reason: 'baseUrl 末尾斜杠不应产生 //chat/completions',
+        );
         expect(
           (body['options'] as Map<String, dynamic>)['Thinking'],
           isFalse,
           reason: '需双层关闭思考链的模型必须带 options.Thinking',
         );
         expect(
-          (body['chat_template_kwargs'] as Map<String, dynamic>)[
-              'enable_thinking'],
+          (body['chat_template_kwargs']
+              as Map<String, dynamic>)['enable_thinking'],
           isFalse,
         );
         await _writeSse(req, <String>['正文。']);

@@ -41,7 +41,7 @@ Future<int> runDeliverySmoke(List<String> args) async {
       'phase': phase,
       'checks': checks,
       'novel_id': _novelId,
-      if (exportBytes != null) 'export_bytes': exportBytes,
+      'export_bytes': ?exportBytes,
     };
     await _writeReport(root, phase, report);
     stdout.writeln(jsonEncode(report));
@@ -147,8 +147,12 @@ Future<void> _writeReport(
 
 String? _argumentValue(List<String> args, String name) {
   for (int i = 0; i < args.length; i++) {
-    if (args[i] == name && i + 1 < args.length) return args[i + 1];
-    if (args[i].startsWith('$name=')) return args[i].substring(name.length + 1);
+    if (args[i] == name && i + 1 < args.length) {
+      return args[i + 1];
+    }
+    if (args[i].startsWith('$name=')) {
+      return args[i].substring(name.length + 1);
+    }
   }
   return null;
 }

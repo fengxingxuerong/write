@@ -23,11 +23,12 @@ void main() {
     });
 
     test('sessionAdded 取 initialWords 差值且不为负', () {
-      final WritingStats s =
-          computeWritingStats('今天写了三十个字的内容。', initialWords: 10);
+      final WritingStats s = computeWritingStats(
+        '今天写了三十个字的内容。',
+        initialWords: 10,
+      );
       expect(s.sessionAdded, greaterThan(0));
-      final WritingStats s2 =
-          computeWritingStats('删掉了', initialWords: 100);
+      final WritingStats s2 = computeWritingStats('删掉了', initialWords: 100);
       expect(s2.sessionAdded, 0); // 负值归 0
     });
 
@@ -51,11 +52,9 @@ void main() {
       tempDir = Directory.systemTemp.createTempSync('split_test');
       db = AppDatabase.initForTest(tempDir.path);
       repo = ChapterRepository(db);
-      final Novel novel = await NovelRepository(db).createNovel(
-        title: '测试书',
-        genre: 'test',
-        tone: 'test',
-      );
+      final Novel novel = await NovelRepository(
+        db,
+      ).createNovel(title: '测试书', genre: 'test', tone: 'test');
       novelId = novel.id;
     });
 
@@ -67,14 +66,17 @@ void main() {
 
     test('按段落拆分为多章并重新索引 order', () async {
       final Chapter c1 = await repo.addChapter(novelId, title: '第一章');
-      await repo.updateChapterContent(novelId, c1.id, '第一段内容。\n\n第二段内容。\n\n第三段内容。');
+      await repo.updateChapterContent(
+        novelId,
+        c1.id,
+        '第一段内容。\n\n第二段内容。\n\n第三段内容。',
+      );
 
-      final List<Chapter> chapters =
-          await repo.splitChapter(novelId, c1.id, <String>[
-        '第一段内容。',
-        '第二段内容。',
-        '第三段内容。',
-      ]);
+      final List<Chapter> chapters = await repo.splitChapter(
+        novelId,
+        c1.id,
+        <String>['第一段内容。', '第二段内容。', '第三段内容。'],
+      );
 
       expect(chapters.length, 3);
       expect(chapters[0].id, c1.id);
@@ -90,8 +92,11 @@ void main() {
 
     test('空 parts 不改变任何内容', () async {
       final Chapter c1 = await repo.addChapter(novelId, title: '第一章');
-      final List<Chapter> chapters =
-          await repo.splitChapter(novelId, c1.id, <String>[]);
+      final List<Chapter> chapters = await repo.splitChapter(
+        novelId,
+        c1.id,
+        <String>[],
+      );
       expect(chapters.length, 1);
       expect(chapters[0].id, c1.id);
     });
@@ -99,8 +104,11 @@ void main() {
     test('分割后原章节后追加的章节顺序正确', () async {
       await repo.addChapter(novelId, title: '第一章');
       final Chapter c2 = await repo.addChapter(novelId, title: '第二章');
-      final List<Chapter> chapters =
-          await repo.splitChapter(novelId, c2.id, <String>['块1', '块2']);
+      final List<Chapter> chapters = await repo.splitChapter(
+        novelId,
+        c2.id,
+        <String>['块1', '块2'],
+      );
       expect(chapters.length, 3);
       expect(chapters[1].id, c2.id);
       expect(chapters[2].content, '块2');

@@ -14,8 +14,10 @@ import 'package:novel_writer/engine/llm_http_errors.dart';
 void main() {
   group('fromStatus：状态码文案', () {
     test('400 请求格式错误，带服务端正文摘要', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(400, '{"error":"bad request"}');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        400,
+        '{"error":"bad request"}',
+      );
       expect(e.statusCode, 400);
       expect(e.retryable, isFalse);
       expect(e.message, contains('请求格式错误（400）'));
@@ -23,24 +25,30 @@ void main() {
     });
 
     test('401 密钥无效：不可重试，且不泄露服务端正文', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(401, 'secret gateway detail');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        401,
+        'secret gateway detail',
+      );
       expect(e.retryable, isFalse);
       expect(e.message, contains('API 密钥无效（401）'));
       expect(e.message, isNot(contains('secret gateway detail')));
     });
 
     test('403 权限/配额：带正文摘要，不可重试', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(403, 'quota exceeded');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        403,
+        'quota exceeded',
+      );
       expect(e.retryable, isFalse);
       expect(e.message, contains('访问被拒绝（403）'));
       expect(e.message, contains('quota exceeded'));
     });
 
     test('404 地址不存在：不附带正文（提示看设置页）', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(404, 'nginx 404 page');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        404,
+        'nginx 404 page',
+      );
       expect(e.message, contains('API 地址不存在（404）'));
       expect(e.message, isNot(contains('nginx 404 page')));
     });
@@ -58,8 +66,10 @@ void main() {
     });
 
     test('422 内容不被接受：不可重试', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(422, 'unprocessable');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        422,
+        'unprocessable',
+      );
       expect(e.retryable, isFalse);
       expect(e.message, contains('请求内容不被接受（422）'));
       expect(e.message, contains('unprocessable'));
@@ -103,8 +113,10 @@ void main() {
     });
 
     test('未枚举状态码回退为「HTTP <code>」，5xx 之外不可重试', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(418, 'I am a teapot');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        418,
+        'I am a teapot',
+      );
       expect(e.statusCode, 418);
       expect(e.retryable, isFalse);
       expect(e.message, startsWith('HTTP 418'));
@@ -113,8 +125,7 @@ void main() {
 
     test('空正文不产生「：」悬空提示', () {
       expect(LlmHttpErrors.fromStatus(400, '').message, '请求格式错误（400）');
-      expect(
-          LlmHttpErrors.fromStatus(400, '   \n ').message, '请求格式错误（400）');
+      expect(LlmHttpErrors.fromStatus(400, '   \n ').message, '请求格式错误（400）');
     });
 
     test('超长正文截断到 160 字并带省略号（不整页灌给作者）', () {
@@ -125,8 +136,10 @@ void main() {
     });
 
     test('正文空白折叠为单空格（多行错误页压成一行）', () {
-      final LlmTransportException e =
-          LlmHttpErrors.fromStatus(400, 'line1\n\n  line2\tline3');
+      final LlmTransportException e = LlmHttpErrors.fromStatus(
+        400,
+        'line1\n\n  line2\tline3',
+      );
       expect(e.message, contains('line1 line2 line3'));
     });
   });
@@ -164,12 +177,14 @@ void main() {
     test('仅 LlmTransportException 且 retryable=true 才算可重试', () {
       expect(
         LlmHttpErrors.retryable(
-            const LlmTransportException('x', retryable: true)),
+          const LlmTransportException('x', retryable: true),
+        ),
         isTrue,
       );
       expect(
         LlmHttpErrors.retryable(
-            const LlmTransportException('x', retryable: false)),
+          const LlmTransportException('x', retryable: false),
+        ),
         isFalse,
       );
       expect(LlmHttpErrors.retryable(const EngineException('bare')), isFalse);

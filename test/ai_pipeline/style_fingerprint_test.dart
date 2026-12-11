@@ -8,27 +8,34 @@ import 'package:novel_writer/ai_pipeline/services/pipeline_qa.dart';
 /// （需本地基线，按需手动跑；CI 侧的常量一致性由 quality_rules_parity_test 覆盖）。
 void main() {
   /// 参考文风格 A：对白密集 + 短句
-  final String dialogueStyle =
-      List<String>.filled(30, '「你来做什么。」他推开门。\n「找你。」她抬头。')
-          .join('\n');
+  final String dialogueStyle = List<String>.filled(
+    30,
+    '「你来做什么。」他推开门。\n「找你。」她抬头。',
+  ).join('\n');
+
   /// 参考文风格 B：叙述密集 + 长句
   final String narrativeStyle = List<String>.filled(
-      20,
-      '暮色四合的山道上，那个背着旧剑的旅人一步一步向山脊走去，'
-          '风把他的衣角掀起又放下，像某种迟疑的手势。')
-      .join('\n');
+    20,
+    '暮色四合的山道上，那个背着旧剑的旅人一步一步向山脊走去，'
+    '风把他的衣角掀起又放下，像某种迟疑的手势。',
+  ).join('\n');
 
   group('PipelineQa.styleFingerprint', () {
     test('键集完整（双端对账的前提）', () {
       final Map<String, double> fp = PipelineQa.styleFingerprint(dialogueStyle);
-      expect(
-        fp.keys.toSet(),
-        <String>{
-          'source', 'words', 'sent_len_mean', 'sent_len_cv', 'dialogue_ratio',
-          'para_len_mean', 'single_para_rate', 'de_density',
-          'adverb_density', 'connector_rate', 'metaphor_density',
-        },
-      );
+      expect(fp.keys.toSet(), <String>{
+        'source',
+        'words',
+        'sent_len_mean',
+        'sent_len_cv',
+        'dialogue_ratio',
+        'para_len_mean',
+        'single_para_rate',
+        'de_density',
+        'adverb_density',
+        'connector_rate',
+        'metaphor_density',
+      });
       expect(PipelineQa.styleFingerprintKeys.length, 9);
     });
 
@@ -40,10 +47,8 @@ void main() {
     });
 
     test('风格方向可分：对白密集文对白占比更高、句长更短', () {
-      final Map<String, double> d =
-          PipelineQa.styleFingerprint(dialogueStyle);
-      final Map<String, double> n =
-          PipelineQa.styleFingerprint(narrativeStyle);
+      final Map<String, double> d = PipelineQa.styleFingerprint(dialogueStyle);
+      final Map<String, double> n = PipelineQa.styleFingerprint(narrativeStyle);
       expect(d['dialogue_ratio']! > n['dialogue_ratio']!, isTrue);
       expect(d['sent_len_mean']! < n['sent_len_mean']!, isTrue);
       expect(PipelineQa.fingerprintDistance(d, n), greaterThan(0.2));
@@ -61,7 +66,10 @@ void main() {
   group('PipelineQa.styleFingerprintBlock', () {
     test('渲染含数字 + 可执行翻译 + 禁抄条款', () {
       final Map<String, double> fp = PipelineQa.styleFingerprint(dialogueStyle);
-      final String block = PipelineQa.styleFingerprintBlock(fp, source: '我的参考文');
+      final String block = PipelineQa.styleFingerprintBlock(
+        fp,
+        source: '我的参考文',
+      );
       expect(block, contains('我的参考文'));
       expect(block, contains('禁止照抄'));
       expect(block, contains('对白占比'));
@@ -72,16 +80,21 @@ void main() {
     });
 
     test('空指纹不注入（words=0 → 空串）', () {
-      expect(PipelineQa.styleFingerprintBlock(
-        PipelineQa.styleFingerprint(''),
-        source: 'x',
-      ), isEmpty);
+      expect(
+        PipelineQa.styleFingerprintBlock(
+          PipelineQa.styleFingerprint(''),
+          source: 'x',
+        ),
+        isEmpty,
+      );
     });
   });
 
   group('PipelineQa.fingerprintDistance', () {
     test('自身距离为 0', () {
-      final Map<String, double> fp = PipelineQa.styleFingerprint(narrativeStyle);
+      final Map<String, double> fp = PipelineQa.styleFingerprint(
+        narrativeStyle,
+      );
       expect(PipelineQa.fingerprintDistance(fp, fp), 0.0);
     });
 
@@ -102,10 +115,10 @@ void main() {
     });
 
     test('有参考则给出距离与分维对比', () {
-      final Map<String, double> ref =
-          PipelineQa.styleFingerprint(dialogueStyle);
-      final String ev =
-          PipelineQa.styleEvFragment(ref, narrativeStyle);
+      final Map<String, double> ref = PipelineQa.styleFingerprint(
+        dialogueStyle,
+      );
+      final String ev = PipelineQa.styleEvFragment(ref, narrativeStyle);
       expect(ev, contains('与参考文距离'));
       expect(ev, contains('句长均值'));
     });

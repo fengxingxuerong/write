@@ -21,18 +21,24 @@ class CrashReporterConfig {
   /// 校验上报 URL：只允许 HTTPS、合法主机，且拒绝凭据/查询/片段。
   static bool isValidUploadUrl(String raw) {
     final Uri? uri = Uri.tryParse(raw.trim());
-    if (uri == null || uri.host.isEmpty) return false;
-    if (uri.scheme.toLowerCase() != 'https') return false;
-    if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) return false;
+    if (uri == null || uri.host.isEmpty) {
+      return false;
+    }
+    if (uri.scheme.toLowerCase() != 'https') {
+      return false;
+    }
+    if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
+      return false;
+    }
     return true;
   }
 
   /// 从 JSON 解析（容错：缺字段/坏 JSON 回退空配置）。
   factory CrashReporterConfig.fromJson(Map<String, dynamic>? json) {
-    if (json == null) return const CrashReporterConfig();
-    return CrashReporterConfig(
-      uploadUrl: (json['uploadUrl'] as String?) ?? '',
-    );
+    if (json == null) {
+      return const CrashReporterConfig();
+    }
+    return CrashReporterConfig(uploadUrl: (json['uploadUrl'] as String?) ?? '');
   }
 
   /// 序列化。
@@ -51,7 +57,9 @@ Future<CrashReporterConfig> loadCrashReporterConfig(
     final File file = File(
       '${supportDir.path}${Platform.pathSeparator}crash_report_config.json',
     );
-    if (!await file.exists()) return const CrashReporterConfig();
+    if (!await file.exists()) {
+      return const CrashReporterConfig();
+    }
     final String raw = await file.readAsString();
     final dynamic decoded = jsonDecode(raw);
     if (decoded is Map<String, dynamic>) {
@@ -70,10 +78,7 @@ Future<void> saveCrashReporterConfig(
     final File file = File(
       '${supportDir.path}${Platform.pathSeparator}crash_report_config.json',
     );
-    await file.writeAsString(
-      jsonEncode(config.toJson()),
-      flush: true,
-    );
+    await file.writeAsString(jsonEncode(config.toJson()), flush: true);
   } catch (_) {}
 }
 
@@ -83,7 +88,9 @@ CrashReporterConfig loadCrashReporterConfigSync(Directory supportDir) {
     final File file = File(
       '${supportDir.path}${Platform.pathSeparator}crash_report_config.json',
     );
-    if (!file.existsSync()) return const CrashReporterConfig();
+    if (!file.existsSync()) {
+      return const CrashReporterConfig();
+    }
     final dynamic decoded = jsonDecode(file.readAsStringSync());
     if (decoded is Map<String, dynamic>) {
       return CrashReporterConfig.fromJson(decoded);
@@ -101,10 +108,7 @@ void saveCrashReporterConfigSync(
     final File file = File(
       '${supportDir.path}${Platform.pathSeparator}crash_report_config.json',
     );
-    file.writeAsStringSync(
-      jsonEncode(config.toJson()),
-      flush: true,
-    );
+    file.writeAsStringSync(jsonEncode(config.toJson()), flush: true);
   } catch (_) {}
 }
 
@@ -189,9 +193,7 @@ Future<bool> uploadCrashLog({
 }) async {
   if (!config.enabled) {
     throw CrashReportException(
-      config.uploadUrl.trim().isEmpty
-          ? '未配置上报 URL'
-          : '崩溃上报仅允许 HTTPS URL',
+      config.uploadUrl.trim().isEmpty ? '未配置上报 URL' : '崩溃上报仅允许 HTTPS URL',
     );
   }
   final Uri uploadUri = Uri.parse(config.uploadUrl.trim());
@@ -200,8 +202,8 @@ Future<bool> uploadCrashLog({
     throw const CrashReportException('日志文件不存在');
   }
   final String content = await file.readAsString();
-  final HttpClient client = HttpClient()..connectionTimeout =
-      const Duration(seconds: 5);
+  final HttpClient client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 5);
   try {
     final HttpClientRequest request = await client
         .postUrl(uploadUri)
@@ -210,20 +212,25 @@ Future<bool> uploadCrashLog({
     request.headers.contentType = ContentType.json;
     request.headers.set(HttpHeaders.userAgentHeader, 'MojiangInkSmith/0.1');
     request.write(
-      jsonEncode(buildCrashPayload(
-        machineId: machineId,
-        version: '0.1.0',
-        fileName: fileName,
-        content: content,
-      )),
+      jsonEncode(
+        buildCrashPayload(
+          machineId: machineId,
+          version: '0.1.0',
+          fileName: fileName,
+          content: content,
+        ),
+      ),
     );
-    final HttpClientResponse response = await request.close()
-        .timeout(const Duration(seconds: 5));
+    final HttpClientResponse response = await request.close().timeout(
+      const Duration(seconds: 5),
+    );
     final int status = response.statusCode;
     // 读完响应体再判断，避免连接泄漏。
     await response.drain<void>().timeout(const Duration(seconds: 5));
     final String? failure = crashUploadFailureFor(status);
-    if (failure == null) return true;
+    if (failure == null) {
+      return true;
+    }
     throw CrashReportException(failure);
   } on CrashReportException {
     rethrow;

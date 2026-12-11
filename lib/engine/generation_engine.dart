@@ -1,4 +1,4 @@
-﻿import 'package:novel_writer/core/errors/app_exceptions.dart';
+import 'package:novel_writer/core/errors/app_exceptions.dart';
 import 'package:novel_writer/core/constants/genre_presets.dart';
 import 'package:novel_writer/ai_pipeline/services/pipeline_qa.dart';
 import 'package:novel_writer/engine/corpus/plot_skeleton.dart';
@@ -82,7 +82,9 @@ class CancelToken {
 
   /// 请求取消。幂等：多次调用仅生效一次。
   void cancel() {
-    if (_cancelled) return;
+    if (_cancelled) {
+      return;
+    }
     _cancelled = true;
     onCancel?.call();
   }

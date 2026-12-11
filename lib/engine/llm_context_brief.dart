@@ -20,7 +20,9 @@ class LlmContextBrief {
   ///
   /// 空列表返回空串；调用方据此跳过段落头。
   static String charactersBlock(List<Character> characters) {
-    if (characters.isEmpty) return '';
+    if (characters.isEmpty) {
+      return '';
+    }
     final StringBuffer b = StringBuffer();
     b.writeln('【已有角色】');
     for (final Character c in characters) {
@@ -36,7 +38,9 @@ class LlmContextBrief {
 
   /// 世界观设定块：`- 标题（分类）：内容`，每条一行。
   static String worldSettingsBlock(List<WorldSetting> settings) {
-    if (settings.isEmpty) return '';
+    if (settings.isEmpty) {
+      return '';
+    }
     final StringBuffer b = StringBuffer();
     b.writeln('【世界观设定】');
     for (final WorldSetting w in settings) {
@@ -48,21 +52,27 @@ class LlmContextBrief {
   /// 上一章结尾块（承接锚点）。
   static String continuationBlock(String? continuation) {
     final String c = (continuation ?? '').trim();
-    if (c.isEmpty) return '';
+    if (c.isEmpty) {
+      return '';
+    }
     return '【上一章结尾（请承接此情节继续，不要复述）】\n$c\n';
   }
 
   /// 前情提要块（跨章剧情摘要）。
   static String plotSummaryBlock(String plotSummary) {
     final String s = plotSummary.trim();
-    if (s.isEmpty) return '';
+    if (s.isEmpty) {
+      return '';
+    }
     return '【前情提要（最近的剧情进展，保持伏笔与人物弧光一致）】\n$s\n';
   }
 
   /// 伏笔账本块（未回收伏笔 + 推进/回收约束）。
   static String foreshadowingBlock(String foreshadowing) {
     final String f = foreshadowing.trim();
-    if (f.isEmpty) return '';
+    if (f.isEmpty) {
+      return '';
+    }
     final StringBuffer b = StringBuffer();
     b.writeln('【伏笔账本（未回收的伏笔，按埋设顺序）】');
     b.writeln(f);
@@ -96,10 +106,14 @@ class LlmContextBrief {
   /// [tailChars] 为零时返回空串，负数抛出 [RangeError]。
   static String sceneHandoff(String text, {int tailChars = 120}) {
     RangeError.checkNotNegative(tailChars, 'tailChars');
-    if (tailChars == 0) return '';
+    if (tailChars == 0) {
+      return '';
+    }
     final String trimmed = text.trim();
     final List<String> graphemes = trimmed.characters.toList();
-    if (graphemes.length <= tailChars) return trimmed;
+    if (graphemes.length <= tailChars) {
+      return trimmed;
+    }
     final int start = graphemes.length - tailChars;
     const endings = <String>{'。', '！', '？', '…', '!', '?', '\n', '\r\n'};
     const closers = <String>{'”', '’', '」', '』', '"', "'"};
@@ -138,7 +152,9 @@ class LlmContextBrief {
 
   /// 追加非空块：先空一行再写块内容（块自带段落头与换行）。
   static void _appendBlock(StringBuffer b, String block) {
-    if (block.isEmpty) return;
+    if (block.isEmpty) {
+      return;
+    }
     b.writeln();
     b.write(block);
   }

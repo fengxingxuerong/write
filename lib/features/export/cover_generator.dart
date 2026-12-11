@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/constants/app_constants.dart';
 import 'package:novel_writer/core/constants/genre_presets.dart';
@@ -29,8 +29,11 @@ class CoverGenerator {
   /// 生成封面 PNG 字节。
   ///
   /// 尺寸默认 600×800（竖版书籍比例）。
-  static Future<Uint8List> generate(Novel novel,
-      {int width = 600, int height = 800}) async {
+  static Future<Uint8List> generate(
+    Novel novel, {
+    int width = 600,
+    int height = 800,
+  }) async {
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(recorder);
 
@@ -42,17 +45,18 @@ class CoverGenerator {
         end: Alignment.bottomRight,
         colors: <Color>[base, base.withValues(alpha: 0.65)],
       ).createShader(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
-    canvas.drawRect(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), bg);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      bg,
+    );
 
     // 装饰圆环（左上 + 右下）。
     final Paint ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..color = Colors.white.withValues(alpha: 0.35);
-    canvas.drawCircle(
-        Offset(width * 0.12, height * 0.10), width * 0.16, ring);
-    canvas.drawCircle(
-        Offset(width * 0.88, height * 0.90), width * 0.20, ring);
+    canvas.drawCircle(Offset(width * 0.12, height * 0.10), width * 0.16, ring);
+    canvas.drawCircle(Offset(width * 0.88, height * 0.90), width * 0.20, ring);
 
     // 题材标签。
     final TextPainter tag = TextPainter(
@@ -95,10 +99,7 @@ class CoverGenerator {
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout(maxWidth: width * 0.78);
-    title.paint(
-      canvas,
-      Offset(width * 0.5 - title.width / 2, height * 0.34),
-    );
+    title.paint(canvas, Offset(width * 0.5 - title.width / 2, height * 0.34));
 
     // 底部作者占位。
     final TextPainter author = TextPainter(
@@ -111,8 +112,9 @@ class CoverGenerator {
     author.paint(canvas, Offset(width * 0.5 - author.width / 2, height * 0.88));
 
     final ui.Image image = await recorder.endRecording().toImage(width, height);
-    final ByteData? bytes =
-        await image.toByteData(format: ui.ImageByteFormat.png);
+    final ByteData? bytes = await image.toByteData(
+      format: ui.ImageByteFormat.png,
+    );
     image.dispose();
     if (bytes == null) {
       throw StateError('封面渲染失败');
@@ -135,19 +137,19 @@ class CoverGenerator {
   }
 
   /// 在 UI 中预览封面（生成后弹窗展示，可另存）。
-  static Future<void> showCoverPreview(BuildContext context, Novel novel) async {
+  static Future<void> showCoverPreview(
+    BuildContext context,
+    Novel novel,
+  ) async {
     final Uint8List png = await generate(novel, width: 300, height: 400);
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
         title: const Text('封面预览'),
-        content: Image.memory(
-          png,
-          width: 260,
-          height: 347,
-          fit: BoxFit.cover,
-        ),
+        content: Image.memory(png, width: 260, height: 347, fit: BoxFit.cover),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),

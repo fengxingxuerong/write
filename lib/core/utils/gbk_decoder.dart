@@ -23,14 +23,19 @@ class GbkDecoder {
   ///
   /// [bytes] 不能为空；调用方通常先试 UTF-8，失败后再进来。
   static String? tryDecode(Uint8List bytes) {
-    if (!Platform.isWindows || bytes.isEmpty) return null;
+    if (!Platform.isWindows || bytes.isEmpty) {
+      return null;
+    }
     final _LocalAllocDart? alloc = _localAlloc;
     final _LocalFreeDart? free = _localFree;
     final _MultiByteToWideCharDart? convert = _multiByteToWideChar;
-    if (alloc == null || free == null || convert == null) return null;
-
+    if (alloc == null || free == null || convert == null) {
+      return null;
+    }
     final Pointer<Uint8> input = alloc(_lptr, bytes.length);
-    if (input == nullptr) return null;
+    if (input == nullptr) {
+      return null;
+    }
     Pointer<Uint16> output = nullptr;
     try {
       input.asTypedList(bytes.length).setAll(0, bytes);
@@ -44,9 +49,13 @@ class GbkDecoder {
           nullptr,
           0,
         );
-        if (needed <= 0) continue;
+        if (needed <= 0) {
+          continue;
+        }
         output = alloc(_lptr, needed * 2).cast<Uint16>();
-        if (output == nullptr) return null;
+        if (output == nullptr) {
+          return null;
+        }
         final int written = convert(
           codePage,
           _mbErrInvalidChars,
@@ -65,7 +74,9 @@ class GbkDecoder {
         );
         free(output.cast<Void>());
         output = nullptr;
-        if (decoded.trim().isEmpty) continue;
+        if (decoded.trim().isEmpty) {
+          continue;
+        }
         return decoded;
       }
       return null;
@@ -81,7 +92,9 @@ class GbkDecoder {
   static const int _mbErrInvalidChars = 0x00000008;
 
   static DynamicLibrary? _openKernel32() {
-    if (!Platform.isWindows) return null;
+    if (!Platform.isWindows) {
+      return null;
+    }
     try {
       return DynamicLibrary.open('kernel32.dll');
     } catch (_) {

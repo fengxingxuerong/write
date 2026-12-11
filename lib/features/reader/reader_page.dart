@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -73,8 +73,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final Chapter? current =
-        _chapters.isEmpty ? null : _chapters[_chapterIndex];
+    final Chapter? current = _chapters.isEmpty
+        ? null
+        : _chapters[_chapterIndex];
     final (Color bg, Color fg) = _palette(_settings.theme);
     final Color barBg = switch (_settings.theme) {
       ReaderTheme.light => const Color(0xFFF7F7F7),
@@ -109,7 +110,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           IconButton(
             tooltip: '衬线字体',
             icon: Icon(
-              _settings.serif ? Icons.font_download : Icons.font_download_outlined,
+              _settings.serif
+                  ? Icons.font_download
+                  : Icons.font_download_outlined,
             ),
             onPressed: () =>
                 _update(_settings.copyWith(serif: !_settings.serif)),
@@ -158,11 +161,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(Icons.menu_book_outlined,
-                      size: 32, color: fg.withValues(alpha: 0.35)),
+                  Icon(
+                    Icons.menu_book_outlined,
+                    size: 32,
+                    color: fg.withValues(alpha: 0.35),
+                  ),
                   const SizedBox(height: AppTokens.s3),
-                  Text('暂无章节',
-                      style: AppFonts.text(fg.withValues(alpha: 0.6))),
+                  Text('暂无章节', style: AppFonts.text(fg.withValues(alpha: 0.6))),
                 ],
               ),
             )
@@ -221,8 +226,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                                     serifFace: _settings.serif,
                                   ),
                                   entityNames: _highlight
-                                      ? widget.novel.characters
-                                          .map((c) => c.name)
+                                      ? widget.novel.characters.map(
+                                          (c) => c.name,
+                                        )
                                       : const <String>[],
                                   highlightColor: _entityTint(_settings.theme),
                                 ),
@@ -265,10 +271,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                               IconButton(
                                 tooltip: '下一章',
                                 icon: const Icon(Icons.chevron_right),
-                                onPressed:
-                                    _chapterIndex < _chapters.length - 1
-                                        ? _next
-                                        : null,
+                                onPressed: _chapterIndex < _chapters.length - 1
+                                    ? _next
+                                    : null,
                               ),
                             ],
                           ),

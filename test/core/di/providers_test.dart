@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,11 +33,13 @@ void main() {
 
   /// 构造注入了临时目录数据库的容器（替代 main() 里的启动注入）。
   ProviderContainer makeContainer() {
-    final ProviderContainer c = ProviderContainer(overrides: <Override>[
-      appDatabaseProvider.overrideWithValue(
-        AppDatabase.initForTest(tempDir.path),
-      ),
-    ]);
+    final ProviderContainer c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(
+          AppDatabase.initForTest(tempDir.path),
+        ),
+      ],
+    );
     addTearDown(c.dispose);
     return c;
   }
@@ -51,7 +53,12 @@ void main() {
     test('appDatabaseProvider 未注入时抛 UnimplementedError（防误用护栏）', () {
       final ProviderContainer c = ProviderContainer();
       addTearDown(c.dispose);
-      expect(() => c.read(appDatabaseProvider), throwsUnimplementedError);
+      expect(
+        () => c.read(appDatabaseProvider),
+        throwsA(
+          predicate<Object>((e) => e.toString().contains('UnimplementedError')),
+        ),
+      );
     });
   });
 
@@ -113,7 +120,9 @@ void main() {
       final ProviderContainer c2 = makeContainer();
       // _load 是构造函数里的异步拉取：轮询等待读到落盘值。
       for (int i = 0; i < 40; i++) {
-        if (c2.read(readerSettingsProvider).fontSize == 23) return;
+        if (c2.read(readerSettingsProvider).fontSize == 23) {
+          return;
+        }
         await Future<void>.delayed(const Duration(milliseconds: 25));
       }
       fail('新容器 1s 内未加载到落盘的阅读设置');
@@ -129,7 +138,9 @@ void main() {
 
       final ProviderContainer c2 = makeContainer();
       for (int i = 0; i < 40; i++) {
-        if (c2.read(themeModeProvider) == ThemeMode.dark) return;
+        if (c2.read(themeModeProvider) == ThemeMode.dark) {
+          return;
+        }
         await Future<void>.delayed(const Duration(milliseconds: 25));
       }
       fail('新容器 1s 内未加载到落盘的应用主题');
@@ -153,10 +164,8 @@ void main() {
       'NOVEL_KEY_SENSE_K3': 'sk-cccccccccccccccccccccccccccccccc',
     };
 
-    LlmSettingsRepository repo() => LlmSettingsRepository(
-      tempDir.path,
-      secretStore: InMemorySecretStore(),
-    );
+    LlmSettingsRepository repo() =>
+        LlmSettingsRepository(tempDir.path, secretStore: InMemorySecretStore());
 
     test('首次启动 + 发现密钥：开启 AI 引擎并把写手主位装配为单模型配置', () async {
       final LlmSettingsRepository r = repo();

@@ -28,6 +28,9 @@ linter:
 analyzer:
   exclude:
     - verify-logs/**
+    - build/**
+    - web/**
+    - windows/**
   errors:
     unused_element: warning
     unused_import: warning

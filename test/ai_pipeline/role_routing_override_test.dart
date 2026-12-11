@@ -21,8 +21,8 @@ void main() {
     test('合法 JSON 解析出角色 → 覆盖字段', () {
       final Map<AiRole, Map<String, dynamic>> o =
           FixedWorkflowPreset.parseOverrides(
-        '{"writer":{"model":"glm-5.3","temperature":0.9}}',
-      );
+            '{"writer":{"model":"glm-5.3","temperature":0.9}}',
+          );
       expect(o.keys.toList(), <AiRole>[AiRole.writer]);
       expect(o[AiRole.writer]!['model'], 'glm-5.3');
       expect(o[AiRole.writer]!['temperature'], 0.9);
@@ -41,8 +41,8 @@ void main() {
     test('未知角色名被丢弃，不影响已知角色', () {
       final Map<AiRole, Map<String, dynamic>> o =
           FixedWorkflowPreset.parseOverrides(
-        '{"writer":{"model":"a"},"nobody":{"model":"b"}}',
-      );
+            '{"writer":{"model":"a"},"nobody":{"model":"b"}}',
+          );
       expect(o.keys.toList(), <AiRole>[AiRole.writer]);
     });
 
@@ -56,8 +56,7 @@ void main() {
 
   group('覆盖只改主位，备用链保持预设', () {
     test('model 覆盖只作用在链首位', () {
-      final Map<AiRole, AiRoleConfig> base =
-          FixedWorkflowPreset.roles(keys);
+      final Map<AiRole, AiRoleConfig> base = FixedWorkflowPreset.roles(keys);
       final Map<AiRole, AiRoleConfig> routed = FixedWorkflowPreset.roles(
         keys,
         roleOverrides: <AiRole, Map<String, dynamic>>{
@@ -66,7 +65,10 @@ void main() {
       );
       expect(routed[AiRole.writer]!.llm.model, 'glm-5.3');
       // 未覆盖角色不受影响。
-      expect(routed[AiRole.planner]!.llm.model, base[AiRole.planner]!.llm.model);
+      expect(
+        routed[AiRole.planner]!.llm.model,
+        base[AiRole.planner]!.llm.model,
+      );
       // 备用链逐条保持不变——多级降级不能被一次换模型搞废。
       final List<String> baseFb = base[AiRole.writer]!.fallbacks
           .map((LlmConfig e) => e.model)
@@ -81,7 +83,10 @@ void main() {
       final Map<AiRole, AiRoleConfig> r = FixedWorkflowPreset.roles(
         keys,
         roleOverrides: <AiRole, Map<String, dynamic>>{
-          AiRole.editor: <String, dynamic>{'temperature': 0.3, 'maxTokens': 8000},
+          AiRole.editor: <String, dynamic>{
+            'temperature': 0.3,
+            'maxTokens': 8000,
+          },
         },
       );
       expect(r[AiRole.editor]!.llm.temperature, 0.3);
@@ -89,8 +94,7 @@ void main() {
     });
 
     test('覆盖不改变密钥与端点（除非显式指定）', () {
-      final Map<AiRole, AiRoleConfig> base =
-          FixedWorkflowPreset.roles(keys);
+      final Map<AiRole, AiRoleConfig> base = FixedWorkflowPreset.roles(keys);
       final Map<AiRole, AiRoleConfig> r = FixedWorkflowPreset.roles(
         keys,
         roleOverrides: <AiRole, Map<String, dynamic>>{
@@ -102,8 +106,7 @@ void main() {
     });
 
     test('空字符串字段被忽略（不把 model 清空成无模型端点）', () {
-      final Map<AiRole, AiRoleConfig> base =
-          FixedWorkflowPreset.roles(keys);
+      final Map<AiRole, AiRoleConfig> base = FixedWorkflowPreset.roles(keys);
       final Map<AiRole, AiRoleConfig> r = FixedWorkflowPreset.roles(
         keys,
         roleOverrides: <AiRole, Map<String, dynamic>>{
@@ -118,20 +121,21 @@ void main() {
     });
 
     test('maxTokens<=0 被忽略', () {
-      final Map<AiRole, AiRoleConfig> base =
-          FixedWorkflowPreset.roles(keys);
+      final Map<AiRole, AiRoleConfig> base = FixedWorkflowPreset.roles(keys);
       final Map<AiRole, AiRoleConfig> r = FixedWorkflowPreset.roles(
         keys,
         roleOverrides: <AiRole, Map<String, dynamic>>{
           AiRole.writer: <String, dynamic>{'maxTokens': 0},
         },
       );
-      expect(r[AiRole.writer]!.llm.maxTokens, base[AiRole.writer]!.llm.maxTokens);
+      expect(
+        r[AiRole.writer]!.llm.maxTokens,
+        base[AiRole.writer]!.llm.maxTokens,
+      );
     });
 
     test('未知字段被忽略而不是让装配失败', () {
-      final Map<AiRole, AiRoleConfig> base =
-          FixedWorkflowPreset.roles(keys);
+      final Map<AiRole, AiRoleConfig> base = FixedWorkflowPreset.roles(keys);
       final Map<AiRole, AiRoleConfig> r = FixedWorkflowPreset.roles(
         keys,
         roleOverrides: <AiRole, Map<String, dynamic>>{
@@ -148,14 +152,15 @@ void main() {
 
   group('encodeOverrides 往返', () {
     test('序列化后能解析回等价结构', () {
-      final Map<AiRole, Map<String, dynamic>> o = <AiRole, Map<String, dynamic>>{
-        AiRole.writer: <String, dynamic>{'model': 'glm-5.3'},
-        AiRole.planner: <String, dynamic>{'temperature': 0.9},
-      };
+      final Map<AiRole, Map<String, dynamic>> o =
+          <AiRole, Map<String, dynamic>>{
+            AiRole.writer: <String, dynamic>{'model': 'glm-5.3'},
+            AiRole.planner: <String, dynamic>{'temperature': 0.9},
+          };
       final Map<AiRole, Map<String, dynamic>> back =
           FixedWorkflowPreset.parseOverrides(
-        FixedWorkflowPreset.encodeOverrides(o),
-      );
+            FixedWorkflowPreset.encodeOverrides(o),
+          );
       expect(back.keys.toSet(), o.keys.toSet());
       expect(back[AiRole.writer]!['model'], 'glm-5.3');
       expect(back[AiRole.planner]!['temperature'], 0.9);

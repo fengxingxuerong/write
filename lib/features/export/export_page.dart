@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/errors/app_exceptions.dart';
@@ -59,8 +59,7 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
   /// 导出成功后把本次偏好回写到项目（下次打开自动记住）。
   Future<void> _savePrefs() async {
     try {
-      final novelRepository =
-          ref.read(novelRepositoryProvider);
+      final novelRepository = ref.read(novelRepositoryProvider);
       final bool includeSettings = _includeSettings;
       await novelRepository.mutateNovel(
         widget.novel.id,
@@ -94,7 +93,7 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: _formats.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 4),
+                separatorBuilder: (_, _) => const SizedBox(height: 4),
                 itemBuilder: (BuildContext context, int index) {
                   final _FormatInfo info = _formats[index];
                   final ExportFormat format = ExportFormat.values[index];
@@ -102,17 +101,13 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
                     dense: true,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppTokens.r3),
-                      side: BorderSide(
-                        color: Theme.of(context).dividerColor,
-                      ),
+                      side: BorderSide(color: Theme.of(context).dividerColor),
                     ),
                     leading: Icon(info.icon),
                     title: Text(info.label),
                     subtitle: Text(info.desc),
                     trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: _exporting
-                        ? null
-                        : () => _doExport(context, format),
+                    onTap: _exporting ? null : () => _doExport(context, format),
                   );
                 },
               ),
@@ -161,8 +156,9 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
   /// 按顺序导出全部 5 种格式（跳过用户取消的项）。
   Future<void> _exportAll(BuildContext context) async {
     setState(() => _exporting = true);
-    final ExportService service =
-        ExportService(ref.read(novelRepositoryProvider));
+    final ExportService service = ExportService(
+      ref.read(novelRepositoryProvider),
+    );
     int done = 0;
     for (final ExportFormat format in ExportFormat.values) {
       try {
@@ -176,7 +172,9 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
         }
       }
     }
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      return;
+    }
     setState(() => _exporting = false);
     final int doneCount = done;
     Navigator.of(context).pop();
@@ -184,13 +182,11 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
     unawaited(_savePrefs());
   }
 
-  Future<void> _doExport(
-    BuildContext context,
-    ExportFormat format,
-  ) async {
+  Future<void> _doExport(BuildContext context, ExportFormat format) async {
     setState(() => _exporting = true);
-    final ExportService service =
-        ExportService(ref.read(novelRepositoryProvider));
+    final ExportService service = ExportService(
+      ref.read(novelRepositoryProvider),
+    );
     try {
       final String path = await service.export(
         novel,

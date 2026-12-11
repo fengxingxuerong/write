@@ -38,7 +38,9 @@ class BookQaService {
     for (final Chapter c in novel.chapters) {
       total += c.content.length;
     }
-    if (total < 5000) return Future<BookQaReport>.value(check(novel));
+    if (total < 5000) {
+      return Future<BookQaReport>.value(check(novel));
+    }
     return Isolate.run<BookQaReport>(() => check(novel));
   }
 
@@ -95,8 +97,10 @@ class BookQaService {
       }
       final String triad = PipelineQa.endingTriad(text);
       if (triad.isNotEmpty) {
-        extra.add('章末三件套收尾：命中「$triad」'
-            '（规则20禁止身体异动/发光物件收束，建议换成未落地悬念）');
+        extra.add(
+          '章末三件套收尾：命中「$triad」'
+          '（规则20禁止身体异动/发光物件收束，建议换成未落地悬念）',
+        );
       }
       if (words > 1500 && thrill < 0.5 && surge < 1.0) {
         extra.add('爽点过淡（直白爽点 <0.5 且变强异动 <1.0/千字）');
@@ -107,27 +111,33 @@ class BookQaService {
         final ({String verdict, int hits, double first, double last}) rel =
             PipelineQa.releaseProfile(text);
         if (rel.verdict == 'late_start') {
-          extra.add('压抑过长（首个爽点在全章 ${(rel.first * 100).round()}% 处才释放，'
-              '先抑后扬要求压抑不超过 60%，建议把释放点前移或中段补一处小释放）');
+          extra.add(
+            '压抑过长（首个爽点在全章 ${(rel.first * 100).round()}% 处才释放，'
+            '先抑后扬要求压抑不超过 60%，建议把释放点前移或中段补一处小释放）',
+          );
         } else if (rel.verdict == 'front_loaded') {
-          extra.add('爽点前置泄洪（末个爽点在全章 ${(rel.last * 100).round()}% 处，'
-              '后半段零释放，建议后半章补一处打脸/收获落地）');
+          extra.add(
+            '爽点前置泄洪（末个爽点在全章 ${(rel.last * 100).round()}% 处，'
+            '后半段零释放，建议后半章补一处打脸/收获落地）',
+          );
         }
       }
 
-      rows.add(_rowFor(
-        c,
-        novelReport,
-        gate,
-        extra,
-        words: words,
-        echo: echo,
-        repetition: rr.repetition,
-        rhythm: rr.rhythm,
-        hook: hook,
-        thrill: thrill,
-        surge: surge,
-      ));
+      rows.add(
+        _rowFor(
+          c,
+          novelReport,
+          gate,
+          extra,
+          words: words,
+          echo: echo,
+          repetition: rr.repetition,
+          rhythm: rr.rhythm,
+          hook: hook,
+          thrill: thrill,
+          surge: surge,
+        ),
+      );
       prevContent = text;
     }
 
@@ -180,12 +190,13 @@ BookChapterQa _rowFor(
 
 /// 聚合全书指标。
 BookQaReport _aggregate(Novel novel, List<BookChapterQa> rows) {
-  final List<BookChapterQa> withText =
-      rows.where((BookChapterQa r) => r.words > 0).toList();
+  final List<BookChapterQa> withText = rows
+      .where((BookChapterQa r) => r.words > 0)
+      .toList();
   final double avg = withText.isEmpty
       ? 0
       : withText.fold<double>(0, (double a, BookChapterQa r) => a + r.score) /
-          withText.length;
+            withText.length;
   final int passed = rows.where((BookChapterQa r) => r.pass).length;
   final int vetoes = rows.where((BookChapterQa r) => r.hasVeto).length;
   return BookQaReport(
@@ -202,7 +213,9 @@ BookQaReport _aggregate(Novel novel, List<BookChapterQa> rows) {
 
 /// 主角判定：role == '主角' 优先，否则第一个角色；无角色返回 null。
 Character? _detectProtagonist(List<Character> characters) {
-  if (characters.isEmpty) return null;
+  if (characters.isEmpty) {
+    return null;
+  }
   return characters.firstWhere(
     (Character c) => c.role == '主角',
     orElse: () => characters.first,
@@ -261,15 +274,19 @@ class BookQaReport {
     b.writeln('生成时间：${generatedAt.toIso8601String().substring(0, 19)}');
     b.writeln('题材：${novel.genre} ｜ 基调：${novel.tone}');
     b.writeln('章数：$totalChapters ｜ 字数：$totalWords');
-    b.writeln('全书平均分：${avgScore.toStringAsFixed(0)} ｜ '
-        '达线 $passCount/$totalChapters 章 ｜ 红线 $vetoCount 章');
+    b.writeln(
+      '全书平均分：${avgScore.toStringAsFixed(0)} ｜ '
+      '达线 $passCount/$totalChapters 章 ｜ 红线 $vetoCount 章',
+    );
     b.writeln();
     b.writeln('==================== 章节明细 ====================');
     for (final BookChapterQa r in rows) {
       b.writeln();
-      b.writeln('第 ${r.chapter.order} 章 ${r.chapter.title} — '
-          '${r.words} 字 — ${r.score.toStringAsFixed(0)} 分'
-          '${r.pass ? ' ✅ 达线' : ' ⚠️ 不达标'}');
+      b.writeln(
+        '第 ${r.chapter.order} 章 ${r.chapter.title} — '
+        '${r.words} 字 — ${r.score.toStringAsFixed(0)} 分'
+        '${r.pass ? ' ✅ 达线' : ' ⚠️ 不达标'}',
+      );
       for (final String i in r.allIssues.take(8)) {
         b.writeln('  · $i');
       }
@@ -312,23 +329,23 @@ class BookChapterQa {
 
   /// 空章（无正文，不参与平均分）。
   const BookChapterQa.empty(this.chapter)
-      : score = 0,
-        pass = false,
-        hasVeto = false,
-        words = 0,
-        aiEcho = 0,
-        repetition = 0,
-        rhythm = 0,
-        dialogueRatio = 0,
-        fillerRatio = 100,
-        hasHook = false,
-        thrill = 0,
-        surge = 0,
-        novelIssues = const <String>['正文为空'],
-        gateIssues = const <String>[],
-        gateSummary = '正文为空',
-        fixPrompt = '',
-        extraIssues = const <String>[];
+    : score = 0,
+      pass = false,
+      hasVeto = false,
+      words = 0,
+      aiEcho = 0,
+      repetition = 0,
+      rhythm = 0,
+      dialogueRatio = 0,
+      fillerRatio = 100,
+      hasHook = false,
+      thrill = 0,
+      surge = 0,
+      novelIssues = const <String>['正文为空'],
+      gateIssues = const <String>[],
+      gateSummary = '正文为空',
+      fixPrompt = '',
+      extraIssues = const <String>[];
 
   /// 原章。
   final Chapter chapter;
@@ -385,8 +402,11 @@ class BookChapterQa {
   final List<String> extraIssues;
 
   /// 全部问题（文笔卫生 + 过审闸门 + 商业指标）。
-  List<String> get allIssues =>
-      <String>[...novelIssues, ...gateIssues, ...extraIssues];
+  List<String> get allIssues => <String>[
+    ...novelIssues,
+    ...gateIssues,
+    ...extraIssues,
+  ];
 
   /// 展示状态。
   String get statusLabel => hasVeto ? '红线' : (pass ? '达线' : '不达标');

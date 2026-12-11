@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:novel_writer/features/workspace/novel_info_dialog.dart';
@@ -44,9 +44,7 @@ void main() {
     return pending;
   }
 
-  testWidgets('展示当前作品信息并可改书名、题材、基调与单章目标', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('展示当前作品信息并可改书名、题材、基调与单章目标', (WidgetTester tester) async {
     final Future<NovelInfoDraft?> pending = await open(tester);
     expect(find.text('作品信息'), findsOneWidget);
     expect(find.text('旧书名'), findsOneWidget);

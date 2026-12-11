@@ -38,16 +38,20 @@ class ConsistencyReport {
 
   /// 人类可读摘要。
   String get summary {
-    if (!hasIssues) return '一致性检测通过，未发现跨章矛盾。';
+    if (!hasIssues) {
+      return '一致性检测通过，未发现跨章矛盾。';
+    }
     // 主角连续性是最严重的成书级问题，单独点名列在最前，避免被
     // 「人名 N 处」淹没——真机长篇就是主角消失 4 章却没被看见。
     final StringBuffer b = StringBuffer('检测到 $totalIssues 处跨章矛盾：');
     if (protagonistIssues.isNotEmpty) {
       b.write('主角连续性 ${protagonistIssues.length} 处、');
     }
-    b.write('人名 ${nameIssues.length} 处、'
-        '世界观 ${worldIssues.length} 处、'
-        '剧情 ${plotIssues.length} 处。');
+    b.write(
+      '人名 ${nameIssues.length} 处、'
+      '世界观 ${worldIssues.length} 处、'
+      '剧情 ${plotIssues.length} 处。',
+    );
     return b.toString();
   }
 }
@@ -180,7 +184,10 @@ class NovelConsistencyChecker {
   ///
   /// [protagonist] 非空时**额外**跑主角连续性检查（见 [protagonistContinuity]）。
   /// 为空则跳过该维度——书级体检拿不到主角名时宁可不报也不误报。
-  static ConsistencyReport check(List<Chapter> chapters, {String? protagonist}) {
+  static ConsistencyReport check(
+    List<Chapter> chapters, {
+    String? protagonist,
+  }) {
     // 按 order 排序后逐章分析。
     final List<Chapter> sorted = List<Chapter>.from(chapters)
       ..sort((a, b) => a.order.compareTo(b.order));
@@ -189,8 +196,10 @@ class NovelConsistencyChecker {
       nameIssues: _checkNames(sorted),
       worldIssues: _checkWorldSettings(sorted),
       plotIssues: _checkPlot(sorted),
-      protagonistIssues:
-          protagonistContinuity(sorted, protagonist: protagonist),
+      protagonistIssues: protagonistContinuity(
+        sorted,
+        protagonist: protagonist,
+      ),
     );
   }
 
@@ -217,9 +226,12 @@ class NovelConsistencyChecker {
   }) {
     final List<ProtagonistIssue> issues = <ProtagonistIssue>[];
     final String hero = (protagonist ?? '').trim();
-    if (hero.length < 2 || chapters.length < 3) return issues;
-    if (chapters.length < absentRunFrom + 1) return issues;
-
+    if (hero.length < 2 || chapters.length < 3) {
+      return issues;
+    }
+    if (chapters.length < absentRunFrom + 1) {
+      return issues;
+    }
     // 按 order 升序扫描，逐章统计主角**纯字面**出现次数。
     final List<Chapter> sorted = List<Chapter>.from(chapters)
       ..sort((a, b) => a.order.compareTo(b.order));
@@ -232,9 +244,12 @@ class NovelConsistencyChecker {
       if (has) presentCount++;
     }
     // 主角在绝大多数章出场（或书太短）→ 无缺席可言，不报
-    if (presentCount < 3) return issues;
-    if (presentCount >= sorted.length) return issues;
-
+    if (presentCount < 3) {
+      return issues;
+    }
+    if (presentCount >= sorted.length) {
+      return issues;
+    }
     // 扫描连续缺席段。展示用章号取「章序 + 1」：[Chapter.order] 是 0 基下标，
     // 直接把它当章号报出去会整体错位一章（报「第 0 章」）。
     // 这里用 sorted 的下标（已按 order 升序）+1 作为对外章号，
@@ -245,38 +260,46 @@ class NovelConsistencyChecker {
         start ??= i;
       } else if (start != null) {
         if (i - start >= absentRunFrom) {
-          issues.add(ProtagonistIssue(
-            protagonist: hero,
-            absentFrom: start + 1,
-            absentTo: i,
-            absentChapters: i - start,
-            totalChapters: sorted.length,
-            reason: '主角「$hero」自第 ${start + 1} 章起连续 '
-                '${i - start} 章完全未出场（全书 ${sorted.length} 章，'
-                '仅 $presentCount 章有他）——读者会认为中途换了主角，'
-                '须核对这几章的 POV 人物是否被写错',
-            recommendation: '核对第 ${start + 1}~$i 章：'
-                '若主角确实该出场，需把正文人名改回「$hero」；'
-                '若这几章本就是他人视角，需在大纲里显式标注 POV 切换',
-          ));
+          issues.add(
+            ProtagonistIssue(
+              protagonist: hero,
+              absentFrom: start + 1,
+              absentTo: i,
+              absentChapters: i - start,
+              totalChapters: sorted.length,
+              reason:
+                  '主角「$hero」自第 ${start + 1} 章起连续 '
+                  '${i - start} 章完全未出场（全书 ${sorted.length} 章，'
+                  '仅 $presentCount 章有他）——读者会认为中途换了主角，'
+                  '须核对这几章的 POV 人物是否被写错',
+              recommendation:
+                  '核对第 ${start + 1}~$i 章：'
+                  '若主角确实该出场，需把正文人名改回「$hero」；'
+                  '若这几章本就是他人视角，需在大纲里显式标注 POV 切换',
+            ),
+          );
         }
         start = null;
       }
     }
     // 缺席一直延续到书末
     if (start != null && present.length - start >= absentRunFrom) {
-      issues.add(ProtagonistIssue(
-        protagonist: hero,
-        absentFrom: start + 1,
-        absentTo: sorted.length,
-        absentChapters: present.length - start,
-        totalChapters: sorted.length,
-        reason: '主角「$hero」自第 ${start + 1} 章起至书末连续 '
-            '${present.length - start} 章完全未出场（全书 ${sorted.length} 章）'
-            '——书末主角消失，读者会认为换了主角或烂尾',
-        recommendation: '核对第 ${start + 1}~${sorted.length} 章的 POV，'
-            '确认主角是否被误写成他人',
-      ));
+      issues.add(
+        ProtagonistIssue(
+          protagonist: hero,
+          absentFrom: start + 1,
+          absentTo: sorted.length,
+          absentChapters: present.length - start,
+          totalChapters: sorted.length,
+          reason:
+              '主角「$hero」自第 ${start + 1} 章起至书末连续 '
+              '${present.length - start} 章完全未出场（全书 ${sorted.length} 章）'
+              '——书末主角消失，读者会认为换了主角或烂尾',
+          recommendation:
+              '核对第 ${start + 1}~${sorted.length} 章的 POV，'
+              '确认主角是否被误写成他人',
+        ),
+      );
     }
     return issues;
   }
@@ -292,8 +315,10 @@ class NovelConsistencyChecker {
     for (final Chapter ch in chapters) {
       final Set<String> namesInChapter = _extractPersonNames(ch.content);
       for (final String name in namesInChapter) {
-        tracker.putIfAbsent(name, () => _NameTracker(name, <int>{}))
-            .chapters.add(ch.order);
+        tracker
+            .putIfAbsent(name, () => _NameTracker(name, <int>{}))
+            .chapters
+            .add(ch.order);
       }
     }
 
@@ -315,22 +340,28 @@ class NovelConsistencyChecker {
     final List<int> lens = byLen.keys.toList()..sort();
     final Set<String> reported = <String>{};
     void compare(String a, String b) {
-      if (_editDistance(a, b) != 1) return;
+      if (_editDistance(a, b) != 1) {
+        return;
+      }
       // 同一对只报一次（A~B 与 B~A 去重）
       final String key = a.compareTo(b) <= 0 ? '$a|$b' : '$b|$a';
-      if (!reported.add(key)) return;
+      if (!reported.add(key)) {
+        return;
+      }
       final _NameTracker ta = tracker[a]!;
       final _NameTracker tb = tracker[b]!;
       // 两边都跨至少 2 章 → 更可能是笔误
       if (ta.chapters.length >= 2 && tb.chapters.length >= 2) {
-        issues.add(NameIssue(
-          nameA: ta.name,
-          chapterA: ta.chapters.first,
-          nameB: tb.name,
-          chapterB: tb.chapters.first,
-          reason: '「${ta.name}」与「${tb.name}」仅差一字，疑为同一人名笔误',
-          recommendation: '确认正确名字，全书统一',
-        ));
+        issues.add(
+          NameIssue(
+            nameA: ta.name,
+            chapterA: ta.chapters.first,
+            nameB: tb.name,
+            chapterB: tb.chapters.first,
+            reason: '「${ta.name}」与「${tb.name}」仅差一字，疑为同一人名笔误',
+            recommendation: '确认正确名字，全书统一',
+          ),
+        );
       }
     }
 
@@ -367,14 +398,20 @@ class NovelConsistencyChecker {
     for (int len = 2; len <= 4; len++) {
       for (int i = 0; i <= chars.length - len; i++) {
         final String token = chars.sublist(i, i + len).join();
-        if (!_allCjk(token)) continue;
-        if (_isStopName(token)) continue;
+        if (!_allCjk(token)) {
+          continue;
+        }
+        if (_isStopName(token)) {
+          continue;
+        }
         // 「首字是姓才算人名」——与 Python `fanqie_metrics.looks_like_name`
         // 同口径。**本函数的文档注释一直这么写，实现却从未做这道闸**，于是
         // 「我不 / 也不 / 在琉 / 在琉璃」这类只靠后缀动词线索混进来的滑窗
         // 碎片也进了候选，两两编辑距离＝1 → 把干净的书报成「人名不一致 3 处」
         // （由 test/engine/quality/writing_ability_test.dart 抓出）。
-        if (!_looksLikeName(chars, i, token)) continue;
+        if (!_looksLikeName(chars, i, token)) {
+          continue;
+        }
         freq[token] = (freq[token] ?? 0) + 1;
       }
     }
@@ -391,14 +428,20 @@ class NovelConsistencyChecker {
     // 供第二遍 O(1) 查表（旧实现每次都从文本开头重扫全文）。
     final List<int> posMap = _buildCharPosMap(text);
     for (final MapEntry<String, int> e in freq.entries) {
-      if (e.value < 2) continue;
+      if (e.value < 2) {
+        continue;
+      }
       // 人名候选不得以虚词/纯动作动词收尾（碎片过滤）。
-      if (_isNonNameTail(e.key)) continue;
+      if (_isNonNameTail(e.key)) {
+        continue;
+      }
       // 遍历所有出现位置，任一位置上下文成立即采纳
       int searchFrom = 0;
       while (true) {
         final int idx = text.indexOf(e.key, searchFrom);
-        if (idx < 0) break;
+        if (idx < 0) {
+          break;
+        }
         final int charPos = _byteIndexToCharPos(text, idx, posMap);
         if (_hasNameContext(contentChars, charPos, e.key.characters.length)) {
           candidates.add(e.key);
@@ -439,8 +482,12 @@ class NovelConsistencyChecker {
 
   /// O(1) 版位置换算：用预建映射查表。
   static int _byteIndexToCharPos(String text, int byteIndex, List<int> map) {
-    if (byteIndex <= 0) return 0;
-    if (byteIndex >= map.length) return map.isEmpty ? 0 : map.last;
+    if (byteIndex <= 0) {
+      return 0;
+    }
+    if (byteIndex >= map.length) {
+      return map.isEmpty ? 0 : map.last;
+    }
     return map[byteIndex];
   }
 
@@ -449,15 +496,36 @@ class NovelConsistencyChecker {
     // 前缀线索：姓氏 / 小 / 老
     if (start > 0) {
       final String prev = chars[start - 1];
-      if (prev == '小' || prev == '老' || _isSurname(prev)) return true;
+      if (prev == '小' || prev == '老' || _isSurname(prev)) {
+        return true;
+      }
     }
     // 后缀线索：说/道/笑/看/来/去/走/回/进/出/站/坐
     final int after = start + len;
     if (after < chars.length) {
       final String next = chars[after];
       if (<String>[
-        '说', '道', '笑', '看', '来', '去', '走', '回', '进', '出', '站',
-        '坐', '叫', '问', '想', '听', '吃', '喝', '躺', '跪', '飞',
+        '说',
+        '道',
+        '笑',
+        '看',
+        '来',
+        '去',
+        '走',
+        '回',
+        '进',
+        '出',
+        '站',
+        '坐',
+        '叫',
+        '问',
+        '想',
+        '听',
+        '吃',
+        '喝',
+        '躺',
+        '跪',
+        '飞',
       ].contains(next)) {
         return true;
       }
@@ -476,8 +544,18 @@ class NovelConsistencyChecker {
 
     // 关键设定关键词表
     const List<String> keywords = <String>[
-      '灵气', '斗气', '魔力', '元力', '真元', '灵石', '炼气', '筑基',
-      '金丹', '宗门', '大陆', '帝国',
+      '灵气',
+      '斗气',
+      '魔力',
+      '元力',
+      '真元',
+      '灵石',
+      '炼气',
+      '筑基',
+      '金丹',
+      '宗门',
+      '大陆',
+      '帝国',
     ];
 
     // 提取每章关键句：含关键词及否定词的句子
@@ -504,15 +582,17 @@ class NovelConsistencyChecker {
         for (final _Claim ci in claims[oi] ?? <_Claim>[]) {
           for (final _Claim cj in claims[oj] ?? <_Claim>[]) {
             if (ci.keyword == cj.keyword && ci.negated != cj.negated) {
-              issues.add(WorldIssue(
-                chapterX: oi,
-                sentenceX: ci.sentence,
-                chapterY: oj,
-                sentenceY: cj.sentence,
-                reason:
-                    '第 $oi 章「${ci.keyword}」(${ci.negated ? "否定" : "肯定"}) '
-                    '与第 $oj 章「${cj.keyword}」(${cj.negated ? "否定" : "肯定"})设定相反',
-              ));
+              issues.add(
+                WorldIssue(
+                  chapterX: oi,
+                  sentenceX: ci.sentence,
+                  chapterY: oj,
+                  sentenceY: cj.sentence,
+                  reason:
+                      '第 $oi 章「${ci.keyword}」(${ci.negated ? "否定" : "肯定"}) '
+                      '与第 $oj 章「${cj.keyword}」(${cj.negated ? "否定" : "肯定"})设定相反',
+                ),
+              );
               // 每对 keyword 只报一次，避免爆炸
               break;
             }
@@ -530,13 +610,21 @@ class NovelConsistencyChecker {
     final List<PlotIssue> issues = <PlotIssue>[];
 
     // 死/活/伤 状态动词的正则
-    const List<String> deathPatterns = <String>['死', '牺牲', '陨落', '殒命', '身亡', '毙命'];
+    const List<String> deathPatterns = <String>[
+      '死',
+      '牺牲',
+      '陨落',
+      '殒命',
+      '身亡',
+      '毙命',
+    ];
 
     // 性能（2026-09-30 修）：`_extractDeadCharacters` 原来在**内层**章循环里
     // 重算——同一章 A 要被扫 30 次（n-1 次），33 章就是 465 次全文扫描。
     // 提到外层按章预算一次，语义不变。
     final List<Set<String>> deadPerChapter = <Set<String>>[
-      for (final Chapter ch in chapters) _extractDeadCharacters(ch.content, deathPatterns),
+      for (final Chapter ch in chapters)
+        _extractDeadCharacters(ch.content, deathPatterns),
     ];
 
     for (int i = 0; i < chapters.length; i++) {
@@ -545,17 +633,21 @@ class NovelConsistencyChecker {
         final Chapter b = chapters[j];
         // 检查 A 中的死角色 在 B 中是否还活着（直接出现且无复活/回忆标记）
         final Set<String> deadInA = deadPerChapter[i];
-        if (deadInA.isEmpty) continue;
+        if (deadInA.isEmpty) {
+          continue;
+        }
         for (final String name in deadInA) {
           // B 含此人 + 活的标记，且无"回忆""墓""灵位"等标记 → 报错
           if (b.content.contains(name) && !_hasFlashbackTag(b.content)) {
-            issues.add(PlotIssue(
-              chapterX: a.order,
-              sentenceX: '第 ${a.order} 章「$name」已死',
-              chapterY: b.order,
-              sentenceY: '第 ${b.order} 章「$name」出现（无复活/回忆标记）',
-              reason: '「$name」在第 ${a.order} 章已死亡，但第 ${b.order} 章仍作为活人出现',
-            ));
+            issues.add(
+              PlotIssue(
+                chapterX: a.order,
+                sentenceX: '第 ${a.order} 章「$name」已死',
+                chapterY: b.order,
+                sentenceY: '第 ${b.order} 章「$name」出现（无复活/回忆标记）',
+                reason: '「$name」在第 ${a.order} 章已死亡，但第 ${b.order} 章仍作为活人出现',
+              ),
+            );
             if (issues.length >= 5) return issues; // 限制数量
           }
         }
@@ -566,14 +658,18 @@ class NovelConsistencyChecker {
 
   /// 提取某章中"已死"的角色名（XX 死了 / 杀死了 XX）。
   static Set<String> _extractDeadCharacters(
-      String content, List<String> patterns) {
+    String content,
+    List<String> patterns,
+  ) {
     final Set<String> result = <String>{};
     for (final String pat in patterns) {
       // 搜索所有出现位置
       int searchFrom = 0;
       while (true) {
         final int idx = content.indexOf(pat, searchFrom);
-        if (idx < 0) break;
+        if (idx < 0) {
+          break;
+        }
         // 取该位置之前的 15 字符作窗口
         final int from = math.max(0, idx - 15);
         final String window = content.substring(from, idx);
@@ -581,12 +677,18 @@ class NovelConsistencyChecker {
         // 依次从前向后滑动，寻找可能的 CJK 2~4 字人名候选
         for (int startPos = 0; startPos < chars.length; startPos++) {
           for (int len = 2; len <= 4 && startPos + len <= chars.length; len++) {
-            final String candidate = chars.sublist(startPos, startPos + len).join();
+            final String candidate = chars
+                .sublist(startPos, startPos + len)
+                .join();
             if (_allCjk(candidate) && !_isStopName(candidate)) {
               // 「像人名」+「不以虚词收尾」两道闸：与 [_extractPersonNames]
               // 拉齐口径，杜绝把滑窗碎片当死者（详见 [_looksLikeName]）。
-              if (!_looksLikeName(chars, startPos, candidate)) continue;
-              if (_isNonNameTail(candidate)) continue;
+              if (!_looksLikeName(chars, startPos, candidate)) {
+                continue;
+              }
+              if (_isNonNameTail(candidate)) {
+                continue;
+              }
               result.add(candidate);
             }
           }
@@ -609,18 +711,34 @@ class NovelConsistencyChecker {
   /// 「我不 / 也不 / 在琉」同理——检查器自己在造谣。哲学与 [_isNonNameTail] 一致：
   /// 宁可漏报，也不误报污染结论。
   static bool _looksLikeName(
-      List<String> chars, int startPos, String candidate) {
+    List<String> chars,
+    int startPos,
+    String candidate,
+  ) {
     if (startPos > 0) {
       final String prev = chars[startPos - 1];
-      if (prev == '小' || prev == '老') return true;
+      if (prev == '小' || prev == '老') {
+        return true;
+      }
     }
     return _isSurname(candidate.characters.first);
   }
 
   /// 判断句子是否含有回忆/过去标记（闪回时出现的死人不算矛盾）。
   static bool _hasFlashbackTag(String content) {
-    const List<String> tags = <String>['回忆', '想起', '过去', '曾经', '那时', '当年',
-      '墓', '灵位', '遗像', '梦中', '幻觉'];
+    const List<String> tags = <String>[
+      '回忆',
+      '想起',
+      '过去',
+      '曾经',
+      '那时',
+      '当年',
+      '墓',
+      '灵位',
+      '遗像',
+      '梦中',
+      '幻觉',
+    ];
     return tags.any((String t) => content.contains(t));
   }
 
@@ -630,17 +748,25 @@ class NovelConsistencyChecker {
 
   /// Levenshtein 编辑距离。
   static int _editDistance(String a, String b) {
-    if (a == b) return 0;
-    if (a.isEmpty) return b.length;
-    if (b.isEmpty) return a.length;
+    if (a == b) {
+      return 0;
+    }
+    if (a.isEmpty) {
+      return b.length;
+    }
+    if (b.isEmpty) {
+      return a.length;
+    }
     final List<int> prev = List<int>.generate(b.length + 1, (int i) => i);
     final List<int> curr = List<int>.filled(b.length + 1, 0);
     for (int i = 1; i <= a.length; i++) {
       curr[0] = i;
       for (int j = 1; j <= b.length; j++) {
         final int cost = a[i - 1] == b[j - 1] ? 0 : 1;
-        curr[j] = math.min(math.min(curr[j - 1] + 1, prev[j] + 1),
-            prev[j - 1] + cost);
+        curr[j] = math.min(
+          math.min(curr[j - 1] + 1, prev[j] + 1),
+          prev[j - 1] + cost,
+        );
       }
       for (int j = 0; j <= b.length; j++) {
         prev[j] = curr[j];
@@ -655,7 +781,9 @@ class NovelConsistencyChecker {
       final int c = ch.codeUnitAt(0);
       final bool isCjk =
           (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0x3400 && c <= 0x4DBF);
-      if (!isCjk) return false;
+      if (!isCjk) {
+        return false;
+      }
     }
     return true;
   }
@@ -663,9 +791,26 @@ class NovelConsistencyChecker {
   /// 名字停用词（明显不是名字的 2~4 字组合）。
   static bool _isStopName(String s) {
     const Set<String> stops = <String>{
-      '自己', '什么', '这个', '那个', '他们', '她们', '我们', '你们',
-      '可是', '但是', '然后', '只是', '所以', '因为', '虽然',
-      '不是', '已经', '可以', '没', '有',
+      '自己',
+      '什么',
+      '这个',
+      '那个',
+      '他们',
+      '她们',
+      '我们',
+      '你们',
+      '可是',
+      '但是',
+      '然后',
+      '只是',
+      '所以',
+      '因为',
+      '虽然',
+      '不是',
+      '已经',
+      '可以',
+      '没',
+      '有',
     };
     return stops.contains(s);
   }
@@ -697,7 +842,9 @@ class NovelConsistencyChecker {
       '说', '道', '笑', '看', '来', '去', '走', '回', '进', '出',
       '站', '坐', '叫', '问', '想', '听', '吃', '喝', '躺', '跪', '飞',
     };
-    if (s.isEmpty) return true;
+    if (s.isEmpty) {
+      return true;
+    }
     return badTails.contains(s.characters.last);
   }
 
@@ -709,12 +856,9 @@ class NovelConsistencyChecker {
   /// 真人物的死亡矛盾会被整条漏掉——口径以 Python 主流水线为准。
   static final Set<String> _surnames = <String>{
     // Python `fanqie_metrics.SURNAMES` 全表（主流水线口径，拆三段便于阅读）。
-    ...'王李张刘陈杨黄赵周吴徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡'
-        .split(''),
-    ...'余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯'
-        .split(''),
-    ...'龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤柴桑关岳鲍盛赖樊温柯岑路桂傅齐应宗简'
-        .split(''),
+    ...'王李张刘陈杨黄赵周吴徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡'.split(''),
+    ...'余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯'.split(''),
+    ...'龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤柴桑关岳鲍盛赖樊温柯岑路桂傅齐应宗简'.split(''),
     // Dart 侧原有、Python 表未单列的（保留不删，姓氏表宁宽勿窄）。
     ...'褚卫尤施华戚葛郎鲁苗凤花俞柳倪滕殷毕安常乐时皮伍元卜和穆萧'.split(''),
     // 复姓整词识别（Python 仅按首字判，Dart 侧保留整词，识别更准）。
@@ -726,11 +870,22 @@ class NovelConsistencyChecker {
   /// 句子是否为否定形式（关键 setting 前有 "不"/"没"/"无"/"没有"）。
   static bool _isNegated(String sentence, String keyword) {
     final int idx = sentence.indexOf(keyword);
-    if (idx < 0) return false;
+    if (idx < 0) {
+      return false;
+    }
     // 取关键词前 6 字符看是否有否定词
     final int from = math.max(0, idx - 6);
     final String prefix = sentence.substring(from, idx);
-    const List<String> negs = <String>['不', '没', '无', '没有', '并未', '不曾', '决不', '毫无'];
+    const List<String> negs = <String>[
+      '不',
+      '没',
+      '无',
+      '没有',
+      '并未',
+      '不曾',
+      '决不',
+      '毫无',
+    ];
     return negs.any((String n) => prefix.contains(n));
   }
 }

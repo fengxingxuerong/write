@@ -37,7 +37,8 @@ class _IsolateResult {
 /// 否则每章拿同一随机序列，会生成「换皮重复」的章节（节奏、句式、
 /// 人物出场完全同构，只是开头过渡段不同）。
 int _deriveSeed(GenerationConfig config) {
-  final int base = config.genre.hashCode ^
+  final int base =
+      config.genre.hashCode ^
       config.tone.hashCode ^
       config.targetWords ^
       (config.continuation?.hashCode ?? 0);
@@ -65,21 +66,21 @@ Future<void> _isolateEntry(_IsolateMessage msg) async {
   );
 
   bool cancelled = false;
-  final StreamSubscription<dynamic> sub =
-      cancelReceive.listen((dynamic m) {
+  final StreamSubscription<dynamic> sub = cancelReceive.listen((dynamic m) {
     if (m == _kCancel) cancelled = true;
   });
 
   try {
-    final GenerationResult result = await core.run(msg.resultPort, () => cancelled);
+    final GenerationResult result = await core.run(
+      msg.resultPort,
+      () => cancelled,
+    );
     if (cancelled) {
       msg.resultPort.send(_kCancelled);
     } else {
-      msg.resultPort.send(_IsolateResult(
-        result.content,
-        result.actualWords,
-        result.usedConfig,
-      ));
+      msg.resultPort.send(
+        _IsolateResult(result.content, result.actualWords, result.usedConfig),
+      );
     }
   } catch (e) {
     // 生成异常一律视为取消（主隔离丢弃中间结果）。
@@ -198,8 +199,7 @@ class TemplateEngine implements GenerationEngine {
     void Function(GenerationProgress)? onProgress,
   }) async {
     final ReceivePort resultPort = ReceivePort();
-    final Completer<GenerationResult> completer =
-        Completer<GenerationResult>();
+    final Completer<GenerationResult> completer = Completer<GenerationResult>();
     Isolate? isolate;
     SendPort? cancelPort;
     bool cancelRequested = false;
@@ -207,7 +207,9 @@ class TemplateEngine implements GenerationEngine {
 
     void cleanup() {
       // 幂等：正常完成路径的回调与异常路径的 finally 都可能触发。
-      if (cleaned) return;
+      if (cleaned) {
+        return;
+      }
       cleaned = true;
       isolate?.kill(priority: Isolate.immediate);
       resultPort.close();
@@ -222,11 +224,13 @@ class TemplateEngine implements GenerationEngine {
         onProgress?.call(message);
       } else if (message is _IsolateResult) {
         if (!completer.isCompleted) {
-          completer.complete(GenerationResult(
-            content: message.content,
-            actualWords: message.actualWords,
-            usedConfig: message.usedConfig,
-          ));
+          completer.complete(
+            GenerationResult(
+              content: message.content,
+              actualWords: message.actualWords,
+              usedConfig: message.usedConfig,
+            ),
+          );
         }
         cleanup();
       } else if (message == _kCancelled) {
@@ -314,8 +318,12 @@ class _TemplateEngineCore {
   /// 跨章复用不算事故，直接放行。
   bool _tryEmit(String filled) {
     final List<String> clauses = _clausesOf(filled);
-    if (clauses.isEmpty) return true;
-    if (clauses.any(_emitted.contains)) return false;
+    if (clauses.isEmpty) {
+      return true;
+    }
+    if (clauses.any(_emitted.contains)) {
+      return false;
+    }
     _emitted.addAll(clauses);
     return true;
   }
@@ -334,16 +342,18 @@ class _TemplateEngineCore {
     // 重试 12 次：对话池（64 模板 × 71 内容）与各功能句池的组合空间
     // 很大，短距离撞句几乎总能通过重选绕开。
     for (int attempt = 0; attempt < 12; attempt++) {
-      final String filled =
-          _fill(_pickBeatByFlag(forceDialogue, forceTension, stage));
+      final String filled = _fill(
+        _pickBeatByFlag(forceDialogue, forceTension, stage),
+      );
       if (_tryEmit(filled)) {
         _countBeat(filled);
         return filled;
       }
     }
     // 兜底：句池组合已接近耗尽，接受一次重复，不阻塞生成。
-    final String last =
-        _fill(_pickBeatByFlag(forceDialogue, forceTension, stage));
+    final String last = _fill(
+      _pickBeatByFlag(forceDialogue, forceTension, stage),
+    );
     _tryEmit(last);
     _countBeat(last);
     return last;
@@ -388,7 +398,9 @@ class _TemplateEngineCore {
       ctx.foreshadowing,
     ];
     for (final String src in sources) {
-      if (src.trim().isEmpty) continue;
+      if (src.trim().isEmpty) {
+        continue;
+      }
       for (final String raw in src.split(RegExp(r'[。！？…\n]+'))) {
         final String s = raw.trim();
         if (s.length >= 10) _emitted.add(s);
@@ -440,8 +452,7 @@ class _TemplateEngineCore {
   ];
 
   /// 章首以天气词起手会被闸门判「首屏红线」，用本正则做避雷。
-  static final RegExp _weatherOpenRe =
-      RegExp(r'^\s*[^\n]{0,16}[雨雪霜雾风]');
+  static final RegExp _weatherOpenRe = RegExp(r'^\s*[^\n]{0,16}[雨雪霜雾风]');
 
   /// 章首第一句专用引导语池（自足起句），取自 [TemplateEngine.chapterStartLeadIns]。
   ///
@@ -451,24 +462,69 @@ class _TemplateEngineCore {
 
   // 通用填充词（题材无关的物件/动作/情绪/对话）。
   static const List<String> _objects = <String>[
-    '古剑', '玉佩', '残卷', '令牌', '秘境图', '灵草', '铜镜', '油灯',
-    '旧信', '怀表', '钥匙', '棋局', '药囊', '骨笛', '星盘',
+    '古剑',
+    '玉佩',
+    '残卷',
+    '令牌',
+    '秘境图',
+    '灵草',
+    '铜镜',
+    '油灯',
+    '旧信',
+    '怀表',
+    '钥匙',
+    '棋局',
+    '药囊',
+    '骨笛',
+    '星盘',
   ];
   static const List<String> _actions = <String>[
-    '缓步前行', '悄然退后', '凝神细看', '低声沉吟', '猛然惊醒', '负手而立',
-    '纵身一跃', '垂眸不语', '转身离去', '驻足回望', '握紧双拳', '闭上双眼',
+    '缓步前行',
+    '悄然退后',
+    '凝神细看',
+    '低声沉吟',
+    '猛然惊醒',
+    '负手而立',
+    '纵身一跃',
+    '垂眸不语',
+    '转身离去',
+    '驻足回望',
+    '握紧双拳',
+    '闭上双眼',
   ];
   static const List<String> _emotions = <String>[
-    '心中一紧', '暗自忖度', '不胜唏嘘', '隐隐不安', '豁然开朗', '怅然若失',
-    '肃然起敬', '五味杂陈', '如释重负', '波澜暗生',
+    '心中一紧',
+    '暗自忖度',
+    '不胜唏嘘',
+    '隐隐不安',
+    '豁然开朗',
+    '怅然若失',
+    '肃然起敬',
+    '五味杂陈',
+    '如释重负',
+    '波澜暗生',
   ];
 
   /// 情绪名词池（供 `{emotionN}` 占位符）：只收可作「把…压下去 / 咽了回去」
   /// 宾语的名词性情绪词。旧版复用谓词式情绪词（如「心中一紧」）会产出
   /// 「把心中一紧咽了回去」这类病句。
   static const List<String> _emotionNouns = <String>[
-    '杀意', '火气', '悔意', '怯意', '酸楚', '怨气', '惊疑', '戾气',
-    '暖意', '杀气', '疑虑', '不甘', '怒火', '委屈', '兴奋', '忌惮',
+    '杀意',
+    '火气',
+    '悔意',
+    '怯意',
+    '酸楚',
+    '怨气',
+    '惊疑',
+    '戾气',
+    '暖意',
+    '杀气',
+    '疑虑',
+    '不甘',
+    '怒火',
+    '委屈',
+    '兴奋',
+    '忌惮',
   ];
 
   /// 对话内容池：不含引号与人名槽（被称呼者用 {addr}，由引擎按
@@ -547,13 +603,14 @@ class _TemplateEngineCore {
 
   /// 主角名：优先使用指定名 -> 复用设定首角色 -> 随机姓名。
   String _heroName() {
-    if (config.protagonistName != null &&
-        config.protagonistName!.isNotEmpty) {
+    if (config.protagonistName != null && config.protagonistName!.isNotEmpty) {
       return config.protagonistName!;
     }
     if (config.useExistingSettings && ctx.characters.isNotEmpty) {
       for (final Character c in ctx.characters) {
-        if (c.name.isNotEmpty) return c.name;
+        if (c.name.isNotEmpty) {
+          return c.name;
+        }
       }
     }
     return rng.pick(corpus.namesCorpus.names);
@@ -578,8 +635,7 @@ class _TemplateEngineCore {
       final List<String> usable = preferred
           .where((String n) => !exclude.contains(n))
           .toList();
-      final String name =
-          usable.isNotEmpty ? rng.pick(usable) : rng.pick(pool);
+      final String name = usable.isNotEmpty ? rng.pick(usable) : rng.pick(pool);
       exclude.add(name);
       return name;
     }
@@ -597,7 +653,9 @@ class _TemplateEngineCore {
   /// 人名一致性检查看的就是「群演名字太多」），二来对手/盟友反复
   /// 出场才有戏剧张力。
   String _sentenceName() {
-    if (rng.chance(0.75)) return _hero;
+    if (rng.chance(0.75)) {
+      return _hero;
+    }
     return rng.chance(0.5) ? _rival : _ally;
   }
 
@@ -611,19 +669,21 @@ class _TemplateEngineCore {
           usedNames.add(first);
           return first;
         }
-        final List<String> remaining = <String>[_hero, _rival, _ally]
-            .where((String p) => !usedNames.contains(p))
-            .toList();
-        final String next = remaining.isNotEmpty
-            ? rng.pick(remaining)
-            : _hero;
+        final List<String> remaining = <String>[
+          _hero,
+          _rival,
+          _ally,
+        ].where((String p) => !usedNames.contains(p)).toList();
+        final String next = remaining.isNotEmpty ? rng.pick(remaining) : _hero;
         usedNames.add(next);
         return next;
       case 'addr':
         // 被称呼者：优先主角（对手喊主角最常见），排除本句已出现的姓名。
-        final List<String> candidates = <String>[_hero, _rival, _ally]
-            .where((String n) => !usedNames.contains(n))
-            .toList();
+        final List<String> candidates = <String>[
+          _hero,
+          _rival,
+          _ally,
+        ].where((String n) => !usedNames.contains(n)).toList();
         final String addr = candidates.isNotEmpty ? candidates.first : _hero;
         usedNames.add(addr);
         return addr;
@@ -651,9 +711,10 @@ class _TemplateEngineCore {
         // 由模板自己决定追加的标点（避免「…？。」「…。。」连标）。
         // 对话内容也走句池去重：同一句台词不在不同句式模板里反复出现，
         // 直接压低整句重复率。被称呼者 {addr} 排除本句已用姓名。
-        final String line =
-            _pickFromPool('dialogue-content', _dialogues)
-                .replaceAll('{addr}', _pickAddr(usedNames));
+        final String line = _pickFromPool(
+          'dialogue-content',
+          _dialogues,
+        ).replaceAll('{addr}', _pickAddr(usedNames));
         return line
             .replaceAll('「', '')
             .replaceAll('」', '')
@@ -667,7 +728,9 @@ class _TemplateEngineCore {
   /// 但排除本句已用的姓名，杜绝「说话人喊自己」。
   String _pickAddr(Set<String> usedNames) {
     for (final String candidate in <String>[_hero, _rival, _ally]) {
-      if (!usedNames.contains(candidate)) return candidate;
+      if (!usedNames.contains(candidate)) {
+        return candidate;
+      }
     }
     return _hero;
   }
@@ -681,7 +744,9 @@ class _TemplateEngineCore {
   /// （说话人与被称呼者互斥的主逻辑在 `_fill` 的 usedNames 追踪里，
   /// 本方法是针对句首主语形态的兜底。）
   String _fixSelfAddress(String text) {
-    if (!text.contains('「')) return text;
+    if (!text.contains('「')) {
+      return text;
+    }
     final RegExp quoteRe = RegExp(r'「([^」]*)」');
     final List<String> cast = <String>[_hero, _rival, _ally];
     return text.replaceAllMapped(quoteRe, (Match m) {
@@ -690,9 +755,13 @@ class _TemplateEngineCore {
       final String before = text.substring(0, m.start);
       String inner = quoted;
       for (final String who in cast) {
-        if (who.isEmpty || !quoted.contains(who)) continue;
+        if (who.isEmpty || !quoted.contains(who)) {
+          continue;
+        }
         // 仅当该名出现在引号之前、且是句首主语时才算自指。
-        if (!before.contains(who)) continue;
+        if (!before.contains(who)) {
+          continue;
+        }
         final int pos = before.indexOf(who);
         if (pos > 2) continue; // 不是句首（前面还有别的字），跳过
         String? other;
@@ -702,7 +771,9 @@ class _TemplateEngineCore {
             break;
           }
         }
-        if (other == null) continue;
+        if (other == null) {
+          continue;
+        }
         inner = inner.replaceAll(who, other);
       }
       return '「$inner」';
@@ -725,20 +796,22 @@ class _TemplateEngineCore {
 
   /// 从指定句池取一条模板：优先避开最近使用过的（分池去重窗口）。
   String _pickFromPool(String poolKey, List<String> pool) {
-    final List<String> recent =
-        _recentByPool.putIfAbsent(poolKey, () => <String>[]);
-    final List<String> candidates =
-        pool.where((String t) => !recent.contains(t)).toList();
+    final List<String> recent = _recentByPool.putIfAbsent(
+      poolKey,
+      () => <String>[],
+    );
+    final List<String> candidates = pool
+        .where((String t) => !recent.contains(t))
+        .toList();
     final String tpl;
     if (candidates.isNotEmpty) {
       tpl = rng.pick(candidates);
     } else {
       // 小池兜底：窗口 ≥ 池大小时候选会被清空，此时至少避开上一条，
       // 保证不相邻重复（整句重复率是番茄闸门的硬指标）。
-      final List<String> fallback =
-          pool.length > 1 && recent.isNotEmpty
-              ? pool.where((String t) => t != recent.last).toList()
-              : pool;
+      final List<String> fallback = pool.length > 1 && recent.isNotEmpty
+          ? pool.where((String t) => t != recent.last).toList()
+          : pool;
       tpl = rng.pick(fallback);
     }
     recent.add(tpl);
@@ -810,11 +883,11 @@ class _TemplateEngineCore {
     final bool atChapterStart = !_chapterStarted;
     String lead = _pickLeadIn();
     String tail = _nextBeatSentence(stage);
-    for (int attempt = 0;
-        atChapterStart &&
-            attempt < 5 &&
-            _weatherOpenRe.hasMatch('$lead$tail');
-        attempt++) {
+    for (
+      int attempt = 0;
+      atChapterStart && attempt < 5 && _weatherOpenRe.hasMatch('$lead$tail');
+      attempt++
+    ) {
       // 重选仍限自足池：_pickLeadIn 已把 _chapterStarted 置 true，
       // 这里必须显式指定池，不能复用 _pickLeadIn 的章首判定。
       lead = _pickFromPool('leadin:chapterStart', _chapterStartLeadIns);
@@ -826,15 +899,19 @@ class _TemplateEngineCore {
   /// 承接上文：若配置了 [config.continuation]，先输出过渡段衔接。
   void _writeContinuation(StringBuffer buffer) {
     final String? cont = config.continuation;
-    if (cont == null || cont.trim().isEmpty) return;
+    if (cont == null || cont.trim().isEmpty) {
+      return;
+    }
     // 章首避雷：开头 16 字内出现雨/雪/霜/雾/风会被闸门判「以天气起手」
     // （首屏硬指标）。过渡段紧跟正文第一行，优先选非天气起手的模板。
     // 取样走 [_pickFromPool]：过渡段模板也不得在窗口内复用（旧版裸 rng.pick
     // 会让同一过渡句反复出现在多章开头）。
     String filled = _fill(_pickFromPool('continuation', _continuationOpeners));
-    for (int attempt = 0;
-        attempt < 5 && _weatherOpenRe.hasMatch(filled);
-        attempt++) {
+    for (
+      int attempt = 0;
+      attempt < 5 && _weatherOpenRe.hasMatch(filled);
+      attempt++
+    ) {
       filled = _fill(_pickFromPool('continuation', _continuationOpeners));
     }
     _tryEmit(filled);
@@ -856,17 +933,20 @@ class _TemplateEngineCore {
     required bool Function() isCancelled,
     required int target,
   }) async {
-    resultPort.send(GenerationProgress(
-      charsWritten: current,
-      targetWords: target,
-      stage: '$stage：$hint',
-    ));
+    resultPort.send(
+      GenerationProgress(
+        charsWritten: current,
+        targetWords: target,
+        stage: '$stage：$hint',
+      ),
+    );
 
     // 点题句：阶段驱动的引导句（骨架提示词只进进度展示，不进正文）。
     buffer.write(_weaveBeat(stage));
     current = AppConstants.countWords(buffer.toString());
-    if (current >= target || isCancelled()) return current;
-
+    if (current >= target || isCancelled()) {
+      return current;
+    }
     // 首屏保底（番茄硬指标）：首段必须同时具备①冲突信号②对白，且必须
     // 落在闸门判定的前 300 字内。续写章的过渡段会占掉一部分字窗口，
     // 因此紧跟在点题句之后写入，而不是等到段尾再补（旧版段尾补，实测
@@ -875,7 +955,9 @@ class _TemplateEngineCore {
       buffer.write(_nextBeatSentence('转', forceTension: true));
       buffer.write(_nextBeatSentence('承', forceDialogue: true));
       current = AppConstants.countWords(buffer.toString());
-      if (current >= target || isCancelled()) return current;
+      if (current >= target || isCancelled()) {
+        return current;
+      }
     }
     await Future<dynamic>.delayed(Duration.zero);
 
@@ -886,18 +968,24 @@ class _TemplateEngineCore {
       _ => rng.range(3, 6),
     };
     for (int i = 0; i < sentences; i++) {
-      if (isCancelled()) return current;
+      if (isCancelled()) {
+        return current;
+      }
       // 对白占比保底：低于 1/3 时本句强制取对白攻防模板，
       // 使章内对白占比稳定落在番茄达标区间（避免运气差掉到 17%）。
       buffer.write(_nextBeatSentence(stage, forceDialogue: _needsDialogue));
       _chapterStarted = true;
       current = AppConstants.countWords(buffer.toString());
-      resultPort.send(GenerationProgress(
-        charsWritten: current,
-        targetWords: target,
-        stage: stage,
-      ));
-      if (current >= target) return current;
+      resultPort.send(
+        GenerationProgress(
+          charsWritten: current,
+          targetWords: target,
+          stage: stage,
+        ),
+      );
+      if (current >= target) {
+        return current;
+      }
       // 让出事件循环，使取消信号得以被处理。
       await Future<dynamic>.delayed(Duration.zero);
     }
@@ -922,58 +1010,77 @@ class _TemplateEngineCore {
     bool Function() isCancelled,
     int target,
   ) async {
-    final List<PlotBeat> usableBeats =
-        beats.isNotEmpty ? beats : <PlotBeat>[const PlotBeat('起', '推进剧情')];
+    final List<PlotBeat> usableBeats = beats.isNotEmpty
+        ? beats
+        : <PlotBeat>[const PlotBeat('起', '推进剧情')];
     int beatIndex = 0;
 
     for (int p = 0; p < outlinePoints.length; p++) {
-      if (isCancelled()) return current;
-      if (current >= target) break;
+      if (isCancelled()) {
+        return current;
+      }
+      if (current >= target) {
+        break;
+      }
       final String point = outlinePoints[p];
 
-      final PlotBeat beat =
-          usableBeats[beatIndex % usableBeats.length];
+      final PlotBeat beat = usableBeats[beatIndex % usableBeats.length];
       beatIndex++;
-      resultPort.send(GenerationProgress(
-        charsWritten: current,
-        targetWords: target,
-        stage: '大纲 ${p + 1}/${outlinePoints.length}：${beat.stage}',
-      ));
+      resultPort.send(
+        GenerationProgress(
+          charsWritten: current,
+          targetWords: target,
+          stage: '大纲 ${p + 1}/${outlinePoints.length}：${beat.stage}',
+        ),
+      );
 
       // 事件句：把要点改写为正文叙事。
       buffer.write(_weaveHint(point, beat.stage));
       current = AppConstants.countWords(buffer.toString());
-      resultPort.send(GenerationProgress(
-        charsWritten: current,
-        targetWords: target,
-        stage: beat.stage,
-      ));
-      if (current >= target) break;
-
-      // 首屏保底（番茄硬指标）：首段必须同时具备①冲突信号②对白，
-    // 且落在前 300 字内。续写章的过渡段占掉部分字窗口，故紧跟在
-    // 点题句之后写入。与 _writeStageParagraph 同口径。
-    if (_paragraphsWritten == 0) {
-      buffer.write(_nextBeatSentence('转', forceTension: true));
-      buffer.write(_nextBeatSentence('承', forceDialogue: true));
-      current = AppConstants.countWords(buffer.toString());
-      if (current >= target) break;
-    }
-
-    // 展开：与该要点阶段匹配的节拍句。
-      final int extra = rng.range(2, 5);
-      for (int i = 0; i < extra; i++) {
-        if (isCancelled()) return current;
-        // 对白占比保底（与 _writeStageParagraph 同口径）。
-        buffer.write(_nextBeatSentence(beat.stage, forceDialogue: _needsDialogue));
-        _chapterStarted = true;
-        current = AppConstants.countWords(buffer.toString());
-        resultPort.send(GenerationProgress(
+      resultPort.send(
+        GenerationProgress(
           charsWritten: current,
           targetWords: target,
           stage: beat.stage,
-        ));
-        if (current >= target) break;
+        ),
+      );
+      if (current >= target) {
+        break;
+      }
+      // 首屏保底（番茄硬指标）：首段必须同时具备①冲突信号②对白，
+      // 且落在前 300 字内。续写章的过渡段占掉部分字窗口，故紧跟在
+      // 点题句之后写入。与 _writeStageParagraph 同口径。
+      if (_paragraphsWritten == 0) {
+        buffer.write(_nextBeatSentence('转', forceTension: true));
+        buffer.write(_nextBeatSentence('承', forceDialogue: true));
+        current = AppConstants.countWords(buffer.toString());
+        if (current >= target) {
+          break;
+        }
+      }
+
+      // 展开：与该要点阶段匹配的节拍句。
+      final int extra = rng.range(2, 5);
+      for (int i = 0; i < extra; i++) {
+        if (isCancelled()) {
+          return current;
+        }
+        // 对白占比保底（与 _writeStageParagraph 同口径）。
+        buffer.write(
+          _nextBeatSentence(beat.stage, forceDialogue: _needsDialogue),
+        );
+        _chapterStarted = true;
+        current = AppConstants.countWords(buffer.toString());
+        resultPort.send(
+          GenerationProgress(
+            charsWritten: current,
+            targetWords: target,
+            stage: beat.stage,
+          ),
+        );
+        if (current >= target) {
+          break;
+        }
         await Future<dynamic>.delayed(Duration.zero);
       }
 
@@ -1043,7 +1150,9 @@ class _TemplateEngineCore {
       );
     } else {
       for (final PlotBeat beat in firstSkeleton) {
-        if (current >= target || isCancelled()) break;
+        if (current >= target || isCancelled()) {
+          break;
+        }
         current = await _writeStageParagraph(
           stage: beat.stage,
           hint: beat.hint,
@@ -1064,9 +1173,13 @@ class _TemplateEngineCore {
           .where((PlotBeat b) => b.stage == '承' || b.stage == '转')
           .toList();
       // 理论上每个骨架都含承/转，健壮性兜底：若取不到发展段则退出续写。
-      if (devBeats.isEmpty) break;
+      if (devBeats.isEmpty) {
+        break;
+      }
       for (final PlotBeat beat in devBeats) {
-        if (current >= target || isCancelled()) break;
+        if (current >= target || isCancelled()) {
+          break;
+        }
         current = await _writeStageParagraph(
           stage: beat.stage,
           hint: beat.hint,
@@ -1077,7 +1190,9 @@ class _TemplateEngineCore {
           target: target,
         );
       }
-      if (current >= target || isCancelled()) break;
+      if (current >= target || isCancelled()) {
+        break;
+      }
       if (config.style == WritingStyle.detailed && rng.chance(0.5)) {
         // 氛围段也进查重：细腻文风下穿插频繁，旧版不查重会与正文撞句。
         // 注意登记与输出只做一次：循环条件里登记成功后退出，若末尾再
@@ -1100,10 +1215,13 @@ class _TemplateEngineCore {
     // 收尾：若仍不足且未取消，补一段「合（结局）」作收束。
     if (current < target && !isCancelled()) {
       final List<PlotBeat> skeleton = rng.pick(skeletons);
-      final List<PlotBeat> endingBeats =
-          skeleton.where((PlotBeat b) => b.stage == '合').toList();
+      final List<PlotBeat> endingBeats = skeleton
+          .where((PlotBeat b) => b.stage == '合')
+          .toList();
       for (final PlotBeat beat in endingBeats) {
-        if (current >= target || isCancelled()) break;
+        if (current >= target || isCancelled()) {
+          break;
+        }
         current = await _writeStageParagraph(
           stage: beat.stage,
           hint: beat.hint,

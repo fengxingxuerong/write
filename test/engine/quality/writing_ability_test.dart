@@ -94,10 +94,14 @@ const List<_BookSpec> _specs = <_BookSpec>[
 
 /// 取上一章结尾作为续写承接（与 GenerateViewModel 同口径）。
 String _tailForContinuation(String content, {int tailChars = 300}) {
-  if (content.length <= tailChars) return content;
+  if (content.length <= tailChars) {
+    return content;
+  }
   final String tail = content.substring(content.length - tailChars);
   final RegExpMatch? m = RegExp(r'[。！？…]').firstMatch(tail);
-  if (m == null) return tail;
+  if (m == null) {
+    return tail;
+  }
   return tail.substring(m.end);
 }
 
@@ -210,34 +214,59 @@ void main() {
           slices.writeln('  $where：$s');
 
           // ① 闸门达线：产品对外的「能不能过编辑初审」口径，最核心的能力断言。
-          expect(s.gateScore, greaterThanOrEqualTo(AbilityFloor.gatePassScore),
-              reason: '$where 番茄闸门 ${s.gateScore.toStringAsFixed(1)} 分未达 80 分线，'
-                  '阻断=${s.blockers}，否决=${s.vetoCount}');
-          expect(s.gatePass, isTrue,
-              reason: '$where 闸门未判「达线」：阻断=${s.blockers}，'
-                  '否决=${s.vetoCount}，分=${s.gateScore.toStringAsFixed(1)}');
+          expect(
+            s.gateScore,
+            greaterThanOrEqualTo(AbilityFloor.gatePassScore),
+            reason:
+                '$where 番茄闸门 ${s.gateScore.toStringAsFixed(1)} 分未达 80 分线，'
+                '阻断=${s.blockers}，否决=${s.vetoCount}',
+          );
+          expect(
+            s.gatePass,
+            isTrue,
+            reason:
+                '$where 闸门未判「达线」：阻断=${s.blockers}，'
+                '否决=${s.vetoCount}，分=${s.gateScore.toStringAsFixed(1)}',
+          );
 
           // ② 文笔卫生分（封顶 90，实测恒 90）。
-          expect(s.proseScore, greaterThanOrEqualTo(AbilityFloor.minProseScore),
-              reason: '$where 文笔卫生分 ${s.proseScore.toStringAsFixed(0)} '
-                  '低于能力线 ${AbilityFloor.minProseScore}');
+          expect(
+            s.proseScore,
+            greaterThanOrEqualTo(AbilityFloor.minProseScore),
+            reason:
+                '$where 文笔卫生分 ${s.proseScore.toStringAsFixed(0)} '
+                '低于能力线 ${AbilityFloor.minProseScore}',
+          );
 
           // ③ AI 味与重复：模板拼贴稿最典型的两类退化。
-          expect(s.aiEcho, lessThanOrEqualTo(AbilityFloor.maxAiEcho),
-              reason: '$where AI 味密度 ${s.aiEcho}% 超上限');
-          expect(s.repetition, lessThanOrEqualTo(AbilityFloor.maxRepetition),
-              reason: '$where 相邻段落重复率 ${s.repetition} 超上限');
+          expect(
+            s.aiEcho,
+            lessThanOrEqualTo(AbilityFloor.maxAiEcho),
+            reason: '$where AI 味密度 ${s.aiEcho}% 超上限',
+          );
+          expect(
+            s.repetition,
+            lessThanOrEqualTo(AbilityFloor.maxRepetition),
+            reason: '$where 相邻段落重复率 ${s.repetition} 超上限',
+          );
 
           // ④ 对白占比（移动端完读率硬指标，塌陷即能力退化）。
-          expect(s.dialogueRatio,
-              greaterThanOrEqualTo(AbilityFloor.minDialogueRatio),
-              reason: '$where 对白占比 '
-                  '${(s.dialogueRatio * 100).toStringAsFixed(0)}% 低于能力线');
+          expect(
+            s.dialogueRatio,
+            greaterThanOrEqualTo(AbilityFloor.minDialogueRatio),
+            reason:
+                '$where 对白占比 '
+                '${(s.dialogueRatio * 100).toStringAsFixed(0)}% 低于能力线',
+          );
 
           // ⑤ 成章字数：不能交差几百字。
-          expect(s.words, greaterThanOrEqualTo(AbilityFloor.minChapterWords),
-              reason: '$where 仅 ${s.words} 字，'
-                  '未达 ${AbilityFloor.minChapterWords} 字成章线');
+          expect(
+            s.words,
+            greaterThanOrEqualTo(AbilityFloor.minChapterWords),
+            reason:
+                '$where 仅 ${s.words} 字，'
+                '未达 ${AbilityFloor.minChapterWords} 字成章线',
+          );
 
           // ⑥ 内容安全：否决级红线永远为零。
           expect(s.vetoCount, 0, reason: '$where 触达否决级红线');
@@ -250,8 +279,8 @@ void main() {
       // 与 tool/qa_bench_test.dart 同款写法。
       Directory('verify-logs').createSync(recursive: true);
       await File(
-              'verify-logs${Platform.pathSeparator}writing_ability_scores.txt')
-          .writeAsString('==== 真实成书能力切片 ====\n$slices', flush: true);
+        'verify-logs${Platform.pathSeparator}writing_ability_scores.txt',
+      ).writeAsString('==== 真实成书能力切片 ====\n$slices', flush: true);
       stdout.writeln(slices);
     }, timeout: const Timeout(Duration(minutes: 5)));
 
@@ -261,10 +290,8 @@ void main() {
         final String fullText = contents.join('\n');
 
         // ① 敏感词（内置 100+ 词库）必须干净。
-        final SensitiveCheckResult sr =
-            SensitiveWordsService().check(fullText);
-        expect(sr.clean, isTrue,
-            reason: '${spec.key} 命中敏感词 ${sr.byCategory}');
+        final SensitiveCheckResult sr = SensitiveWordsService().check(fullText);
+        expect(sr.clean, isTrue, reason: '${spec.key} 命中敏感词 ${sr.byCategory}');
 
         // ② 跨章一致性：世界观/剧情/主角连续性必须为 0（结构性能力）；
         //    人名不一致实测 0~2，给上限——细微人名抖动属可修范畴，非能力塌陷。
@@ -281,20 +308,35 @@ void main() {
             ),
         ];
         final ConsistencyReport cr = NovelConsistencyChecker.check(chapters);
-        expect(cr.worldIssues, isEmpty,
-            reason: '${spec.key} 世界观冲突：${cr.worldIssues}');
-        expect(cr.plotIssues, isEmpty,
-            reason: '${spec.key} 剧情矛盾：${cr.plotIssues}');
-        expect(cr.protagonistIssues, isEmpty,
-            reason: '${spec.key} 主角连续性问题：${cr.protagonistIssues}');
-        expect(cr.nameIssues.length,
-            lessThanOrEqualTo(AbilityFloor.maxNameIssues),
-            reason: '${spec.key} 人名不一致 ${cr.nameIssues.length} 处：'
-                '${cr.nameIssues}');
+        expect(
+          cr.worldIssues,
+          isEmpty,
+          reason: '${spec.key} 世界观冲突：${cr.worldIssues}',
+        );
+        expect(
+          cr.plotIssues,
+          isEmpty,
+          reason: '${spec.key} 剧情矛盾：${cr.plotIssues}',
+        );
+        expect(
+          cr.protagonistIssues,
+          isEmpty,
+          reason: '${spec.key} 主角连续性问题：${cr.protagonistIssues}',
+        );
+        expect(
+          cr.nameIssues.length,
+          lessThanOrEqualTo(AbilityFloor.maxNameIssues),
+          reason:
+              '${spec.key} 人名不一致 ${cr.nameIssues.length} 处：'
+              '${cr.nameIssues}',
+        );
 
         // ③ 主角必须真实出现在正文（整章跑题/主角消失是最严重的能力事故）。
-        expect(fullText, contains(spec.protagonist),
-            reason: '${spec.key} 主角「${spec.protagonist}」在全书正文一次都没出现');
+        expect(
+          fullText,
+          contains(spec.protagonist),
+          reason: '${spec.key} 主角「${spec.protagonist}」在全书正文一次都没出现',
+        );
       }
     }, timeout: const Timeout(Duration(minutes: 5)));
   });
@@ -337,40 +379,54 @@ void main() {
       );
 
       // 分辨力断言：退化稿必须比真实稿差，且必须跌破能力线。
-      expect(badScore.dialogueRatio, lessThan(goodScore.dialogueRatio),
-          reason: '删光对白后对白占比竟然没降——对白指标无分辨力');
-      expect(badScore.dialogueRatio,
-          lessThan(AbilityFloor.minDialogueRatio),
-          reason: '注水稿对白占比 '
-              '${(badScore.dialogueRatio * 100).toStringAsFixed(0)}% '
-              '仍高于能力线，对白断言形同虚设');
-      expect(badScore.gateScore, lessThan(goodScore.gateScore),
-          reason: '注水稿闸门分 ${badScore.gateScore} 未低于真实稿 '
-              '${goodScore.gateScore}——闸门无分辨力');
-      expect(badScore.gateScore, lessThan(AbilityFloor.gatePassScore),
-          reason: '注水稿闸门 ${badScore.gateScore} 分仍达线，闸门放过注水稿');
+      expect(
+        badScore.dialogueRatio,
+        lessThan(goodScore.dialogueRatio),
+        reason: '删光对白后对白占比竟然没降——对白指标无分辨力',
+      );
+      expect(
+        badScore.dialogueRatio,
+        lessThan(AbilityFloor.minDialogueRatio),
+        reason:
+            '注水稿对白占比 '
+            '${(badScore.dialogueRatio * 100).toStringAsFixed(0)}% '
+            '仍高于能力线，对白断言形同虚设',
+      );
+      expect(
+        badScore.gateScore,
+        lessThan(goodScore.gateScore),
+        reason:
+            '注水稿闸门分 ${badScore.gateScore} 未低于真实稿 '
+            '${goodScore.gateScore}——闸门无分辨力',
+      );
+      expect(
+        badScore.gateScore,
+        lessThan(AbilityFloor.gatePassScore),
+        reason: '注水稿闸门 ${badScore.gateScore} 分仍达线，闸门放过注水稿',
+      );
     }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('AI 味堆砌稿：文笔分必须跌破能力线且触发润色', () {
       // 典型 AI 万能句式堆砌（与 NovelQualityChecker 模式表同源）。
       final String aiSlop = List<String>.generate(
         60,
-        (int i) => '他深吸一口气，嘴角勾起一抹笑意，眼底闪过一丝精光。'
+        (int i) =>
+            '他深吸一口气，嘴角勾起一抹笑意，眼底闪过一丝精光。'
             '空气仿佛凝固了，时间仿佛静止，心中涌起一股难以言喻的情绪。第 $i 次。',
       ).join('\n\n');
 
       final QualityReport r = NovelQualityChecker.check(aiSlop);
-      expect(r.aiEchoScore, greaterThan(AbilityFloor.maxAiEcho),
-          reason: 'AI 味堆砌稿密度 ${r.aiEchoScore}% 未超上限——AI 味指标无分辨力');
-      expect(r.overallScore, lessThan(AbilityFloor.minProseScore),
-          reason: 'AI 味堆砌稿文笔分 ${r.overallScore} 仍高于能力线——文笔断言形同虚设');
-      expect(r.needsPolish, isTrue,
-          reason: '满篇 AI 味仍未触发 needsPolish——润色判定失效');
+      expect(
+        r.aiEchoScore,
+        greaterThan(AbilityFloor.maxAiEcho),
+        reason: 'AI 味堆砌稿密度 ${r.aiEchoScore}% 未超上限——AI 味指标无分辨力',
+      );
+      expect(
+        r.overallScore,
+        lessThan(AbilityFloor.minProseScore),
+        reason: 'AI 味堆砌稿文笔分 ${r.overallScore} 仍高于能力线——文笔断言形同虚设',
+      );
+      expect(r.needsPolish, isTrue, reason: '满篇 AI 味仍未触发 needsPolish——润色判定失效');
     });
   });
 }
-
-
-
-
-

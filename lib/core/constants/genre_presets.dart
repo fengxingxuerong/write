@@ -40,11 +40,11 @@ class GenrePreset {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'key': key,
-        'label': label,
-        'tones': tones,
-        'skeletonRef': skeletonRef,
-      };
+    'key': key,
+    'label': label,
+    'tones': tones,
+    'skeletonRef': skeletonRef,
+  };
 }
 
 /// 内置题材预设集合（玄幻 / 都市 / 科幻 / 言情 / 悬疑 / 仙侠 / 历史 / 游戏 / 竞技 / 恐怖）。
@@ -171,10 +171,7 @@ class GenrePresets {
 
   /// 按 key 取预设，未命中时回退到默认（玄幻）。
   static GenrePreset get(String key) {
-    return all.firstWhere(
-      (e) => e.key == key,
-      orElse: () => all.first,
-    );
+    return all.firstWhere((e) => e.key == key, orElse: () => all.first);
   }
 
   /// 题材 key 列表。

@@ -47,10 +47,7 @@ void main() {
       final _Endpoint main = await _startFake(
         statusCode: 200,
         content: '主文',
-        usage: <String, dynamic>{
-          'prompt_tokens': 31,
-          'completion_tokens': 12,
-        },
+        usage: <String, dynamic>{'prompt_tokens': 31, 'completion_tokens': 12},
       );
       final ChainLlmRouter router = ChainLlmRouter(retry: _singleTry);
       final LlmRouteResult r = await router.call(

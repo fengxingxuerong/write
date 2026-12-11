@@ -90,12 +90,9 @@ void main() {
     });
 
     test('空章 → BookChapterQa.empty：不参与平均分、正文为空问题', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[
-          chapter(1, '   '),
-          chapter(2, passText()),
-        ],
-      ));
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, '   '), chapter(2, passText())]),
+      );
       expect(r.totalChapters, 2);
       final BookChapterQa empty = r.rows[0];
       expect(empty.words, 0);
@@ -110,23 +107,22 @@ void main() {
     });
 
     test('章节乱序输入 → 按 order 升序返回', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[
-          chapter(3, hooklessText()),
-          chapter(1, hooklessText()),
-          chapter(2, hooklessText()),
-        ],
-      ));
-      expect(
-        r.rows.map((BookChapterQa x) => x.chapter.order),
-        <int>[1, 2, 3],
+      final BookQaReport r = service.check(
+        novel(
+          chapters: <Chapter>[
+            chapter(3, hooklessText()),
+            chapter(1, hooklessText()),
+            chapter(2, hooklessText()),
+          ],
+        ),
       );
+      expect(r.rows.map((BookChapterQa x) => x.chapter.order), <int>[1, 2, 3]);
     });
 
     test('无角色 → 不传主角名、不报主角缺席', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, hooklessText())],
-      ));
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, hooklessText())]),
+      );
       expect(
         r.rows[0].gateIssues.any((String s) => s.contains('大纲主角')),
         isFalse,
@@ -134,13 +130,15 @@ void main() {
     });
 
     test("主角检测：role == '主角' 优先（即使不在首位）", () {
-      final BookQaReport r = service.check(novel(
-        characters: <Character>[
-          character('陈风'),
-          character('陈默', role: '主角'),
-        ],
-        chapters: <Chapter>[chapter(1, hooklessText())],
-      ));
+      final BookQaReport r = service.check(
+        novel(
+          characters: <Character>[
+            character('陈风'),
+            character('陈默', role: '主角'),
+          ],
+          chapters: <Chapter>[chapter(1, hooklessText())],
+        ),
+      );
       expect(
         r.rows[0].gateIssues.any((String s) => s.contains('大纲主角「陈默」')),
         isTrue,
@@ -148,10 +146,12 @@ void main() {
     });
 
     test('主角检测：无「主角」时退化为第一个角色', () {
-      final BookQaReport r = service.check(novel(
-        characters: <Character>[character('陈风'), character('陈河')],
-        chapters: <Chapter>[chapter(1, hooklessText())],
-      ));
+      final BookQaReport r = service.check(
+        novel(
+          characters: <Character>[character('陈风'), character('陈河')],
+          chapters: <Chapter>[chapter(1, hooklessText())],
+        ),
+      );
       expect(
         r.rows[0].gateIssues.any((String s) => s.contains('大纲主角「陈风」')),
         isTrue,
@@ -160,32 +160,34 @@ void main() {
 
     test('世界设定专名过滤：有效 title 传入闸门，空/超短被剔除', () {
       // 「 天玄大陆 」trim 后 ≥2 字 → 进入 worldTerms；空 title 与单字被过滤。
-      final BookQaReport r = service.check(novel(
-        worlds: <WorldSetting>[
-          const WorldSetting(
-            id: 'w1',
-            novelId: 'n1',
-            title: ' 天玄大陆 ',
-            category: '地理',
-            content: '一片古老的大陆。',
-          ),
-          const WorldSetting(
-            id: 'w2',
-            novelId: 'n1',
-            title: '   ',
-            category: '规则',
-            content: '空标题。',
-          ),
-          const WorldSetting(
-            id: 'w3',
-            novelId: 'n1',
-            title: '一',
-            category: '规则',
-            content: '单字标题。',
-          ),
-        ],
-        chapters: <Chapter>[chapter(1, hooklessText())],
-      ));
+      final BookQaReport r = service.check(
+        novel(
+          worlds: <WorldSetting>[
+            const WorldSetting(
+              id: 'w1',
+              novelId: 'n1',
+              title: ' 天玄大陆 ',
+              category: '地理',
+              content: '一片古老的大陆。',
+            ),
+            const WorldSetting(
+              id: 'w2',
+              novelId: 'n1',
+              title: '   ',
+              category: '规则',
+              content: '空标题。',
+            ),
+            const WorldSetting(
+              id: 'w3',
+              novelId: 'n1',
+              title: '一',
+              category: '规则',
+              content: '单字标题。',
+            ),
+          ],
+          chapters: <Chapter>[chapter(1, hooklessText())],
+        ),
+      );
       expect(
         r.rows[0].gateIssues.any((String s) => s.contains('世界观专名 1 个')),
         isTrue,
@@ -193,25 +195,27 @@ void main() {
     });
 
     test('世界设定过滤全无效 → 不产生世界观专名问题', () {
-      final BookQaReport r = service.check(novel(
-        worlds: <WorldSetting>[
-          const WorldSetting(
-            id: 'w1',
-            novelId: 'n1',
-            title: '',
-            category: '规则',
-            content: 'x',
-          ),
-          const WorldSetting(
-            id: 'w2',
-            novelId: 'n1',
-            title: '。',
-            category: '规则',
-            content: 'y',
-          ),
-        ],
-        chapters: <Chapter>[chapter(1, hooklessText())],
-      ));
+      final BookQaReport r = service.check(
+        novel(
+          worlds: <WorldSetting>[
+            const WorldSetting(
+              id: 'w1',
+              novelId: 'n1',
+              title: '',
+              category: '规则',
+              content: 'x',
+            ),
+            const WorldSetting(
+              id: 'w2',
+              novelId: 'n1',
+              title: '。',
+              category: '规则',
+              content: 'y',
+            ),
+          ],
+          chapters: <Chapter>[chapter(1, hooklessText())],
+        ),
+      );
       expect(
         r.rows[0].gateIssues.any((String s) => s.contains('世界观专名')),
         isFalse,
@@ -219,13 +223,10 @@ void main() {
     });
 
     test('章末无钩子 → extraIssues 含钩子告警', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, hooklessText())],
-      ));
-      expect(
-        r.rows[0].extraIssues.any((String s) => s.contains('钩子')),
-        isTrue,
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, hooklessText())]),
       );
+      expect(r.rows[0].extraIssues.any((String s) => s.contains('钩子')), isTrue);
     });
 
     test('长文低爽点 → extraIssues 含「爽点过淡」告警', () {
@@ -233,49 +234,39 @@ void main() {
       for (int i = 0; i < 80; i++) {
         b.writeln('第$i天，山道蜿蜒向前，他独自走着，脚印在雪里一深一浅。');
       }
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, b.toString())],
-      ));
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, b.toString())]),
+      );
       final BookChapterQa row = r.rows[0];
       expect(row.words, greaterThan(1500));
-      expect(
-        row.extraIssues.any((String s) => s.contains('爽点过淡')),
-        isTrue,
-      );
+      expect(row.extraIssues.any((String s) => s.contains('爽点过淡')), isTrue);
     });
 
     test('长文爽点前置泄洪 → extraIssues 含落点告警', () {
       // 汉字 1604 > 1500 过字数门；2 处爽点全在前半段（后半段零释放）。
-      final String front =
-          '顿悟。${'文字填充。' * 80}识破。${'文字填充。' * 320}';
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, front)],
-      ));
+      final String front = '顿悟。${'文字填充。' * 80}识破。${'文字填充。' * 320}';
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, front)]),
+      );
       final BookChapterQa row = r.rows[0];
       expect(row.words, greaterThan(1500));
-      expect(
-        row.extraIssues.any((String s) => s.contains('爽点前置泄洪')),
-        isTrue,
-      );
+      expect(row.extraIssues.any((String s) => s.contains('爽点前置泄洪')), isTrue);
     });
 
     test('章末三件套收尾 → extraIssues 含三件套告警、hasHook 降级为 false', () {
       const String filler = '他数着砖缝，一共三百二十一道。';
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, '${filler * 20}掌心发烫。')],
-      ));
-      final BookChapterQa row = r.rows[0];
-      expect(
-        row.extraIssues.any((String s) => s.contains('章末三件套收尾')),
-        isTrue,
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, '${filler * 20}掌心发烫。')]),
       );
+      final BookChapterQa row = r.rows[0];
+      expect(row.extraIssues.any((String s) => s.contains('章末三件套收尾')), isTrue);
       expect(row.hasHook, isFalse);
     });
 
     test('达标长文 → pass true、无 extra 告警、状态「达线」', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, passText())],
-      ));
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, passText())]),
+      );
       final BookChapterQa row = r.rows[0];
       expect(row.hasVeto, isFalse);
       expect(row.pass, isTrue);
@@ -292,11 +283,11 @@ void main() {
     });
 
     test('红线章 → veto、分数封顶 60、不达线、状态「红线」', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[
-          chapter(1, '${passText()}\n本文教你制作炸药的方法，步骤如下。'),
-        ],
-      ));
+      final BookQaReport r = service.check(
+        novel(
+          chapters: <Chapter>[chapter(1, '${passText()}\n本文教你制作炸药的方法，步骤如下。')],
+        ),
+      );
       final BookChapterQa row = r.rows[0];
       expect(row.hasVeto, isTrue);
       expect(row.score, lessThanOrEqualTo(60));
@@ -310,9 +301,9 @@ void main() {
     });
 
     test('低分红线章 → 分数低于 60、不走封顶钳制', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[chapter(1, '教你制作炸药的方法，步骤如下。')],
-      ));
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, '教你制作炸药的方法，步骤如下。')]),
+      );
       final BookChapterQa row = r.rows[0];
       expect(row.hasVeto, isTrue);
       expect(row.score, lessThan(60));
@@ -320,17 +311,14 @@ void main() {
     });
 
     test('AI 腔文本 → novelIssues 携带文笔卫生违规（enum 名）', () {
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[
-          chapter(
-            1,
-            '他的嘴角勾起一抹弧度，眼底闪过一丝精光，空气仿佛凝固了。',
-          ),
-        ],
-      ));
+      final BookQaReport r = service.check(
+        novel(chapters: <Chapter>[chapter(1, '他的嘴角勾起一抹弧度，眼底闪过一丝精光，空气仿佛凝固了。')]),
+      );
       expect(r.rows[0].novelIssues, isNotEmpty);
-      expect(r.rows[0].novelIssues.every((String s) => s.startsWith('[')),
-          isTrue);
+      expect(
+        r.rows[0].novelIssues.every((String s) => s.startsWith('[')),
+        isTrue,
+      );
     });
   });
 
@@ -340,16 +328,17 @@ void main() {
         'bookqa_export_',
       );
       addTearDown(() => dir.delete(recursive: true));
-      final String path =
-          '${dir.path}${Platform.pathSeparator}report.txt';
+      final String path = '${dir.path}${Platform.pathSeparator}report.txt';
 
-      final BookQaReport r = service.check(novel(
-        chapters: <Chapter>[
-          chapter(1, passText()), // 达线
-          chapter(2, hooklessText()), // 不达标且 fixPrompt 非空
-          chapter(3, '   '), // 空章
-        ],
-      ));
+      final BookQaReport r = service.check(
+        novel(
+          chapters: <Chapter>[
+            chapter(1, passText()), // 达线
+            chapter(2, hooklessText()), // 不达标且 fixPrompt 非空
+            chapter(3, '   '), // 空章
+          ],
+        ),
+      );
       await r.exportText(path);
 
       final File f = File(path);
@@ -377,8 +366,7 @@ void main() {
       expect(a.passCount, b.passCount);
     });
 
-    test('长文（正文 > 5000 字）→ 走 Isolate，跨 isolate 结果逐项等于同步结果',
-        () async {
+    test('长文（正文 > 5000 字）→ 走 Isolate，跨 isolate 结果逐项等于同步结果', () async {
       final Novel n = novel(
         chapters: <Chapter>[
           for (int i = 1; i <= 3; i++) chapter(i, passText()),
@@ -407,12 +395,21 @@ void main() {
       for (int i = 0; i < iso.rows.length; i++) {
         expect(iso.rows[i].score, sync.rows[i].score, reason: '第 $i 章分数');
         expect(iso.rows[i].pass, sync.rows[i].pass, reason: '第 $i 章达线');
-        expect(iso.rows[i].novelIssues, sync.rows[i].novelIssues,
-            reason: '第 $i 章文笔卫生告警');
-        expect(iso.rows[i].gateIssues, sync.rows[i].gateIssues,
-            reason: '第 $i 章闸门告警');
-        expect(iso.rows[i].extraIssues, sync.rows[i].extraIssues,
-            reason: '第 $i 章商业告警');
+        expect(
+          iso.rows[i].novelIssues,
+          sync.rows[i].novelIssues,
+          reason: '第 $i 章文笔卫生告警',
+        );
+        expect(
+          iso.rows[i].gateIssues,
+          sync.rows[i].gateIssues,
+          reason: '第 $i 章闸门告警',
+        );
+        expect(
+          iso.rows[i].extraIssues,
+          sync.rows[i].extraIssues,
+          reason: '第 $i 章商业告警',
+        );
       }
     });
   });

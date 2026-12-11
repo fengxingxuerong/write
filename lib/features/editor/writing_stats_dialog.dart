@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/constants/app_constants.dart';
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -38,8 +38,7 @@ WritingStats computeWritingStats(String text, {int initialWords = 0}) {
       .map((p) => p.trim())
       .where((p) => p.isNotEmpty)
       .toList();
-  final int sentenceCount =
-      RegExp(r'[。！？…]+|!|\?').allMatches(text).length;
+  final int sentenceCount = RegExp(r'[。！？…]+|!|\?').allMatches(text).length;
   final int added = words - initialWords < 0 ? 0 : words - initialWords;
   return WritingStats(
     wordCount: words,
@@ -62,7 +61,8 @@ Future<void> showWritingStatsDialog(
     context: context,
     builder: (BuildContext ctx) {
       final ThemeData theme = Theme.of(ctx);
-      final int progress = stats.wordCount * 100 ~/ (targetWords <= 0 ? 1 : targetWords);
+      final int progress =
+          stats.wordCount * 100 ~/ (targetWords <= 0 ? 1 : targetWords);
       final bool reached = targetWords > 0 && stats.wordCount >= targetWords;
       return AlertDialog(
         title: const Text('📊 写作统计'),
@@ -133,8 +133,8 @@ Widget _row(BuildContext context, String label, String value) {
         Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
-              ),
+            color: Theme.of(context).colorScheme.outline,
+          ),
         ),
         Text(value, style: Theme.of(context).textTheme.bodyMedium),
       ],

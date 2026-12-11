@@ -23,7 +23,9 @@ class ConstraintController {
   /// 作为生成主循环的**安全兜底**：主循环每句后已用精确 [AppConstants.countWords]
   /// 校验，此处仅在极端情况下二次截断，避免超出 20000 字上限。
   String truncate(String text, int limit) {
-    if (AppConstants.countWords(text) <= limit) return text;
+    if (AppConstants.countWords(text) <= limit) {
+      return text;
+    }
     final List<int> runes = text.runes.toList();
     final StringBuffer buffer = StringBuffer();
     int count = 0;
@@ -50,7 +52,9 @@ class ConstraintController {
     if (RegExp(r'[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]').hasMatch(ch)) {
       return 1;
     }
-    if (RegExp(r'[A-Za-z0-9]').hasMatch(ch)) return 1;
+    if (RegExp(r'[A-Za-z0-9]').hasMatch(ch)) {
+      return 1;
+    }
     return 0;
   }
 }

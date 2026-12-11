@@ -7,32 +7,71 @@ void main() {
 
   group('relativeTime', () {
     test('45 秒内算刚刚', () {
-      expect(TextFmt.relativeTime(now.subtract(const Duration(seconds: 45)), now: now),
-          '刚刚');
+      expect(
+        TextFmt.relativeTime(
+          now.subtract(const Duration(seconds: 45)),
+          now: now,
+        ),
+        '刚刚',
+      );
     });
 
     test('未来时间不写出「-3 分钟前」', () {
-      expect(TextFmt.relativeTime(now.add(const Duration(minutes: 3)), now: now),
-          '刚刚');
+      expect(
+        TextFmt.relativeTime(now.add(const Duration(minutes: 3)), now: now),
+        '刚刚',
+      );
     });
 
     test('分钟 / 小时 / 天 的档位边界', () {
-      expect(TextFmt.relativeTime(now.subtract(const Duration(minutes: 1)), now: now),
-          '1 分钟前');
-      expect(TextFmt.relativeTime(now.subtract(const Duration(minutes: 59, seconds: 59)), now: now),
-          '59 分钟前');
-      expect(TextFmt.relativeTime(now.subtract(const Duration(hours: 23, minutes: 59)), now: now),
-          '23 小时前');
-      expect(TextFmt.relativeTime(now.subtract(const Duration(days: 1)), now: now), '昨天');
-      expect(TextFmt.relativeTime(now.subtract(const Duration(days: 2)), now: now), '前天');
-      expect(TextFmt.relativeTime(now.subtract(const Duration(days: 7)), now: now), '7 天前');
-      expect(TextFmt.relativeTime(now.subtract(const Duration(days: 8)), now: now),
-          contains('月'));
+      expect(
+        TextFmt.relativeTime(
+          now.subtract(const Duration(minutes: 1)),
+          now: now,
+        ),
+        '1 分钟前',
+      );
+      expect(
+        TextFmt.relativeTime(
+          now.subtract(const Duration(minutes: 59, seconds: 59)),
+          now: now,
+        ),
+        '59 分钟前',
+      );
+      expect(
+        TextFmt.relativeTime(
+          now.subtract(const Duration(hours: 23, minutes: 59)),
+          now: now,
+        ),
+        '23 小时前',
+      );
+      expect(
+        TextFmt.relativeTime(now.subtract(const Duration(days: 1)), now: now),
+        '昨天',
+      );
+      expect(
+        TextFmt.relativeTime(now.subtract(const Duration(days: 2)), now: now),
+        '前天',
+      );
+      expect(
+        TextFmt.relativeTime(now.subtract(const Duration(days: 7)), now: now),
+        '7 天前',
+      );
+      expect(
+        TextFmt.relativeTime(now.subtract(const Duration(days: 8)), now: now),
+        contains('月'),
+      );
     });
 
     test('跨年才带年份', () {
-      expect(TextFmt.relativeTime(DateTime(2026, 1, 2), now: now), contains('1 月 2 日'));
-      expect(TextFmt.relativeTime(DateTime(2025, 12, 31), now: now), contains('2025'));
+      expect(
+        TextFmt.relativeTime(DateTime(2026, 1, 2), now: now),
+        contains('1 月 2 日'),
+      );
+      expect(
+        TextFmt.relativeTime(DateTime(2025, 12, 31), now: now),
+        contains('2025'),
+      );
     });
   });
 

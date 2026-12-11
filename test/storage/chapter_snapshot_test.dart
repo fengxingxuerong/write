@@ -26,7 +26,9 @@ void main() {
     //（临时目录位于 %TEMP%，残留不污染仓库、不影响断言与 CI）。
     for (int attempt = 0; attempt < 3; attempt++) {
       try {
-        if (!await tmpRoot.exists()) return;
+        if (!await tmpRoot.exists()) {
+          return;
+        }
         await tmpRoot.delete(recursive: true);
         return;
       } on FileSystemException {
@@ -36,17 +38,17 @@ void main() {
   });
 
   Novel buildNovel(String id, Chapter chapter) => Novel(
-        id: id,
-        title: 'Test',
-        genre: 'default',
-        tone: 'standard',
-        targetWordsPerChapter: 0,
-        chapters: <Chapter>[chapter],
-        characters: const <Character>[],
-        worldSettings: const <WorldSetting>[],
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+    id: id,
+    title: 'Test',
+    genre: 'default',
+    tone: 'standard',
+    targetWordsPerChapter: 0,
+    chapters: <Chapter>[chapter],
+    characters: const <Character>[],
+    worldSettings: const <WorldSetting>[],
+    createdAt: DateTime.now(),
+    updatedAt: DateTime.now(),
+  );
 
   group('ChapterSnapshotService', () {
     late ChapterSnapshotService service;
@@ -56,16 +58,24 @@ void main() {
     });
 
     test('save 后快照自动生成，list 倒序返回', () async {
-      await service.capture('novel1', 'ch1', title: '第一章', content: 'Hello world');
+      await service.capture(
+        'novel1',
+        'ch1',
+        title: '第一章',
+        content: 'Hello world',
+      );
       final List<ChapterSnapshot> snaps = await service.list('novel1', 'ch1');
       expect(snaps, isNotEmpty);
       expect(snaps.single.content, 'Hello world');
       // 文件落盘到 snapshots 子目录。
-      final Directory snapDir =
-          Directory('${tmpRoot.path}/snapshots/novel1/ch1');
+      final Directory snapDir = Directory(
+        '${tmpRoot.path}/snapshots/novel1/ch1',
+      );
       expect(await snapDir.exists(), isTrue);
-      final List<FileSystemEntity> files =
-          await snapDir.list().where((e) => e is File).toList();
+      final List<FileSystemEntity> files = await snapDir
+          .list()
+          .where((e) => e is File)
+          .toList();
       expect(files.length, 1);
     });
 
@@ -99,7 +109,13 @@ void main() {
     test('容量裁剪（keep 上限）', () async {
       for (int i = 0; i < 5; i++) {
         // force 绕过去重/节流，写入 5 条不同内容
-        await service.capture('n5', 'c1', title: 'T', content: 'v$i', force: true);
+        await service.capture(
+          'n5',
+          'c1',
+          title: 'T',
+          content: 'v$i',
+          force: true,
+        );
         // 保证时间戳不同
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
@@ -107,7 +123,12 @@ void main() {
     });
 
     test('恢复：快照内容写回到编辑器', () async {
-      await service.capture('n6', 'c1', title: '旧称', content: 'snapshot content');
+      await service.capture(
+        'n6',
+        'c1',
+        title: '旧称',
+        content: 'snapshot content',
+      );
       final ChapterSnapshot snap = (await service.list('n6', 'c1')).first;
       // 模拟恢复到编辑器
       String editor = '';
@@ -133,17 +154,20 @@ void main() {
         ),
       );
       await db.writeNovel(novel);
-      final ChapterSnapshotService service =
-          ChapterSnapshotService(directory: tmpRoot.path, keep: 20);
-      final ChapterRepository repo =
-          ChapterRepository(db, snapshots: service);
+      final ChapterSnapshotService service = ChapterSnapshotService(
+        directory: tmpRoot.path,
+        keep: 20,
+      );
+      final ChapterRepository repo = ChapterRepository(db, snapshots: service);
 
       await repo.updateChapterContent('novelA', 'c1', 'new content');
       // _snap 为 fire-and-forget 异步落盘，轮询等待快照生成。
       List<ChapterSnapshot> snaps = const <ChapterSnapshot>[];
       for (int i = 0; i < 20; i++) {
         snaps = await service.list('novelA', 'c1');
-        if (snaps.isNotEmpty) break;
+        if (snaps.isNotEmpty) {
+          break;
+        }
         await Future<void>.delayed(const Duration(milliseconds: 25));
       }
       expect(snaps, isNotEmpty);
@@ -162,10 +186,11 @@ void main() {
         updatedAt: DateTime.now(),
       );
       await db.writeNovel(buildNovel('novelB', old));
-      final ChapterSnapshotService service =
-          ChapterSnapshotService(directory: tmpRoot.path, keep: 20);
-      final ChapterRepository repo =
-          ChapterRepository(db, snapshots: service);
+      final ChapterSnapshotService service = ChapterSnapshotService(
+        directory: tmpRoot.path,
+        keep: 20,
+      );
+      final ChapterRepository repo = ChapterRepository(db, snapshots: service);
 
       await repo.saveGeneratedChapter('novelB', 0, '新标题', 'new text');
       final List<ChapterSnapshot> snaps = await service.list('novelB', 'c1');
@@ -175,4 +200,3 @@ void main() {
     });
   });
 }
-

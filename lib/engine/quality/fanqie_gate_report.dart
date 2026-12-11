@@ -30,8 +30,7 @@ class FanqieGateAction {
   final double penalty;
 
   /// 必须重写（结构性问题）。
-  static const FanqieGateAction rewrite =
-      FanqieGateAction._('重写', 8.0);
+  static const FanqieGateAction rewrite = FanqieGateAction._('重写', 8.0);
 
   /// 需要修改（格式/节奏问题）。
   static const FanqieGateAction revise = FanqieGateAction._('修改', 4.0);
@@ -143,8 +142,12 @@ class FanqieGateReport {
 
   /// 一句话摘要（进生成日志/提示）。
   String get summary {
-    if (hasVeto) return '番茄闸门：命中 ${redlines.length} 处合规红线，需人工复核';
-    if (pass) return '番茄闸门：$score 分 达线';
+    if (hasVeto) {
+      return '番茄闸门：命中 ${redlines.length} 处合规红线，需人工复核';
+    }
+    if (pass) {
+      return '番茄闸门：$score 分 达线';
+    }
     return '番茄闸门：$score 分，${issues.length} 项不达标';
   }
 
@@ -158,10 +161,14 @@ class FanqieGateReport {
   /// 有阻断项时即使分数达标也要出单（阻断项不修完不算过关）。
   String get fixPrompt {
     final List<FanqieGateIssue> todo = blockingIssues;
-    if (todo.isEmpty || (pass && blockers.isEmpty)) return '';
+    if (todo.isEmpty || (pass && blockers.isEmpty)) {
+      return '';
+    }
     final StringBuffer b = StringBuffer()
-      ..writeln('这一章要过番茄初审，评审器给出以下硬伤。请**只针对这些点改写**，'
-          '保持人物名、事件顺序、已埋伏笔完全不变，不要重写无关段落：');
+      ..writeln(
+        '这一章要过番茄初审，评审器给出以下硬伤。请**只针对这些点改写**，'
+        '保持人物名、事件顺序、已埋伏笔完全不变，不要重写无关段落：',
+      );
     for (final FanqieGateIssue e in todo) {
       b.writeln('- ${e.type}：${e.message}');
     }
@@ -174,33 +181,42 @@ class FanqieGateReport {
       final int floor = (words * fixMinRatio).floor();
       b
         ..writeln()
-        ..writeln('【字数硬约束·先看这条】改写后正文不得少于 $floor 字（原文 $words 字，'
-            '最多允许压缩 ${((1 - fixMinRatio) * 100).round()}%）。'
-            '「删水段」只许删与剧情无关的段落，且删掉多少就要用冲突/对白/动作/细节'
-            '补足同等篇幅——**总字数不得下降**。若评审意见（如「篇幅偏长」）与本下限冲突，'
-            '以本下限为准：压缩诉求请用「改写」（并句、去修饰、换更短的表达）满足，不靠删段。');
+        ..writeln(
+          '【字数硬约束·先看这条】改写后正文不得少于 $floor 字（原文 $words 字，'
+          '最多允许压缩 ${((1 - fixMinRatio) * 100).round()}%）。'
+          '「删水段」只许删与剧情无关的段落，且删掉多少就要用冲突/对白/动作/细节'
+          '补足同等篇幅——**总字数不得下降**。若评审意见（如「篇幅偏长」）与本下限冲突，'
+          '以本下限为准：压缩诉求请用「改写」（并句、去修饰、换更短的表达）满足，不靠删段。',
+        );
     }
     // 世界观专名缺失清单：与 Python 侧 fix_prompt 同口径——不点名缺哪些，模型改不动
     if (worldMissing.isNotEmpty &&
         todo.any((FanqieGateIssue e) => e.message.contains('世界观专名'))) {
       final int need = worldMissing.length < 5 ? worldMissing.length : 5;
-      final String state =
-          worldHit == 0 ? '一个都没出现' : '仅命中 $worldHit/$worldTotal';
+      final String state = worldHit == 0
+          ? '一个都没出现'
+          : '仅命中 $worldHit/$worldTotal';
       b
         ..writeln()
-        ..writeln('【世界观专名·本条为阻断项，必须解决】下列专名取自本书大纲，'
-            '当前正文$state，还缺 ${worldMissing.length} 个：'
-            '${worldMissing.take(8).join('、')}')
-        ..writeln('改写时必须把其中至少 $need 个自然织进正文（地名/机构/功法/器物/称谓皆可）：'
-            '经由对白称呼、路牌招牌、他人提及、物件来历描写带出；专名按字面照抄，'
-            '禁止换成近义词/简称/拼音（初审按字面命中判定）；'
-            '禁止把专名列成清单、禁止整段解释设定、禁止为塞专名插入无关段落。');
+        ..writeln(
+          '【世界观专名·本条为阻断项，必须解决】下列专名取自本书大纲，'
+          '当前正文$state，还缺 ${worldMissing.length} 个：'
+          '${worldMissing.take(8).join('、')}',
+        )
+        ..writeln(
+          '改写时必须把其中至少 $need 个自然织进正文（地名/机构/功法/器物/称谓皆可）：'
+          '经由对白称呼、路牌招牌、他人提及、物件来历描写带出；专名按字面照抄，'
+          '禁止换成近义词/简称/拼音（初审按字面命中判定）；'
+          '禁止把专名列成清单、禁止整段解释设定、禁止为塞专名插入无关段落。',
+        );
     }
     b
       ..writeln()
-      ..writeln('【改写要求】首屏 300 字必须有主角在场、正在发生的冲突、至少一句对白；'
-          '主角本章至少做一次有代价的主动选择；对话占比提到 25%~45%；'
-          '只删与剧情无关的水段（删多少就补多少，见上文【字数硬约束】）；句子尽量 25 字内，段落不超过 3 行。')
+      ..writeln(
+        '【改写要求】首屏 300 字必须有主角在场、正在发生的冲突、至少一句对白；'
+        '主角本章至少做一次有代价的主动选择；对话占比提到 25%~45%；'
+        '只删与剧情无关的水段（删多少就补多少，见上文【字数硬约束】）；句子尽量 25 字内，段落不超过 3 行。',
+      )
       ..writeln('**题材与世界观必须与本作一致**：不得出现现代词汇、不得更换主角、不得引入新故事线。')
       ..writeln('**只输出改写后的正文**：不要任何解释、说明、前言、字数报告或操作描述（写进正文即判废）。');
     return b.toString();

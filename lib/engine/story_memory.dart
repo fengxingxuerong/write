@@ -71,14 +71,20 @@ class StoryMemory {
   /// 从世界观条目构建注入 prompt 的伏笔账本文本（仅未回收，最多 [max] 条）。
   ///
   /// 纯静态纯函数：生成侧（GenerateViewModel）与测试共用。
-  static String buildForeshadowLedger(List<WorldSetting> settings, {int max = 5}) {
+  static String buildForeshadowLedger(
+    List<WorldSetting> settings, {
+    int max = 5,
+  }) {
     final List<WorldSetting> open = settings
         .where((WorldSetting w) => w.category == foreshadowOpen)
         .toList();
-    if (open.isEmpty) return '';
+    if (open.isEmpty) {
+      return '';
+    }
     // 最近的伏笔优先（后埋设的更可能影响当前剧情）。
-    final List<WorldSetting> picked =
-        open.length > max ? open.sublist(open.length - max) : open;
+    final List<WorldSetting> picked = open.length > max
+        ? open.sublist(open.length - max)
+        : open;
     return picked
         .map((WorldSetting w) => '- ${w.title}：${w.content}')
         .join('\n');
@@ -116,7 +122,9 @@ class StoryMemory {
     int updatedChars = 0;
 
     for (final Character c in result.newCharacters) {
-      if (c.name.trim().isEmpty) continue;
+      if (c.name.trim().isEmpty) {
+        continue;
+      }
       // 按名字去重：已存在则合并 traits/background，否则新增。
       final Character? existing = _findByName(current.characters, c.name);
       if (existing == null) {
@@ -143,7 +151,9 @@ class StoryMemory {
     }
 
     for (final WorldSetting w in result.newWorldSettings) {
-      if (w.title.trim().isEmpty) continue;
+      if (w.title.trim().isEmpty) {
+        continue;
+      }
       final WorldSetting? existing = _findWorld(current.worldSettings, w.title);
       if (existing == null) {
         await settingRepo.addWorldSetting(
@@ -165,14 +175,20 @@ class StoryMemory {
     }
 
     // 已有角色的信息补充（按名字）。
-    for (final MapEntry<String, String> entry in result.characterUpdates.entries) {
+    for (final MapEntry<String, String> entry
+        in result.characterUpdates.entries) {
       final String name = entry.key;
       final String extra = entry.value;
-      if (name.trim().isEmpty || extra.trim().isEmpty) continue;
+      if (name.trim().isEmpty || extra.trim().isEmpty) {
+        continue;
+      }
       final Character? existing = _findByName(current.characters, name);
-      if (existing == null) continue;
-      final Character merged =
-          existing.copyWith(traits: _mergeField(existing.traits, extra));
+      if (existing == null) {
+        continue;
+      }
+      final Character merged = existing.copyWith(
+        traits: _mergeField(existing.traits, extra),
+      );
       if (merged != existing) {
         await settingRepo.updateCharacter(novel.id, merged);
         updatedChars++;
@@ -186,7 +202,9 @@ class StoryMemory {
     // 回收：把本章明确回收的伏笔标记为「已回收」。
     for (final String rawTitle in result.resolvedForeshadowTitles) {
       final String t = rawTitle.trim();
-      if (t.isEmpty) continue;
+      if (t.isEmpty) {
+        continue;
+      }
       final WorldSetting? target = _findForeshadow(current.worldSettings, t);
       if (target == null || target.category != StoryMemory.foreshadowOpen) {
         continue; // 不存在或已回收：跳过。
@@ -203,8 +221,12 @@ class StoryMemory {
     // 且 _findForeshadow 只匹配「未回收」条目，语义自洽。
     for (final ForeshadowSeed seed in result.plantedForeshadows) {
       final String title = seed.title.trim();
-      if (title.isEmpty || seed.description.trim().isEmpty) continue;
-      if (_findForeshadow(current.worldSettings, title) != null) continue;
+      if (title.isEmpty || seed.description.trim().isEmpty) {
+        continue;
+      }
+      if (_findForeshadow(current.worldSettings, title) != null) {
+        continue;
+      }
       await settingRepo.addWorldSetting(
         novel.id,
         title: title,
@@ -227,8 +249,12 @@ class StoryMemory {
   WorldSetting? _findForeshadow(List<WorldSetting> list, String title) {
     final String t = title.trim().toLowerCase();
     for (final WorldSetting w in list) {
-      if (w.category != StoryMemory.foreshadowOpen) continue;
-      if (w.title.trim().toLowerCase() == t) return w;
+      if (w.category != StoryMemory.foreshadowOpen) {
+        continue;
+      }
+      if (w.title.trim().toLowerCase() == t) {
+        return w;
+      }
     }
     return null;
   }
@@ -237,7 +263,9 @@ class StoryMemory {
   Character? _findByName(List<Character> list, String name) {
     final String n = name.trim().toLowerCase();
     for (final Character c in list) {
-      if (c.name.trim().toLowerCase() == n) return c;
+      if (c.name.trim().toLowerCase() == n) {
+        return c;
+      }
     }
     return null;
   }
@@ -246,7 +274,9 @@ class StoryMemory {
   WorldSetting? _findWorld(List<WorldSetting> list, String title) {
     final String t = title.trim().toLowerCase();
     for (final WorldSetting w in list) {
-      if (w.title.trim().toLowerCase() == t) return w;
+      if (w.title.trim().toLowerCase() == t) {
+        return w;
+      }
     }
     return null;
   }
@@ -255,9 +285,15 @@ class StoryMemory {
   String _mergeField(String a, String b) {
     final String aa = a.trim();
     final String bb = b.trim();
-    if (aa.isEmpty) return bb;
-    if (bb.isEmpty) return aa;
-    if (aa.contains(bb)) return aa;
+    if (aa.isEmpty) {
+      return bb;
+    }
+    if (bb.isEmpty) {
+      return aa;
+    }
+    if (aa.contains(bb)) {
+      return aa;
+    }
     return '$aa；$bb';
   }
 
@@ -274,10 +310,13 @@ class StoryMemory {
     // 取第一个 { 到最后一个 }。
     final int start = text.indexOf('{');
     final int end = text.lastIndexOf('}');
-    if (start < 0 || end <= start) return const MemoryExtractResult();
+    if (start < 0 || end <= start) {
+      return const MemoryExtractResult();
+    }
     text = text.substring(start, end + 1);
     try {
-      final Map<String, dynamic> json = jsonDecode(text) as Map<String, dynamic>;
+      final Map<String, dynamic> json =
+          jsonDecode(text) as Map<String, dynamic>;
       return MemoryExtractResult(
         newCharacters: _parseCharacters(json['characters']),
         newWorldSettings: _parseWorlds(json['worldSettings']),
@@ -291,45 +330,61 @@ class StoryMemory {
   }
 
   List<Character> _parseCharacters(dynamic v) {
-    if (v is! List) return const <Character>[];
+    if (v is! List) {
+      return const <Character>[];
+    }
     final List<Character> out = <Character>[];
     for (final dynamic e in v) {
-      if (e is! Map<String, dynamic>) continue;
-      out.add(Character(
-        id: '',
-        novelId: '',
-        name: (e['name'] as String?) ?? '',
-        role: (e['role'] as String?) ?? '',
-        traits: (e['traits'] as String?) ?? '',
-        background: (e['background'] as String?) ?? '',
-        relationships: (e['relationships'] as String?) ?? '',
-      ));
+      if (e is! Map<String, dynamic>) {
+        continue;
+      }
+      out.add(
+        Character(
+          id: '',
+          novelId: '',
+          name: (e['name'] as String?) ?? '',
+          role: (e['role'] as String?) ?? '',
+          traits: (e['traits'] as String?) ?? '',
+          background: (e['background'] as String?) ?? '',
+          relationships: (e['relationships'] as String?) ?? '',
+        ),
+      );
     }
     return out;
   }
 
   List<WorldSetting> _parseWorlds(dynamic v) {
-    if (v is! List) return const <WorldSetting>[];
+    if (v is! List) {
+      return const <WorldSetting>[];
+    }
     final List<WorldSetting> out = <WorldSetting>[];
     for (final dynamic e in v) {
-      if (e is! Map<String, dynamic>) continue;
-      out.add(WorldSetting(
-        id: '',
-        novelId: '',
-        title: (e['title'] as String?) ?? '',
-        category: (e['category'] as String?) ?? '',
-        content: (e['content'] as String?) ?? '',
-      ));
+      if (e is! Map<String, dynamic>) {
+        continue;
+      }
+      out.add(
+        WorldSetting(
+          id: '',
+          novelId: '',
+          title: (e['title'] as String?) ?? '',
+          category: (e['category'] as String?) ?? '',
+          content: (e['content'] as String?) ?? '',
+        ),
+      );
     }
     return out;
   }
 
   Map<String, String> _parseUpdates(dynamic v) {
-    if (v is! Map<String, dynamic>) return const <String, String>{};
+    if (v is! Map<String, dynamic>) {
+      return const <String, String>{};
+    }
     final Map<String, String> out = <String, String>{};
     v.forEach((String k, dynamic value) {
       final String name = k.trim();
-      if (name.isEmpty) return;
+      if (name.isEmpty) {
+        return;
+      }
       final String desc = value is String ? value.trim() : '$value'.trim();
       if (desc.isNotEmpty) out[name] = desc;
     });
@@ -338,21 +393,29 @@ class StoryMemory {
 
   /// 解析新埋设的伏笔种子列表。
   List<ForeshadowSeed> _parseForeshadowSeeds(dynamic v) {
-    if (v is! List) return const <ForeshadowSeed>[];
+    if (v is! List) {
+      return const <ForeshadowSeed>[];
+    }
     final List<ForeshadowSeed> out = <ForeshadowSeed>[];
     for (final dynamic e in v) {
-      if (e is! Map<String, dynamic>) continue;
-      out.add(ForeshadowSeed(
-        title: ((e['title'] as String?) ?? '').trim(),
-        description: ((e['description'] as String?) ?? '').trim(),
-      ));
+      if (e is! Map<String, dynamic>) {
+        continue;
+      }
+      out.add(
+        ForeshadowSeed(
+          title: ((e['title'] as String?) ?? '').trim(),
+          description: ((e['description'] as String?) ?? '').trim(),
+        ),
+      );
     }
     return out;
   }
 
   /// 解析字符串列表（已回收伏笔标题），容忍非字符串元素。
   List<String> _parseStringList(dynamic v) {
-    if (v is! List) return const <String>[];
+    if (v is! List) {
+      return const <String>[];
+    }
     return v
         .map((dynamic e) => e is String ? e.trim() : '')
         .where((String s) => s.isNotEmpty)
@@ -395,7 +458,9 @@ JSON 结构：
     if (novel.characters.isNotEmpty) {
       b.writeln('【已有角色】');
       for (final Character c in novel.characters) {
-        b.writeln('- ${c.name}（${c.role}）：${c.traits}${c.background.isNotEmpty ? '；背景：${c.background}' : ''}');
+        b.writeln(
+          '- ${c.name}（${c.role}）：${c.traits}${c.background.isNotEmpty ? '；背景：${c.background}' : ''}',
+        );
       }
     }
     if (novel.worldSettings.isNotEmpty) {
@@ -411,9 +476,11 @@ JSON 结构：
     }
     b.writeln();
     b.writeln('【本章正文】');
-    b.writeln(chapterContent.length > 6000
-        ? chapterContent.substring(chapterContent.length - 6000)
-        : chapterContent);
+    b.writeln(
+      chapterContent.length > 6000
+          ? chapterContent.substring(chapterContent.length - 6000)
+          : chapterContent,
+    );
     return b.toString();
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/features/editor/sensitive_check_dialog.dart';
@@ -127,7 +127,11 @@ class EditorToolbar extends StatelessWidget {
     final AppInk ink = AppInk.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(
-          AppTokens.s4, AppTokens.s2, AppTokens.s3, AppTokens.s2),
+        AppTokens.s4,
+        AppTokens.s2,
+        AppTokens.s3,
+        AppTokens.s2,
+      ),
       decoration: BoxDecoration(
         color: ink.surface,
         border: Border(bottom: BorderSide(color: ink.divider)),
@@ -144,138 +148,147 @@ class EditorToolbar extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 320),
                     child: Text(
                       title,
-                      style: AppFonts.text(ink.ink,
-                          size: 14,
-                          weight: FontWeight.w600,
-                          height: 1.35,
-                          serifFace: true),
+                      style: AppFonts.text(
+                        ink.ink,
+                        size: 14,
+                        weight: FontWeight.w600,
+                        height: 1.35,
+                        serifFace: true,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: AppTokens.s3),
                   Tooltip(
-                    message:
-                        paragraphCount > 0 ? '$paragraphCount 个自然段' : '本章字数',
+                    message: paragraphCount > 0
+                        ? '$paragraphCount 个自然段'
+                        : '本章字数',
                     child: Text(
                       '$wordCount 字',
-                      style: AppFonts.text(ink.inkFaint,
-                          size: 12, height: 1.3, monoFace: true),
+                      style: AppFonts.text(
+                        ink.inkFaint,
+                        size: 12,
+                        height: 1.3,
+                        monoFace: true,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          // AI 动作：直给。
-          ActionGroup(
-            children: <Widget>[
-              ToolButton(
-                icon: Icons.auto_awesome,
-                label: 'AI 续写',
-                tone: ink.accent,
-                showLabel: true,
-                solid: true,
-                onPressed: onContinueWrite,
-              ),
-              ToolButton(
-                icon: Icons.edit_note,
-                label: 'AI 修改选中',
-                tone: ink.accent,
-                onPressed: onRewriteSelected,
-              ),
-              ToolButton(
-                icon: Icons.fact_check_outlined,
-                label: '全文 AI 校对',
-                tone: ink.accent,
-                onPressed: onProofread,
-              ),
-            ],
-          ),
-          const SizedBox(width: AppTokens.s2),
-          ActionGroup(
-            children: <Widget>[
-              ToolButton(
-                icon: searchOpen ? Icons.close : Icons.search,
-                label: searchOpen ? '关闭查找' : '查找替换 (Ctrl+F)',
-                active: searchOpen,
-                onPressed: onToggleSearch,
-              ),
-              ToolButton(
-                icon: Icons.query_stats,
-                label: '写作统计',
-                onPressed: onShowStats,
-              ),
-              _FormatMenu(
-                fontSize: fontSize,
-                lineHeight: lineHeight,
-                serif: serif,
-                onDecreaseFont: onDecreaseFont,
-                onIncreaseFont: onIncreaseFont,
-                onCycleLineHeight: onCycleLineHeight,
-                onToggleSerif: onToggleSerif,
-              ),
-              _MoreMenu(
-                onSplitChapter: onSplitChapter,
-                onSaveDraft: onSaveDraft,
-                onShowHistory: onShowHistory,
-                onCheckup: onCheckup,
-              ),
-            ],
-          ),
-          const SizedBox(width: AppTokens.s2),
-          // 番茄钟（ValueListenableBuilder 隔离重建范围，避免每秒重建整个工具栏）。
-          ValueListenableBuilder<bool>(
-            valueListenable: pomodoroRunningNotifier,
-            builder: (BuildContext context, bool running, Widget? _) {
-              return ValueListenableBuilder<int>(
-                valueListenable: pomodoroRemainNotifier,
-                builder: (BuildContext context, int remain, Widget? _) {
-                  final String label = running
-                      ? '${(remain ~/ 60).toString().padLeft(2, '0')}:'
-                          '${(remain % 60).toString().padLeft(2, '0')}'
-                      : '番茄钟';
-                  return Hoverable(
-                    onTap: onTogglePomodoro,
-                    selected: running,
-                    borderRadius: BorderRadius.circular(AppTokens.r2),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppTokens.s3, vertical: 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            running ? Icons.timer_off : Icons.timer_outlined,
-                            size: 15,
-                            color: running ? ink.accent : ink.inkSoft,
-                          ),
-                          const SizedBox(width: AppTokens.s2 - 2),
-                          Text(
-                            label,
-                            style: AppFonts.text(
-                              running ? ink.accent : ink.inkSoft,
-                              size: 12.5,
-                              height: 1.3,
-                              monoFace: running,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-          if (check != null) ...<Widget>[
+            // AI 动作：直给。
+            ActionGroup(
+              children: <Widget>[
+                ToolButton(
+                  icon: Icons.auto_awesome,
+                  label: 'AI 续写',
+                  tone: ink.accent,
+                  showLabel: true,
+                  solid: true,
+                  onPressed: onContinueWrite,
+                ),
+                ToolButton(
+                  icon: Icons.edit_note,
+                  label: 'AI 修改选中',
+                  tone: ink.accent,
+                  onPressed: onRewriteSelected,
+                ),
+                ToolButton(
+                  icon: Icons.fact_check_outlined,
+                  label: '全文 AI 校对',
+                  tone: ink.accent,
+                  onPressed: onProofread,
+                ),
+              ],
+            ),
             const SizedBox(width: AppTokens.s2),
-            SensitiveBadge(check: check!, onTap: onShowCheck),
-          ],
-          const SizedBox(width: AppTokens.s2),
-          saved
-              ? const SavedBadge()
-              : const TintBadge('编辑中', dense: true, tone: BadgeTone.warn),
+            ActionGroup(
+              children: <Widget>[
+                ToolButton(
+                  icon: searchOpen ? Icons.close : Icons.search,
+                  label: searchOpen ? '关闭查找' : '查找替换 (Ctrl+F)',
+                  active: searchOpen,
+                  onPressed: onToggleSearch,
+                ),
+                ToolButton(
+                  icon: Icons.query_stats,
+                  label: '写作统计',
+                  onPressed: onShowStats,
+                ),
+                _FormatMenu(
+                  fontSize: fontSize,
+                  lineHeight: lineHeight,
+                  serif: serif,
+                  onDecreaseFont: onDecreaseFont,
+                  onIncreaseFont: onIncreaseFont,
+                  onCycleLineHeight: onCycleLineHeight,
+                  onToggleSerif: onToggleSerif,
+                ),
+                _MoreMenu(
+                  onSplitChapter: onSplitChapter,
+                  onSaveDraft: onSaveDraft,
+                  onShowHistory: onShowHistory,
+                  onCheckup: onCheckup,
+                ),
+              ],
+            ),
+            const SizedBox(width: AppTokens.s2),
+            // 番茄钟（ValueListenableBuilder 隔离重建范围，避免每秒重建整个工具栏）。
+            ValueListenableBuilder<bool>(
+              valueListenable: pomodoroRunningNotifier,
+              builder: (BuildContext context, bool running, Widget? _) {
+                return ValueListenableBuilder<int>(
+                  valueListenable: pomodoroRemainNotifier,
+                  builder: (BuildContext context, int remain, Widget? _) {
+                    final String label = running
+                        ? '${(remain ~/ 60).toString().padLeft(2, '0')}:'
+                              '${(remain % 60).toString().padLeft(2, '0')}'
+                        : '番茄钟';
+                    return Hoverable(
+                      onTap: onTogglePomodoro,
+                      selected: running,
+                      borderRadius: BorderRadius.circular(AppTokens.r2),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.s3,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              running ? Icons.timer_off : Icons.timer_outlined,
+                              size: 15,
+                              color: running ? ink.accent : ink.inkSoft,
+                            ),
+                            const SizedBox(width: AppTokens.s2 - 2),
+                            Text(
+                              label,
+                              style: AppFonts.text(
+                                running ? ink.accent : ink.inkSoft,
+                                size: 12.5,
+                                height: 1.3,
+                                monoFace: running,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+            if (check != null) ...<Widget>[
+              const SizedBox(width: AppTokens.s2),
+              SensitiveBadge(check: check!, onTap: onShowCheck),
+            ],
+            const SizedBox(width: AppTokens.s2),
+            saved
+                ? const SavedBadge()
+                : const TintBadge('编辑中', dense: true, tone: BadgeTone.warn),
           ],
         ),
       ),
@@ -329,11 +342,15 @@ class _FormatMenu extends StatelessWidget {
             children: <Widget>[
               const Icon(Icons.text_decrease, size: 15),
               const SizedBox(width: AppTokens.s2),
-              Text('字号 ${fontSize.toStringAsFixed(0)}',
-                  style: AppFonts.text(ink.inkFaint, size: 12.5)),
+              Text(
+                '字号 ${fontSize.toStringAsFixed(0)}',
+                style: AppFonts.text(ink.inkFaint, size: 12.5),
+              ),
               const Spacer(),
-              Text('${lineHeight.toStringAsFixed(1)} 倍行距',
-                  style: AppFonts.text(ink.inkFaint, size: 12.5)),
+              Text(
+                '${lineHeight.toStringAsFixed(1)} 倍行距',
+                style: AppFonts.text(ink.inkFaint, size: 12.5),
+              ),
             ],
           ),
         ),

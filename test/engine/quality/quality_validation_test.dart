@@ -33,8 +33,7 @@ void main() {
     });
 
     test('字符串分数不算人评（多半是机器批量生成的）', () {
-      final QualityValidation v =
-          QualityValidation.parse(_row('a', '85'));
+      final QualityValidation v = QualityValidation.parse(_row('a', '85'));
       expect(v.ratings, 0);
       expect(v.status, QualityValidationStatus.none);
     });
@@ -60,18 +59,23 @@ void main() {
   });
 
   group('状态随真实数据升级（防「永远停在 none」）', () {
-    String many(int n) =>
-        List<String>.generate(n, (int i) => _row('c$i', 80 + i % 10))
-            .join('\n');
+    String many(int n) => List<String>.generate(
+      n,
+      (int i) => _row('c$i', 80 + i % 10),
+    ).join('\n');
 
     test('0 条 -> none', () {
-      expect(QualityValidation.parse(many(0)).status,
-          QualityValidationStatus.none);
+      expect(
+        QualityValidation.parse(many(0)).status,
+        QualityValidationStatus.none,
+      );
     });
 
     test('少于样本线 -> insufficient', () {
-      expect(QualityValidation.parse(many(5)).status,
-          QualityValidationStatus.insufficient);
+      expect(
+        QualityValidation.parse(many(5)).status,
+        QualityValidationStatus.insufficient,
+      );
     });
 
     test('达到样本线但无报告 -> provisional（不越级判 validated）', () {
@@ -112,8 +116,9 @@ void main() {
     });
 
     test('detail 始终带上真实标注计数', () {
-      final QualityValidation v =
-          QualityValidation.parse(<String>[_row('a', 80)].join('\n'));
+      final QualityValidation v = QualityValidation.parse(
+        <String>[_row('a', 80)].join('\n'),
+      );
       expect(v.detail, contains('1/1'));
     });
   });
@@ -121,8 +126,7 @@ void main() {
   group('与 Python 侧数据源一致', () {
     test('rules/quality_validation.json 必须在库且含必要键', () {
       final File f = File('rules/quality_validation.json');
-      expect(f.existsSync(), isTrue,
-          reason: '外部效度状态的数据源必须入库，否则双端无从对齐');
+      expect(f.existsSync(), isTrue, reason: '外部效度状态的数据源必须入库，否则双端无从对齐');
       final Map<String, dynamic> cfg =
           jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
       expect(cfg.containsKey('minSamplesForConclusion'), isTrue);
@@ -159,17 +163,14 @@ void main() {
     // parse 的判定逻辑——那等于为了让测试通过而改动产品语义。
     group('三档状态的限定文案（此前零覆盖）', () {
       QualityValidation make(QualityValidationStatus s, int ratings) =>
-          QualityValidation(
-            status: s,
-            ratings: ratings,
-            totalRows: ratings,
-          );
+          QualityValidation(status: s, ratings: ratings, totalRows: ratings);
 
       test('insufficient：样本不足，只能作方向性参考', () {
-        final QualityValidation v =
-            make(QualityValidationStatus.insufficient, 3);
-        expect(v.needsCaveat, isTrue,
-            reason: '样本不足同样必须披露限定，不能只对 none 披露');
+        final QualityValidation v = make(
+          QualityValidationStatus.insufficient,
+          3,
+        );
+        expect(v.needsCaveat, isTrue, reason: '样本不足同样必须披露限定，不能只对 none 披露');
         expect(v.isValidated, isFalse);
         expect(v.caveatLabel, contains('样本不足'));
         expect(v.detail, contains('样本不足'));
@@ -180,20 +181,19 @@ void main() {
       });
 
       test('provisional：样本够但未跑实验，提示须重跑复核', () {
-        final QualityValidation v =
-            make(QualityValidationStatus.provisional, 12);
-        expect(v.needsCaveat, isFalse,
-            reason: '样本量已够，不必再强调「样本不足」');
-        expect(v.isValidated, isFalse,
-            reason: '样本够 ≠ 跑过实验，绝不能判为已验证');
+        final QualityValidation v = make(
+          QualityValidationStatus.provisional,
+          12,
+        );
+        expect(v.needsCaveat, isFalse, reason: '样本量已够，不必再强调「样本不足」');
+        expect(v.isValidated, isFalse, reason: '样本够 ≠ 跑过实验，绝不能判为已验证');
         expect(v.caveatLabel, contains('待复验'));
         expect(v.detail, contains('重跑人评实验'));
         expect(v.detail, contains('12/12'));
       });
 
       test('validated：唯一可称「已对齐」的档，且不需披露限定', () {
-        final QualityValidation v =
-            make(QualityValidationStatus.validated, 30);
+        final QualityValidation v = make(QualityValidationStatus.validated, 30);
         expect(v.isValidated, isTrue);
         expect(v.needsCaveat, isFalse);
         expect(v.caveatLabel, contains('已与人评对齐'));
@@ -208,9 +208,13 @@ void main() {
           make(QualityValidationStatus.provisional, 12).detail,
           make(QualityValidationStatus.validated, 30).detail,
         };
-        expect(details.length, 4,
-            reason: '四档 detail 出现重复，说明某档文案被写成了另一档——'
-                '作者会因此误判自己的结论');
+        expect(
+          details.length,
+          4,
+          reason:
+              '四档 detail 出现重复，说明某档文案被写成了另一档——'
+              '作者会因此误判自己的结论',
+        );
       });
 
       test('caveatLabel 四档也互不相同', () {
@@ -229,8 +233,11 @@ void main() {
           List<String>.filled(50, _row('x', 80)).join('\n'),
         );
         expect(v.ratings, 50);
-        expect(v.status, QualityValidationStatus.provisional,
-            reason: '样本再多也不该判 validated——没有报告就无法确认实验真跑过');
+        expect(
+          v.status,
+          QualityValidationStatus.provisional,
+          reason: '样本再多也不该判 validated——没有报告就无法确认实验真跑过',
+        );
         expect(v.isValidated, isFalse);
       });
 
@@ -248,9 +255,13 @@ void main() {
       // 那个改动悄悄破坏的东西。
       const QualityValidation a = QualityValidation.unknown;
       const QualityValidation b = QualityValidation.unknown;
-      expect(identical(a, b), isTrue,
-          reason: 'unknown 必须是编译期常量；失去常量性会让依赖它的 '
-              'const 上下文静默退化');
+      expect(
+        identical(a, b),
+        isTrue,
+        reason:
+            'unknown 必须是编译期常量；失去常量性会让依赖它的 '
+            'const 上下文静默退化',
+      );
     });
   });
 }

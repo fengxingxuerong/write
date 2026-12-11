@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 
@@ -16,14 +16,12 @@ Future<List<String>?> showSplitChapterDialog(
   final List<String> merged = <String>[];
   for (final String p in parts) {
     if (p.trim().length < minChars && merged.isNotEmpty) {
-      merged[merged.length - 1] =
-          '${merged[merged.length - 1]}\n\n${p.trim()}';
+      merged[merged.length - 1] = '${merged[merged.length - 1]}\n\n${p.trim()}';
     } else {
       merged.add(p.trim());
     }
   }
-  final List<String> finalParts =
-      merged.where((p) => p.isNotEmpty).toList();
+  final List<String> finalParts = merged.where((p) => p.isNotEmpty).toList();
   if (finalParts.length <= 1) {
     return null; // 无需分割。
   }
@@ -50,8 +48,10 @@ Future<List<String>?> showSplitChapterDialog(
                   shrinkWrap: true,
                   itemCount: finalParts.length,
                   itemBuilder: (BuildContext c, int i) {
-                    final String preview = finalParts[i]
-                        .replaceAll(RegExp(r'\s+'), ' ');
+                    final String preview = finalParts[i].replaceAll(
+                      RegExp(r'\s+'),
+                      ' ',
+                    );
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Row(

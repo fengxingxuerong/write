@@ -137,7 +137,7 @@ class FakeHttpClient implements HttpClient {
 
   /// 每次 POST 的响应工厂。
   final Future<FakeHttpResponse> Function(FakeHttpRequest request, Uri url)
-      respond;
+  respond;
 
   /// 非空时 `postUrl` 抛出该错误。
   final Object? postError;
@@ -160,7 +160,9 @@ class FakeHttpClient implements HttpClient {
   @override
   Future<HttpClientRequest> postUrl(Uri url) async {
     final Object? error = postError;
-    if (error != null) throw error;
+    if (error != null) {
+      throw error;
+    }
     requestUrls.add(url);
     late final FakeHttpRequest request;
     request = FakeHttpRequest(() => respond(request, url));
@@ -177,7 +179,10 @@ class FakeHttpClient implements HttpClient {
 }
 
 /// 在 [HttpOverrides] 区域内执行 [body]：区域内 `HttpClient()` 一律返回 [client]。
-Future<T> withFakeHttpClient<T>(FakeHttpClient client, Future<T> Function() body) {
+Future<T> withFakeHttpClient<T>(
+  FakeHttpClient client,
+  Future<T> Function() body,
+) {
   return HttpOverrides.runZoned<Future<T>>(
     body,
     createHttpClient: (SecurityContext? context) => client,

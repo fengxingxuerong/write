@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,15 +22,14 @@ void main() {
   AiPipelineTask taskWith(
     List<PipelineChapter> chapters, {
     LlmLedger? llmLedger,
-  }) =>
-      AiPipelineTask(
-        id: 't1',
-        config: const AiPipelineConfig(),
-        outline: const <String, dynamic>{'title': '测试书'},
-        chapters: chapters,
-        llmLedger: llmLedger,
-        createdAt: DateTime(2026, 10, 2),
-      );
+  }) => AiPipelineTask(
+    id: 't1',
+    config: const AiPipelineConfig(),
+    outline: const <String, dynamic>{'title': '测试书'},
+    chapters: chapters,
+    llmLedger: llmLedger,
+    createdAt: DateTime(2026, 10, 2),
+  );
 
   PipelineChapter chapter({
     int idx = 1,
@@ -38,18 +37,17 @@ void main() {
     ChapterFactCheck? factCheck,
     List<PromiseCheck>? promiseChecks,
     List<String> issues = const <String>[],
-  }) =>
-      PipelineChapter(
-        idx: idx,
-        title: '第$idx章',
-        content: '正文',
-        rawWords: 2000,
-        words: 2000,
-        issues: issues,
-        review: review,
-        factCheck: factCheck,
-        promiseChecks: promiseChecks,
-      );
+  }) => PipelineChapter(
+    idx: idx,
+    title: '第$idx章',
+    content: '正文',
+    rawWords: 2000,
+    words: 2000,
+    issues: issues,
+    review: review,
+    factCheck: factCheck,
+    promiseChecks: promiseChecks,
+  );
 
   Future<void> pumpPanel(WidgetTester tester, AiPipelineTask task) async {
     await tester.pumpWidget(
@@ -101,15 +99,13 @@ void main() {
     test('旧任务文件（无新键）读出的是「未评分/未核查」而非 0 分', () {
       // 回归护栏：老 json 里没有 review/factCheck 两个键。若反序列化把缺省
       // 写成 overall=0，UI 会把每章旧任务显示成「评了 0 分」，是凭空捏造数据。
-      final PipelineChapter back = PipelineChapter.fromJson(
-        <String, dynamic>{
-          'idx': 1,
-          'title': '旧章',
-          'content': '正文',
-          'rawWords': 100,
-          'words': 100,
-        },
-      );
+      final PipelineChapter back = PipelineChapter.fromJson(<String, dynamic>{
+        'idx': 1,
+        'title': '旧章',
+        'content': '正文',
+        'rawWords': 100,
+        'words': 100,
+      });
       expect(back.review, isNull);
       expect(back.factCheck, isNull);
       expect(back.review?.scored ?? false, isFalse);
@@ -118,14 +114,15 @@ void main() {
     test('核查记录缺 ok 字段时按「未跑成」处理，不谎称已通过', () {
       // fail-open 是这里最危险的默认值：ok 缺失若默认 true，一次静默失效会被
       // 记成「核查通过」。Python 端门禁第 16 项正是为这条语义设的。
-      final ChapterFactCheck f = ChapterFactCheck.fromJson(
-        <String, dynamic>{'idx': 1, 'fabrications': <dynamic>[]},
-      );
+      final ChapterFactCheck f = ChapterFactCheck.fromJson(<String, dynamic>{
+        'idx': 1,
+        'fabrications': <dynamic>[],
+      });
       expect(f.ok, isFalse);
     });
   });
 
-group('模型层派生属性', () {
+  group('模型层派生属性', () {
     test('weakestDim 指出最低维度；无维度时为空串', () {
       const ChapterQualityReview r = ChapterQualityReview(
         idx: 1,
@@ -212,8 +209,7 @@ group('模型层派生属性', () {
       expect(find.textContaining('五维评分'), findsOneWidget);
     });
 
-    testWidgets('未核查不得显示成核查通过（核心语义护栏）',
-        (WidgetTester tester) async {
+    testWidgets('未核查不得显示成核查通过（核心语义护栏）', (WidgetTester tester) async {
       await pumpPanel(
         tester,
         taskWith(<PipelineChapter>[
@@ -227,8 +223,9 @@ group('模型层派生属性', () {
       expect(find.textContaining('0 处无据断言'), findsNothing);
     });
 
-    testWidgets('未核查章节（factCheck 为 null）显示未核查而非通过',
-        (WidgetTester tester) async {
+    testWidgets('未核查章节（factCheck 为 null）显示未核查而非通过', (
+      WidgetTester tester,
+    ) async {
       await pumpPanel(tester, taskWith(<PipelineChapter>[chapter(idx: 1)]));
       expect(find.textContaining('未做编造核查'), findsOneWidget);
       expect(find.textContaining('编造核查通过'), findsNothing);
@@ -274,8 +271,7 @@ group('模型层派生属性', () {
       expect(find.textContaining('台账无此记载'), findsOneWidget);
     });
 
-    testWidgets('评分区渲染综合分、五维条与短板维度',
-        (WidgetTester tester) async {
+    testWidgets('评分区渲染综合分、五维条与短板维度', (WidgetTester tester) async {
       await pumpPanel(
         tester,
         taskWith(<PipelineChapter>[
@@ -381,9 +377,10 @@ group('模型层派生属性', () {
     });
 
     test('非法 status 按 open 处理（不虚报已回收）', () {
-      final ForeshadowEntry e = ForeshadowEntry.fromJson(
-        <String, dynamic>{'desc': 'x', 'status': 'CLOSED'},
-      );
+      final ForeshadowEntry e = ForeshadowEntry.fromJson(<String, dynamic>{
+        'desc': 'x',
+        'status': 'CLOSED',
+      });
       expect(e.closed, isFalse, reason: '大写 CLOSED 不是合法值，不得当已回收');
     });
 
@@ -419,14 +416,11 @@ group('模型层派生属性', () {
     test('打勾联动：✅ 标记 closed 并记证据句', () {
       const ForeshadowLedger l = ForeshadowLedger(<ForeshadowEntry>[a, b]);
       final List<ForeshadowEntry> block = l.promiseBlock(10, staleAfter: 0);
-      final (ForeshadowLedger next, int n) = l.applyClosures(
-        block,
-        const <PromiseCheck>[
-          PromiseCheck(id: 1, fulfilled: true, evidence: '他终于认了'),
-          PromiseCheck(id: 2, fulfilled: false, evidence: '只留了悬念'),
-        ],
-        10,
-      );
+      final (ForeshadowLedger next, int n) = l
+          .applyClosures(block, const <PromiseCheck>[
+            PromiseCheck(id: 1, fulfilled: true, evidence: '他终于认了'),
+            PromiseCheck(id: 2, fulfilled: false, evidence: '只留了悬念'),
+          ], 10);
       expect(n, 1);
       expect(next.items[0].closed, isTrue);
       expect(next.items[0].recovered, 10);
@@ -452,21 +446,21 @@ group('模型层派生属性', () {
 
     test('打勾联动：序号越界不联动（不误伤别的条目）', () {
       const ForeshadowLedger l = ForeshadowLedger(<ForeshadowEntry>[a]);
-      final (ForeshadowLedger next, int n) = l.applyClosures(
-        l.open,
-        const <PromiseCheck>[
-          PromiseCheck(id: 9, fulfilled: true, evidence: 'x'),
-          PromiseCheck(id: 0, fulfilled: true, evidence: 'y'),
-        ],
-        10,
-      );
+      final (ForeshadowLedger next, int n) = l
+          .applyClosures(l.open, const <PromiseCheck>[
+            PromiseCheck(id: 9, fulfilled: true, evidence: 'x'),
+            PromiseCheck(id: 0, fulfilled: true, evidence: 'y'),
+          ], 10);
       expect(n, 0);
       expect(next.open.length, 1);
     });
 
     test('打勾联动：空清单/空结果原样返回', () {
       const ForeshadowLedger l = ForeshadowLedger(<ForeshadowEntry>[a]);
-      expect(l.applyClosures(<ForeshadowEntry>[], const <PromiseCheck>[], 10).$2, 0);
+      expect(
+        l.applyClosures(<ForeshadowEntry>[], const <PromiseCheck>[], 10).$2,
+        0,
+      );
       expect(l.applyClosures(l.open, const <PromiseCheck>[], 10).$2, 0);
     });
   });
@@ -507,8 +501,9 @@ group('模型层派生属性', () {
           PromiseCheck.failure,
         ],
       );
-      final List<PromiseCheck>? back =
-          PipelineChapter.fromJson(c.toJson()).promiseChecks;
+      final List<PromiseCheck>? back = PipelineChapter.fromJson(
+        c.toJson(),
+      ).promiseChecks;
       expect(back, isNotNull);
       expect(back!.length, 3);
       expect(back[0].mark, '✅');
@@ -537,8 +532,7 @@ group('模型层派生属性', () {
       expect(find.textContaining('只留了悬念没交代'), findsOneWidget);
     });
 
-    testWidgets('打勾失败显示「未执行」而非「0 条兑现」',
-        (WidgetTester tester) async {
+    testWidgets('打勾失败显示「未执行」而非「0 条兑现」', (WidgetTester tester) async {
       await pumpPanel(
         tester,
         taskWith(<PipelineChapter>[
@@ -549,8 +543,7 @@ group('模型层派生属性', () {
         ]),
       );
       // 提示行与逐条明细都会出现「未执行」字样，故断言精确文案而非子串。
-      expect(find.textContaining('回收清单打勾未执行（验收调用失败）'),
-          findsOneWidget);
+      expect(find.textContaining('回收清单打勾未执行（验收调用失败）'), findsOneWidget);
       expect(find.textContaining('请人工复核'), findsOneWidget);
       // 关键断言：不得显示成「0/1 条兑现」——那会被读成「验过了，都没兑现」。
       expect(find.textContaining('条兑现'), findsNothing);
@@ -577,11 +570,7 @@ group('模型层派生属性', () {
       ]);
       expect(s.promiseFulfilled, 1);
       expect(s.promiseUnfulfilled, 1);
-      expect(
-        s.promiseCheckFailed,
-        1,
-        reason: '打勾失败必须单独计数，不能混进未兑现',
-      );
+      expect(s.promiseCheckFailed, 1, reason: '打勾失败必须单独计数，不能混进未兑现');
     });
 
     test('汇总统计伏笔未收与超时（传入台账与当前章号）', () {
@@ -607,14 +596,10 @@ group('模型层派生属性', () {
 
   group('打勾 prompt', () {
     test('验收 prompt 含清单编号与「只暗示不算兑现」判据', () {
-      final String p = promiseVerifyPrompt(
-        '正文内容',
-        const <ForeshadowLine>[
-          ForeshadowLine('银鱼来历'),
-          ForeshadowLine('断剑'),
-        ],
-        7,
-      );
+      final String p = promiseVerifyPrompt('正文内容', const <ForeshadowLine>[
+        ForeshadowLine('银鱼来历'),
+        ForeshadowLine('断剑'),
+      ], 7);
       expect(p, contains('1. 银鱼来历'));
       expect(p, contains('2. 断剑'));
       expect(p, contains('第 7 章'));
@@ -654,15 +639,19 @@ group('模型层派生属性', () {
           '结局力度': 41,
         },
       );
-      expect(r.hardDimensions.keys.toList(), <String>['伏笔回收'],
-          reason: '40 是硬伤线，41 不算');
+      expect(r.hardDimensions.keys.toList(), <String>[
+        '伏笔回收',
+      ], reason: '40 是硬伤线，41 不算');
       expect(r.ok, isTrue);
     });
 
     test('无结论（overall=-1）与 0 分严格区分', () {
       expect(const ChiefReview(round: 1).ok, isFalse);
-      expect(const ChiefReview(round: 1, overall: 0).ok, isTrue,
-          reason: '评了 0 分是结论，没跑出来不是');
+      expect(
+        const ChiefReview(round: 1, overall: 0).ok,
+        isTrue,
+        reason: '评了 0 分是结论，没跑出来不是',
+      );
     });
 
     test('verdictOf 本地判档：同分必同档', () {
@@ -717,9 +706,10 @@ group('模型层派生属性', () {
     });
 
     test('旧任务文件无终审键 → 空列表（= 尚未终审），非 0 分', () {
-      final AiPipelineTask back = AiPipelineTask.fromJson(
-        <String, dynamic>{'id': 'x', 'createdAt': '2026-10-02T00:00:00'},
-      );
+      final AiPipelineTask back = AiPipelineTask.fromJson(<String, dynamic>{
+        'id': 'x',
+        'createdAt': '2026-10-02T00:00:00',
+      });
       expect(back.chiefReviews, isEmpty);
       expect(back.chiefRewrites, isEmpty);
       expect(back.latestChiefReview, isNull);
@@ -804,27 +794,20 @@ group('模型层派生属性', () {
       expect(find.textContaining('综合 0 分'), findsNothing);
     });
 
-    testWidgets('显示判档、六维、硬伤告警与问题清单',
-        (WidgetTester tester) async {
+    testWidgets('显示判档、六维、硬伤告警与问题清单', (WidgetTester tester) async {
       final AiPipelineTask t = taskWith(<PipelineChapter>[chapter(idx: 7)])
-        ..chiefReviews.add(const ChiefReview(
-          round: 2,
-          overall: 76,
-          dimensions: <String, int>{
-            '开篇钩子': 88,
-            '节奏曲线': 62,
-            '伏笔回收': 30,
-          },
-          verdict: '可投',
-          topIssues: <ChiefIssue>[
-            ChiefIssue(
-              chapter: 7,
-              issue: '节奏塌陷',
-              evidence: '第7章爽点 0.00/千字',
-            ),
-          ],
-          samples: 3,
-        ));
+        ..chiefReviews.add(
+          const ChiefReview(
+            round: 2,
+            overall: 76,
+            dimensions: <String, int>{'开篇钩子': 88, '节奏曲线': 62, '伏笔回收': 30},
+            verdict: '可投',
+            topIssues: <ChiefIssue>[
+              ChiefIssue(chapter: 7, issue: '节奏塌陷', evidence: '第7章爽点 0.00/千字'),
+            ],
+            samples: 3,
+          ),
+        );
       await pumpPanel(tester, t);
       expect(find.textContaining('第 2 轮'), findsOneWidget);
       expect(find.textContaining('二审为准'), findsOneWidget);
@@ -838,14 +821,11 @@ group('模型层派生属性', () {
       expect(find.textContaining('第7章爽点 0.00/千字'), findsOneWidget);
     });
 
-    testWidgets('打回轨迹逐条展示，含未过闸的记录',
-        (WidgetTester tester) async {
+    testWidgets('打回轨迹逐条展示，含未过闸的记录', (WidgetTester tester) async {
       final AiPipelineTask t = taskWith(<PipelineChapter>[chapter(idx: 7)])
-        ..chiefReviews.add(const ChiefReview(
-          round: 2,
-          overall: 76,
-          verdict: '可投',
-        ))
+        ..chiefReviews.add(
+          const ChiefReview(round: 2, overall: 76, verdict: '可投'),
+        )
         ..chiefRewrites.addAll(const <ChiefRewriteRecord>[
           ChiefRewriteRecord(
             chapterIdx: 7,
@@ -870,8 +850,7 @@ group('模型层派生属性', () {
   });
 
   group('运行页：日志与质量分段切换', () {
-    testWidgets('默认显示运行日志，切到质量段显示面板',
-        (WidgetTester tester) async {
+    testWidgets('默认显示运行日志，切到质量段显示面板', (WidgetTester tester) async {
       final AiPipelineTask task = taskWith(<PipelineChapter>[
         chapter(
           idx: 1,
@@ -882,7 +861,7 @@ group('模型层派生属性', () {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: <Override>[
+          overrides: [
             pipelineStorageProvider.overrideWithValue(_TaskStorage(task)),
           ],
           child: MaterialApp(
@@ -958,7 +937,7 @@ group('模型层派生属性', () {
 class _TaskStorage extends PipelineStorage {
   /// 构造存储桩。
   _TaskStorage(this.task)
-      : super('unused-quality-panel-path', secretStore: InMemorySecretStore());
+    : super('unused-quality-panel-path', secretStore: InMemorySecretStore());
 
   /// 桩任务。
   final AiPipelineTask task;

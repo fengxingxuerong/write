@@ -5,8 +5,10 @@ import 'package:novel_writer/models/llm_config.dart';
 void main() {
   group('TokenTier.fromModel', () {
     test('识别推理模型 flash-lite', () {
-      expect(TokenTier.fromModel('sensenova-6.7-flash-lite'),
-          TokenTier.reasoning);
+      expect(
+        TokenTier.fromModel('sensenova-6.7-flash-lite'),
+        TokenTier.reasoning,
+      );
     });
 
     test('识别推理模型 R1', () {

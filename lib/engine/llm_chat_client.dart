@@ -58,11 +58,12 @@ class LlmChatClient {
     this.timeout = const Duration(minutes: 3),
     RetryPolicy? retry,
     this.clientFactory,
-  }) : retry = retry ??
-            const RetryPolicy(
-              maxAttempts: 3,
-              baseBackoff: Duration(milliseconds: 900),
-            );
+  }) : retry =
+           retry ??
+           const RetryPolicy(
+             maxAttempts: 3,
+             baseBackoff: Duration(milliseconds: 900),
+           );
 
   /// 连接配置。
   final LlmConfig config;
@@ -86,14 +87,16 @@ class LlmChatClient {
   /// 整体超时保护：服务端接受请求后长时间不响应时，内部 Timer 会
   /// **强制关闭底层连接**（而非只结束外层 future），杜绝超时后挂起连接
   /// 泄漏；限流/5xx 会按 [retry] 退避重来。
-  Future<LlmChatResult> chat(String system, String user,
-      {String? role,
-      double? temperature,
-      int? maxTokens,
-      Duration? timeoutOverride,
-      void Function(int attempt, Duration delay, Object error)? onRetry,
-      bool Function()? isCancelled,
-    }) async {
+  Future<LlmChatResult> chat(
+    String system,
+    String user, {
+    String? role,
+    double? temperature,
+    int? maxTokens,
+    Duration? timeoutOverride,
+    void Function(int attempt, Duration delay, Object error)? onRetry,
+    bool Function()? isCancelled,
+  }) async {
     if (isCancelled?.call() ?? false) {
       throw const GenerationCancelledException();
     }
@@ -124,7 +127,9 @@ class LlmChatClient {
   /// 设置页「测试连接」按钮直接展示 message 即可。
   ///
   /// [timeout] 兜底整体耗时（含重试退避），避免限流重试让作者干等。
-  Future<LlmPingResult> ping({Duration timeout = const Duration(seconds: 12)}) async {
+  Future<LlmPingResult> ping({
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
     if (!config.isConfigured) {
       return const LlmPingResult(false, '未配置：请先在设置页填写模型与地址');
     }
@@ -139,9 +144,7 @@ class LlmChatClient {
       final String content = r.content.trim();
       return LlmPingResult(
         content.isNotEmpty,
-        content.isEmpty
-            ? '连接成功，但模型未返回正文（请检查模型、参数或额度）'
-            : '连接成功，模型已响应',
+        content.isEmpty ? '连接成功，但模型未返回正文（请检查模型、参数或额度）' : '连接成功，模型已响应',
       );
     } on LlmTransportException catch (e) {
       return LlmPingResult(false, e.message);
@@ -173,16 +176,20 @@ class LlmChatClient {
     final Timer timer = Timer(budget, () {
       client.close(force: true); // 掐断连接：挂起的读写立即失败并释放 socket。
       if (!completer.isCompleted) {
-        completer.completeError(LlmTransportException(
-          'LLM 请求超时（超过 ${budget.inSeconds}s）',
-          retryable: true,
-        ));
+        completer.completeError(
+          LlmTransportException(
+            'LLM 请求超时（超过 ${budget.inSeconds}s）',
+            retryable: true,
+          ),
+        );
       }
     });
     Timer? cancelTimer;
     if (isCancelled != null) {
       cancelTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
-        if (!isCancelled()) return;
+        if (!isCancelled()) {
+          return;
+        }
         client.close(force: true);
         if (!completer.isCompleted) {
           completer.completeError(const GenerationCancelledException());
@@ -199,15 +206,18 @@ class LlmChatClient {
         final String path = config.provider == LlmProvider.ollama
             ? '/api/chat'
             : '/chat/completions';
-        final HttpClientRequest req =
-            await client.postUrl(Uri.parse('$base$path'));
+        final HttpClientRequest req = await client.postUrl(
+          Uri.parse('$base$path'),
+        );
         req.headers
           ..set(HttpHeaders.contentTypeHeader, 'application/json')
           ..set(HttpHeaders.acceptHeader, 'application/json');
         if (config.provider == LlmProvider.openaiCompatible &&
             config.apiKey.trim().isNotEmpty) {
           req.headers.set(
-              HttpHeaders.authorizationHeader, 'Bearer ${config.apiKey}');
+            HttpHeaders.authorizationHeader,
+            'Bearer ${config.apiKey}',
+          );
         }
         final Map<String, dynamic> payload;
         if (config.provider == LlmProvider.ollama) {
@@ -246,22 +256,25 @@ class LlmChatClient {
           throw LlmHttpErrors.fromStatus(
             resp.statusCode,
             text,
-            retryAfterHeader: resp.headers
-                .value(HttpHeaders.retryAfterHeader),
+            retryAfterHeader: resp.headers.value(HttpHeaders.retryAfterHeader),
           );
         }
-        if (completer.isCompleted) return;
+        if (completer.isCompleted) {
+          return;
+        }
         completer.complete(_extractResult(text));
       } catch (e) {
-        if (completer.isCompleted) return;
+        if (completer.isCompleted) {
+          return;
+        }
         // 连接层失败（DNS/拒连/TLS）也要包装成可重试的传输异常，
         // 之前 SocketException 直接冒出，isRetryable 判定为 false→零重试。
         completer.completeError(
           e is GenerationCancelledException
               ? e
               : e is LlmTransportException
-                  ? e
-                  : LlmHttpErrors.transport(e),
+              ? e
+              : LlmHttpErrors.transport(e),
         );
       } finally {
         client.close(force: true);
@@ -274,7 +287,11 @@ class LlmChatClient {
   }
 
   /// 构造 messages 数组（支持可选 assistant 前缀）。
-  List<Map<String, dynamic>> _buildMessages(String system, String user, String? role) {
+  List<Map<String, dynamic>> _buildMessages(
+    String system,
+    String user,
+    String? role,
+  ) {
     final List<Map<String, dynamic>> messages = <Map<String, dynamic>>[];
     if (system.isNotEmpty) {
       messages.add(<String, dynamic>{'role': 'system', 'content': system});
@@ -337,8 +354,7 @@ class LlmChatClient {
       if (choices.isEmpty) {
         return LlmChatResult('', usage: LlmUsage.parse(jsonResp));
       }
-      final Map<String, dynamic> first =
-          choices.first as Map<String, dynamic>;
+      final Map<String, dynamic> first = choices.first as Map<String, dynamic>;
       final Map<String, dynamic>? message =
           first['message'] as Map<String, dynamic>?;
 
@@ -348,7 +364,8 @@ class LlmChatClient {
 
       // 优先从独立 reasoning 字段提取思考链（OpenAI 标准格式）
       final String? reasoningField =
-          message['reasoning_content'] as String? ?? message['reasoning'] as String?;
+          message['reasoning_content'] as String? ??
+          message['reasoning'] as String?;
 
       // 正文 = content 字段（可能混入了 thinking 文本）
       final String rawContent = (message['content'] as String? ?? '').trim();
@@ -371,10 +388,7 @@ class LlmChatClient {
     } catch (e) {
       // 2xx 但响应体无法解析：服务端异常，吞成「空正文」会让上层误以为
       // 模型正常返回了空稿。抛传输异常，交给路由 failover 与日志定位。
-      throw LlmTransportException(
-        'AI 服务返回了无法解析的响应',
-        cause: e,
-      );
+      throw LlmTransportException('AI 服务返回了无法解析的响应', cause: e);
     }
   }
 
@@ -386,8 +400,9 @@ class LlmChatClient {
 
   /// 内部实现。
   String _stripThinkingFromContent(String raw) {
-    if (raw.isEmpty) return raw;
-
+    if (raw.isEmpty) {
+      return raw;
+    }
     final String trimmed = raw.trim();
 
     // 1. 识别 "Thinking Process" / "思考过程" 开头
@@ -414,14 +429,15 @@ class LlmChatClient {
           if (_isMostlyChinese(line)) {
             if (chineseBlockStart < 0) chineseBlockStart = i;
           } else {
-            if (chineseBlockStart >= 0) break;
+            if (chineseBlockStart >= 0) {
+              break;
+            }
           }
         }
 
         if (chineseBlockStart >= 0) {
           // 从 chineseBlockStart 行开始，取到文件末尾
-          final List<String> contentLines =
-              lines.sublist(chineseBlockStart);
+          final List<String> contentLines = lines.sublist(chineseBlockStart);
           return contentLines.join('\n').trim();
         }
       }
@@ -443,7 +459,9 @@ class LlmChatClient {
 
   /// 判断文本是否主要由中文组成（>= 30% 中文字符且不在 thinking 模式）。
   bool _isMostlyChinese(String text) {
-    if (text.isEmpty) return false;
+    if (text.isEmpty) {
+      return false;
+    }
     int chinese = 0;
     int total = 0;
     for (int i = 0; i < text.length; i++) {
@@ -457,7 +475,9 @@ class LlmChatClient {
         total++;
       }
     }
-    if (total == 0) return false;
+    if (total == 0) {
+      return false;
+    }
     return (chinese / total) >= 0.15; // 15% 中文即认为进入正文
   }
 

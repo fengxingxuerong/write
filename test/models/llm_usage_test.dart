@@ -96,11 +96,7 @@ void main() {
         chapterIdx: 0,
         usage: LlmUsage(inputTokens: 10, outputTokens: 5),
       ),
-      const LlmLedgerEntry(
-        role: '去AI味编辑',
-        model: 'glm-5',
-        chapterIdx: 1,
-      ),
+      const LlmLedgerEntry(role: '去AI味编辑', model: 'glm-5', chapterIdx: 1),
     ]);
 
     test('累计用量与调用次数', () {
@@ -169,8 +165,10 @@ void main() {
 
     test('模型匹配优先具体片段（gpt-4o-mini 不被 gpt-4o 抢先）', () {
       expect(ModelPricing.forModel('gpt-4o-mini-2024')!.model, 'gpt-4o-mini');
-      expect(ModelPricing.forModel('DeepSeek-V4-Flash')!.model,
-          'deepseek-v4-flash');
+      expect(
+        ModelPricing.forModel('DeepSeek-V4-Flash')!.model,
+        'deepseek-v4-flash',
+      );
     });
 
     test('token 计数带千分位', () {

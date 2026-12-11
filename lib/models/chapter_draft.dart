@@ -46,12 +46,12 @@ class ChapterDraft {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'novelId': novelId,
-        'title': title,
-        'content': content,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'novelId': novelId,
+    'title': title,
+    'content': content,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   /// 不可变更新副本。
   ChapterDraft copyWith({

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -70,7 +70,9 @@ class _HoverableState extends State<Hoverable> {
   bool _focus = false;
 
   void _setHover(bool value) {
-    if (_hover == value) return;
+    if (_hover == value) {
+      return;
+    }
     setState(() => _hover = value);
     widget.onHoverChanged?.call(value);
   }
@@ -88,10 +90,10 @@ class _HoverableState extends State<Hoverable> {
     final Color? bg = _pressed
         ? ink.hoverTint
         : widget.selected
-            ? (widget.selectedColor ?? ink.selectTint)
-            : _hover
-                ? (widget.hoverColor ?? ink.hoverTint)
-                : null;
+        ? (widget.selectedColor ?? ink.selectTint)
+        : _hover
+        ? (widget.hoverColor ?? ink.hoverTint)
+        : null;
     final bool tappable = widget.onTap != null || widget.onSecondaryTap != null;
 
     final bool lifted = widget.lift && tappable && _hover && !_pressed;
@@ -138,7 +140,9 @@ class _HoverableState extends State<Hoverable> {
         // 桌面端键盘可达：Tab 能走到、Enter/Space 能触发、焦点看得见。
         onFocusChange: (bool v) => setState(() => _focus = v),
         onKeyEvent: (FocusNode node, KeyEvent event) {
-          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          if (event is! KeyDownEvent) {
+            return KeyEventResult.ignored;
+          }
           final LogicalKeyboardKey k = event.logicalKey;
           if (k == LogicalKeyboardKey.enter ||
               k == LogicalKeyboardKey.numpadEnter ||
@@ -189,13 +193,13 @@ class TintBadge extends StatelessWidget {
 
   /// 解析色调对应的颜色。
   static Color colorOf(BadgeTone tone, AppInk ink) => switch (tone) {
-        BadgeTone.success => ink.success,
-        BadgeTone.warn => ink.warn,
-        BadgeTone.danger => ink.danger,
-        BadgeTone.accent => ink.accent,
-        BadgeTone.primary => ink.primary,
-        BadgeTone.neutral => ink.inkFaint,
-      };
+    BadgeTone.success => ink.success,
+    BadgeTone.warn => ink.warn,
+    BadgeTone.danger => ink.danger,
+    BadgeTone.accent => ink.accent,
+    BadgeTone.primary => ink.primary,
+    BadgeTone.neutral => ink.inkFaint,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -203,8 +207,9 @@ class TintBadge extends StatelessWidget {
     final Color c = colorOf(tone, ink);
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: dense ? AppTokens.s2 : AppTokens.s2 + 1,
-          vertical: dense ? 1 : 3),
+        horizontal: dense ? AppTokens.s2 : AppTokens.s2 + 1,
+        vertical: dense ? 1 : 3,
+      ),
       decoration: BoxDecoration(
         color: c.withValues(alpha: ink.dark ? 0.20 : 0.11),
         borderRadius: BorderRadius.circular(AppTokens.r1),
@@ -352,8 +357,11 @@ class _AppCardState extends State<AppCard> {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             subtitle,
-                            style: AppFonts.text(ink.inkSoft,
-                                size: 12.5, height: 1.5),
+                            style: AppFonts.text(
+                              ink.inkSoft,
+                              size: 12.5,
+                              height: 1.5,
+                            ),
                           ),
                         ),
                     ],
@@ -370,7 +378,10 @@ class _AppCardState extends State<AppCard> {
           if (fill) Expanded(child: child) else child,
           if (footer != null) ...<Widget>[
             const SizedBox(height: 6),
-            const Divider(height: AppTokens.hairline, thickness: AppTokens.hairline),
+            const Divider(
+              height: AppTokens.hairline,
+              thickness: AppTokens.hairline,
+            ),
             const SizedBox(height: 2),
             footer,
           ],
@@ -409,7 +420,9 @@ class _AppCardState extends State<AppCard> {
       child: content,
     );
 
-    if (onTap == null) return card;
+    if (onTap == null) {
+      return card;
+    }
     return Hoverable(
       onTap: onTap,
       borderRadius: radius,
@@ -431,7 +444,9 @@ class SectionHeader extends StatelessWidget {
     this.actions,
     this.icon,
     this.padding = const EdgeInsets.only(
-        bottom: AppTokens.s2, top: AppTokens.s6),
+      bottom: AppTokens.s2,
+      top: AppTokens.s6,
+    ),
     this.divider = true,
   });
 
@@ -470,8 +485,12 @@ class SectionHeader extends StatelessWidget {
               ],
               Text(
                 title,
-                style: AppFonts.text(ink.ink,
-                    size: 14, weight: FontWeight.w700, height: 1.35),
+                style: AppFonts.text(
+                  ink.ink,
+                  size: 14,
+                  weight: FontWeight.w700,
+                  height: 1.35,
+                ),
               ),
               if (subtitle != null) ...<Widget>[
                 const SizedBox(width: AppTokens.s2),
@@ -483,14 +502,16 @@ class SectionHeader extends StatelessWidget {
                 ),
               ],
               const Spacer(),
-              if (actions != null) ...actions!,
+              ...?actions,
             ],
           ),
           if (divider)
             const Padding(
               padding: EdgeInsets.only(top: AppTokens.s2),
               child: Divider(
-                  height: AppTokens.hairline, thickness: AppTokens.hairline),
+                height: AppTokens.hairline,
+                thickness: AppTokens.hairline,
+              ),
             ),
         ],
       ),
@@ -537,7 +558,9 @@ class StatTile extends StatelessWidget {
     final Color c = TintBadge.colorOf(tone, ink);
     Widget body = Padding(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.s3, vertical: AppTokens.s3 + 2),
+        horizontal: AppTokens.s3,
+        vertical: AppTokens.s3 + 2,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -550,19 +573,25 @@ class StatTile extends StatelessWidget {
               ],
               Text(
                 label,
-                style: AppFonts.text(ink.inkFaint,
-                    size: 12, weight: FontWeight.w500, height: 1.3),
+                style: AppFonts.text(
+                  ink.inkFaint,
+                  size: 12,
+                  weight: FontWeight.w500,
+                  height: 1.3,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 3),
           Text(
             value,
-            style: AppFonts.text(c,
-                size: 21,
-                weight: FontWeight.w700,
-                height: 1.2,
-                monoFace: true),
+            style: AppFonts.text(
+              c,
+              size: 21,
+              weight: FontWeight.w700,
+              height: 1.2,
+              monoFace: true,
+            ),
           ),
           if (hint != null) ...<Widget>[
             const SizedBox(height: 2),
@@ -574,7 +603,9 @@ class StatTile extends StatelessWidget {
         ],
       ),
     );
-    if (onTap == null) return body;
+    if (onTap == null) {
+      return body;
+    }
     body = Hoverable(onTap: onTap, child: body);
     return body;
   }
@@ -624,7 +655,7 @@ class InfoRow extends StatelessWidget {
               style: AppFonts.text(ink.ink, size: 13.5, height: 1.6),
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );

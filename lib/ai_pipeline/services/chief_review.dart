@@ -17,10 +17,12 @@ String chiefChapterRows(AiPipelineTask task) {
   for (final PipelineChapter c in chapters) {
     final ChapterQualityReview? r = c.review;
     final double echo = PipelineQa.aiEchoPct(c.content);
-    b.writeln('第${c.idx}章《${c.title}》${c.words}字｜'
-        '评审${r != null && r.scored ? r.overall : '-'}分｜'
-        '钩子${PipelineQa.hasEndingHook(c.content) ? '有' : '无'}｜'
-        'AI味${echo.toStringAsFixed(0)}%｜问题${c.issues.length}处');
+    b.writeln(
+      '第${c.idx}章《${c.title}》${c.words}字｜'
+      '评审${r != null && r.scored ? r.overall : '-'}分｜'
+      '钩子${PipelineQa.hasEndingHook(c.content) ? '有' : '无'}｜'
+      'AI味${echo.toStringAsFixed(0)}%｜问题${c.issues.length}处',
+    );
   }
   return b.toString().trim();
 }
@@ -39,14 +41,15 @@ PipelineChapter? worstScoredChapter(AiPipelineTask task) {
   int worstScore = 101;
   for (final PipelineChapter c in task.chapters) {
     final ChapterQualityReview? r = c.review;
-    if (r == null || !r.scored) continue;
+    if (r == null || !r.scored) {
+      continue;
+    }
     if (r.overall < worstScore) {
       worstScore = r.overall;
       worst = c;
     }
   }
-  return worst ??
-      (task.chapters.isEmpty ? null : task.chapters.first);
+  return worst ?? (task.chapters.isEmpty ? null : task.chapters.first);
 }
 
 Map<String, int> chiefDimensions(Map<String, dynamic> parsed) {
@@ -67,10 +70,7 @@ List<ChiefIssue> chiefIssues(Map<String, dynamic> parsed) {
       .toList();
 }
 
-ChiefReview mergeChiefSamples(
-  List<ChiefReview> samples,
-  int round,
-) {
+ChiefReview mergeChiefSamples(List<ChiefReview> samples, int round) {
   int median(List<int> xs) {
     final List<int> s = List<int>.from(xs)..sort();
     return s[s.length ~/ 2];
@@ -100,12 +100,15 @@ ChiefReview mergeChiefSamples(
   }
   final List<ChiefIssue> issues = <ChiefIssue>[];
   final List<ChiefReview> ordered = List<ChiefReview>.from(samples)
-    ..sort((ChiefReview a, ChiefReview b) =>
-        b.topIssues.length.compareTo(a.topIssues.length));
+    ..sort(
+      (ChiefReview a, ChiefReview b) =>
+          b.topIssues.length.compareTo(a.topIssues.length),
+    );
   for (final ChiefReview r in ordered) {
     for (final ChiefIssue e in r.topIssues) {
-      final bool dup = issues.any((ChiefIssue x) =>
-          x.chapter == e.chapter && x.issue == e.issue);
+      final bool dup = issues.any(
+        (ChiefIssue x) => x.chapter == e.chapter && x.issue == e.issue,
+      );
       if (!dup) issues.add(e);
     }
   }
@@ -115,8 +118,9 @@ ChiefReview mergeChiefSamples(
       if (!fixes.contains(f)) fixes.add(f);
     }
   }
-  final int overall =
-      median(samples.map((ChiefReview r) => r.overall).toList());
+  final int overall = median(
+    samples.map((ChiefReview r) => r.overall).toList(),
+  );
   return ChiefReview(
     round: round,
     overall: overall,

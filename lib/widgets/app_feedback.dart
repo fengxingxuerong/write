@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/widgets/app_card.dart';
@@ -17,24 +17,33 @@ class AppToast {
   static const Duration _long = Duration(seconds: 4);
 
   /// 提示（中性）。
-  static void info(BuildContext context, String message,
-          {Duration? duration}) =>
-      _show(context, message, BadgeTone.neutral, null, null, duration);
+  static void info(
+    BuildContext context,
+    String message, {
+    Duration? duration,
+  }) => _show(context, message, BadgeTone.neutral, null, null, duration);
 
   /// 成功。
-  static void success(BuildContext context, String message,
-          {Duration? duration}) =>
-      _show(context, message, BadgeTone.success, null, null, duration);
+  static void success(
+    BuildContext context,
+    String message, {
+    Duration? duration,
+  }) => _show(context, message, BadgeTone.success, null, null, duration);
 
   /// 警告（可以继续，但要留意）。
-  static void warn(BuildContext context, String message,
-          {Duration? duration}) =>
-      _show(context, message, BadgeTone.warn, null, null, duration);
+  static void warn(
+    BuildContext context,
+    String message, {
+    Duration? duration,
+  }) => _show(context, message, BadgeTone.warn, null, null, duration);
 
   /// 错误（默认停留更久，并允许「重试」动作）。
-  static void error(BuildContext context, String message,
-          {String? actionLabel, VoidCallback? onAction}) =>
-      _show(context, message, BadgeTone.danger, actionLabel, onAction, null);
+  static void error(
+    BuildContext context,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) => _show(context, message, BadgeTone.danger, actionLabel, onAction, null);
 
   static void _show(
     BuildContext context,
@@ -44,9 +53,12 @@ class AppToast {
     VoidCallback? onAction,
     Duration? duration,
   ) {
-    final ScaffoldMessengerState? messenger =
-        ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
+      context,
+    );
+    if (messenger == null) {
+      return;
+    }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -116,11 +128,17 @@ class _ToastBody extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppTokens.r1),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.s2, vertical: AppTokens.s1),
+                  horizontal: AppTokens.s2,
+                  vertical: AppTokens.s1,
+                ),
                 child: Text(
                   actionLabel!,
-                  style: AppFonts.text(c,
-                      size: 13, weight: FontWeight.w700, height: 1.3),
+                  style: AppFonts.text(
+                    c,
+                    size: 13,
+                    weight: FontWeight.w700,
+                    height: 1.3,
+                  ),
                 ),
               ),
             ),
@@ -162,8 +180,7 @@ class StatusLine extends StatelessWidget {
     final AppInk ink = AppInk.of(context);
     final Color c = TintBadge.colorOf(tone, ink);
     return Padding(
-      padding: EdgeInsets.symmetric(
-          vertical: dense ? 2 : AppTokens.s2 - 2),
+      padding: EdgeInsets.symmetric(vertical: dense ? 2 : AppTokens.s2 - 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -176,7 +193,9 @@ class StatusLine extends StatelessWidget {
                       width: 12,
                       height: 12,
                       child: CircularProgressIndicator(
-                          strokeWidth: 1.8, color: c),
+                        strokeWidth: 1.8,
+                        color: c,
+                      ),
                     ),
                   )
                 : Icon(_iconOf(tone), size: 14, color: c),
@@ -192,20 +211,20 @@ class StatusLine extends StatelessWidget {
               ),
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
   }
 
   static IconData _iconOf(BadgeTone tone) => switch (tone) {
-        BadgeTone.success => Icons.check,
-        BadgeTone.warn => Icons.priority_high_rounded,
-        BadgeTone.danger => Icons.close,
-        BadgeTone.accent => Icons.auto_awesome,
-        BadgeTone.primary => Icons.radio_button_unchecked,
-        BadgeTone.neutral => Icons.remove,
-      };
+    BadgeTone.success => Icons.check,
+    BadgeTone.warn => Icons.priority_high_rounded,
+    BadgeTone.danger => Icons.close,
+    BadgeTone.accent => Icons.auto_awesome,
+    BadgeTone.primary => Icons.radio_button_unchecked,
+    BadgeTone.neutral => Icons.remove,
+  };
 }
 
 /// 细进度条 + 百分比（生成进度用，替代默认那条粗线）。
@@ -251,16 +270,19 @@ class ThinProgress extends StatelessWidget {
                   )
                 : TweenAnimationBuilder<double>(
                     tween: Tween<double>(
-                        begin: 0, end: value.clamp(0.0, 1.0).toDouble()),
+                      begin: 0,
+                      end: value.clamp(0.0, 1.0).toDouble(),
+                    ),
                     duration: AppTokens.normal,
                     curve: AppTokens.curve,
                     builder: (BuildContext context, double v, Widget? _) {
                       return Stack(
                         children: <Widget>[
                           Container(
-                              height: 5,
-                              color: ink.divider,
-                              width: double.infinity),
+                            height: 5,
+                            color: ink.divider,
+                            width: double.infinity,
+                          ),
                           FractionallySizedBox(
                             widthFactor: v,
                             child: Container(height: 5, color: c),
@@ -319,9 +341,13 @@ class _ElapsedTickerState extends State<ElapsedTicker> {
   }
 
   void _startTimer() {
-    if (_timer != null) return;
+    if (_timer != null) {
+      return;
+    }
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _seconds = t.tick);
       widget.onElapsed?.call(t.tick);
     });
@@ -347,14 +373,15 @@ class _ElapsedTickerState extends State<ElapsedTicker> {
   @override
   Widget build(BuildContext context) {
     final AppInk ink = AppInk.of(context);
-    if (_seconds <= 0) return const SizedBox.shrink();
+    if (_seconds <= 0) {
+      return const SizedBox.shrink();
+    }
     final String text = _seconds < 60
         ? '${widget.prefix} ${_seconds}s'
         : '${widget.prefix} ${_seconds ~/ 60}m${(_seconds % 60).toString().padLeft(2, '0')}s';
     return Text(
       text,
-      style: AppFonts.text(ink.inkFaint,
-          size: 12, height: 1.3, monoFace: true),
+      style: AppFonts.text(ink.inkFaint, size: 12, height: 1.3, monoFace: true),
     );
   }
 }

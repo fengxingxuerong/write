@@ -100,8 +100,7 @@ class Novel {
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       archived: (json['archived'] as bool?) ?? false,
       preferredStyle: (json['preferredStyle'] as String?) ?? 'standard',
-      preferredProseStyle:
-          (json['preferredProseStyle'] as String?) ?? 'web',
+      preferredProseStyle: (json['preferredProseStyle'] as String?) ?? 'web',
       chapters: (json['chapters'] as List<dynamic>? ?? <dynamic>[])
           .map((e) => Chapter.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -115,7 +114,8 @@ class Novel {
           .map((e) => ChapterDraft.fromJson(e as Map<String, dynamic>))
           .toList(),
       exportPrefs: ExportPrefs.fromJson(
-          json['exportPrefs'] as Map<String, dynamic>?),
+        json['exportPrefs'] as Map<String, dynamic>?,
+      ),
       // 老项目没有该字段 → tryFromJson(null) = null，行为与旧版一致。
       styleRef: StyleRef.tryFromJson(json['styleRef']),
     );
@@ -123,23 +123,23 @@ class Novel {
 
   /// 序列化为 JSON（单 json 文件写入：meta + chapters + characters + worldSettings）。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'title': title,
-        'genre': genre,
-        'tone': tone,
-        'targetWordsPerChapter': targetWordsPerChapter,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        'archived': archived,
-        'preferredStyle': preferredStyle,
-        'preferredProseStyle': preferredProseStyle,
-        'chapters': chapters.map((c) => c.toJson()).toList(),
-        'characters': characters.map((c) => c.toJson()).toList(),
-        'worldSettings': worldSettings.map((w) => w.toJson()).toList(),
-        'drafts': drafts.map((d) => d.toJson()).toList(),
-        'exportPrefs': exportPrefs.toJson(),
-        'styleRef': styleRef?.toJson(),
-      };
+    'id': id,
+    'title': title,
+    'genre': genre,
+    'tone': tone,
+    'targetWordsPerChapter': targetWordsPerChapter,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'archived': archived,
+    'preferredStyle': preferredStyle,
+    'preferredProseStyle': preferredProseStyle,
+    'chapters': chapters.map((c) => c.toJson()).toList(),
+    'characters': characters.map((c) => c.toJson()).toList(),
+    'worldSettings': worldSettings.map((w) => w.toJson()).toList(),
+    'drafts': drafts.map((d) => d.toJson()).toList(),
+    'exportPrefs': exportPrefs.toJson(),
+    'styleRef': styleRef?.toJson(),
+  };
 
   /// 不可变更新副本。
   Novel copyWith({
@@ -172,8 +172,7 @@ class Novel {
       updatedAt: updatedAt ?? this.updatedAt,
       archived: archived ?? this.archived,
       preferredStyle: preferredStyle ?? this.preferredStyle,
-      preferredProseStyle:
-          preferredProseStyle ?? this.preferredProseStyle,
+      preferredProseStyle: preferredProseStyle ?? this.preferredProseStyle,
       chapters: chapters ?? this.chapters,
       characters: characters ?? this.characters,
       worldSettings: worldSettings ?? this.worldSettings,
@@ -235,12 +234,12 @@ class NovelSummary {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'title': title,
-        'genre': genre,
-        'updatedAt': updatedAt.toIso8601String(),
-        'archived': archived,
-        'wordCount': wordCount,
-        'chapterCount': chapterCount,
-      };
+    'id': id,
+    'title': title,
+    'genre': genre,
+    'updatedAt': updatedAt.toIso8601String(),
+    'archived': archived,
+    'wordCount': wordCount,
+    'chapterCount': chapterCount,
+  };
 }

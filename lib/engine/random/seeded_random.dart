@@ -22,7 +22,9 @@ class SeededRandom {
 
   /// 返回 [min, max) 区间的整数；若 max <= min 则返回 min。
   int range(int min, int max) {
-    if (max <= min) return min;
+    if (max <= min) {
+      return min;
+    }
     return min + (next() * (max - min)).floor();
   }
 

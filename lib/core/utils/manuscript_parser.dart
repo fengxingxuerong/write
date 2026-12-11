@@ -124,7 +124,9 @@ class ManuscriptParser {
 
     void flush(String title) {
       final String content = _cleanContent(body.toString());
-      if (content.isEmpty) return;
+      if (content.isEmpty) {
+        return;
+      }
       chapters.add(ParsedManuscriptChapter(title: title, content: content));
     }
 
@@ -202,8 +204,9 @@ class ManuscriptParser {
   /// 判断一行是否章节标题；是则返回清理后的标题。
   static String? _asHeading(String rawLine) {
     final String line = rawLine.trimRight();
-    if (line.trim().isEmpty) return null;
-
+    if (line.trim().isEmpty) {
+      return null;
+    }
     final RegExpMatch? markdown = _markdownHeading.firstMatch(line);
     if (markdown != null) {
       final String title = _cleanTitle(markdown.group(1) ?? '');
@@ -216,9 +219,15 @@ class ManuscriptParser {
       final String rest = (chinese.group(2) ?? '').trim();
       // 「第一章说的就是……」这类正文句不是标题：标题行不出现句末标点，
       // 不以「的」开头，且标题本身不会太长（网文标题通常 2~30 字）。
-      if (_sentencePunctuation.hasMatch(rest)) return null;
-      if (rest.startsWith('的')) return null;
-      if (rest.length > 40) return null;
+      if (_sentencePunctuation.hasMatch(rest)) {
+        return null;
+      }
+      if (rest.startsWith('的')) {
+        return null;
+      }
+      if (rest.length > 40) {
+        return null;
+      }
       final String title = _cleanTitle(rest.isEmpty ? marker : '$marker $rest');
       return title.isEmpty ? null : title;
     }
@@ -226,7 +235,9 @@ class ManuscriptParser {
     final RegExpMatch? english = _englishHeading.firstMatch(line);
     if (english != null) {
       final String rest = (english.group(1) ?? '').trim();
-      if (_sentencePunctuation.hasMatch(rest) || rest.length > 60) return null;
+      if (_sentencePunctuation.hasMatch(rest) || rest.length > 60) {
+        return null;
+      }
       return _cleanTitle(line);
     }
     return null;
@@ -260,7 +271,9 @@ class ManuscriptParser {
       // Windows 中文 TXT 大量仍是 GBK/GB18030；系统解码器可用时直接兼容，
       // 不再强迫用户先另存为 UTF-8。
       final String? gbk = GbkDecoder.tryDecode(bytes);
-      if (gbk != null) return gbk;
+      if (gbk != null) {
+        return gbk;
+      }
       throw const StorageException(
         '文件不是 UTF-8，也无法识别为 GBK/GB18030。'
         '请用记事本或编辑器“另存为 UTF-8”后重试。',
@@ -293,7 +306,9 @@ class ManuscriptParser {
   /// 无 BOM 时嗅探 UTF-16：中文 UTF-16 文本的零字节占比很高且集中在固定奇偶位。
   static (bool, bool) _sniffUtf16(Uint8List bytes) {
     final int sample = bytes.length < 4096 ? bytes.length : 4096;
-    if (sample < 8) return (false, true);
+    if (sample < 8) {
+      return (false, true);
+    }
     int evenZeros = 0;
     int oddZeros = 0;
     int pairs = 0;
@@ -302,7 +317,9 @@ class ManuscriptParser {
       if (bytes[i + 1] == 0) oddZeros++;
       pairs++;
     }
-    if (pairs == 0) return (false, true);
+    if (pairs == 0) {
+      return (false, true);
+    }
     // 纯 ASCII 的 UTF-16LE：奇数位几乎全是 0；UTF-16BE 则相反。
     if (oddZeros >= pairs * 0.6 && evenZeros <= pairs * 0.1) {
       return (true, true);

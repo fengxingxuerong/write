@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -22,8 +22,10 @@ class StatisticsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<Chapter> chapters = novel.chapters;
-    final int total = chapters
-        .fold<int>(0, (int sum, Chapter c) => sum + c.wordCount());
+    final int total = chapters.fold<int>(
+      0,
+      (int sum, Chapter c) => sum + c.wordCount(),
+    );
     final int count = chapters.length;
     final int avg = count == 0 ? 0 : total ~/ count;
     final Chapter? longest = chapters.isEmpty
@@ -54,9 +56,15 @@ class StatisticsPanel extends ConsumerWidget {
           ],
           if (chapters.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppTokens.s3),
-            Text('各章字数',
-                style: AppFonts.text(ink.inkFaint,
-                    size: 11.5, weight: FontWeight.w600, height: 1.3)),
+            Text(
+              '各章字数',
+              style: AppFonts.text(
+                ink.inkFaint,
+                size: 11.5,
+                weight: FontWeight.w600,
+                height: 1.3,
+              ),
+            ),
             const SizedBox(height: AppTokens.s2 - 2),
             ...chapters.asMap().entries.map((entry) {
               final int i = entry.key;
@@ -70,8 +78,12 @@ class StatisticsPanel extends ConsumerWidget {
                       width: 26,
                       child: Text(
                         '${i + 1}',
-                        style: AppFonts.text(ink.inkFaint,
-                            size: 11.5, height: 1.3, monoFace: true),
+                        style: AppFonts.text(
+                          ink.inkFaint,
+                          size: 11.5,
+                          height: 1.3,
+                          monoFace: true,
+                        ),
                       ),
                     ),
                     Expanded(
@@ -90,8 +102,12 @@ class StatisticsPanel extends ConsumerWidget {
                       child: Text(
                         '${c.wordCount()}',
                         textAlign: TextAlign.right,
-                        style: AppFonts.text(ink.inkSoft,
-                            size: 11.5, height: 1.3, monoFace: true),
+                        style: AppFonts.text(
+                          ink.inkSoft,
+                          size: 11.5,
+                          height: 1.3,
+                          monoFace: true,
+                        ),
                       ),
                     ),
                   ],
@@ -113,15 +129,19 @@ class StatisticsPanel extends ConsumerWidget {
         children: <Widget>[
           Text(
             value,
-            style: AppFonts.text(ink.ink,
-                size: 15,
-                weight: FontWeight.w700,
-                height: 1.25,
-                monoFace: true),
+            style: AppFonts.text(
+              ink.ink,
+              size: 15,
+              weight: FontWeight.w700,
+              height: 1.25,
+              monoFace: true,
+            ),
           ),
           const SizedBox(height: 2),
-          Text(label,
-              style: AppFonts.text(ink.inkFaint, size: 11.5, height: 1.3)),
+          Text(
+            label,
+            style: AppFonts.text(ink.inkFaint, size: 11.5, height: 1.3),
+          ),
         ],
       ),
     );
@@ -189,8 +209,9 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
 
   Future<void> _setGoal() async {
     final int current = _goal?.dailyGoal ?? 0;
-    final TextEditingController ctrl =
-        TextEditingController(text: current > 0 ? '$current' : '');
+    final TextEditingController ctrl = TextEditingController(
+      text: current > 0 ? '$current' : '',
+    );
     final int? value = await showDialog<int>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
@@ -210,18 +231,22 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
             child: const Text('取消'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(int.tryParse(ctrl.text.trim()) ?? 0),
+            onPressed: () =>
+                Navigator.of(ctx).pop(int.tryParse(ctrl.text.trim()) ?? 0),
             child: const Text('保存'),
           ),
         ],
       ),
     );
-    if (value == null) return;
+    if (value == null) {
+      return;
+    }
     final GoalRepository repo = ref.read(goalRepositoryProvider);
-    final WritingGoal currentGoal = _goal ??
-        WritingGoal(startDate: DateTime.now());
-    final WritingGoal updated =
-        currentGoal.copyWith(dailyGoal: value < 0 ? 0 : value);
+    final WritingGoal currentGoal =
+        _goal ?? WritingGoal(startDate: DateTime.now());
+    final WritingGoal updated = currentGoal.copyWith(
+      dailyGoal: value < 0 ? 0 : value,
+    );
     await repo.save(updated);
     await _load();
   }
@@ -255,11 +280,13 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
         const Divider(height: 16),
         Row(
           children: <Widget>[
-            Icon(Icons.local_fire_department,
-                size: 18,
-                color: done
-                    ? AppInk.of(context).accent
-                    : theme.colorScheme.primary),
+            Icon(
+              Icons.local_fire_department,
+              size: 18,
+              color: done
+                  ? AppInk.of(context).accent
+                  : theme.colorScheme.primary,
+            ),
             const SizedBox(width: 6),
             Text('写作目标', style: theme.textTheme.titleSmall),
             const Spacer(),
@@ -284,12 +311,7 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
             children: <Widget>[
               _goalStat(context, '今日已写', '$today'),
               _goalStat(context, '目标', '$daily'),
-              _goalStat(
-                context,
-                '连续打卡',
-                '$streak 天',
-                highlight: streak > 0,
-              ),
+              _goalStat(context, '连续打卡', '$streak 天', highlight: streak > 0),
             ],
           ),
           const SizedBox(height: 8),
@@ -315,8 +337,12 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
     );
   }
 
-  Widget _goalStat(BuildContext context, String label, String value,
-      {bool highlight = false}) {
+  Widget _goalStat(
+    BuildContext context,
+    String label,
+    String value, {
+    bool highlight = false,
+  }) {
     final AppInk ink = AppInk.of(context);
     return Expanded(
       child: Column(
@@ -332,8 +358,10 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
             ),
           ),
           const SizedBox(height: 2),
-          Text(label,
-              style: AppFonts.text(ink.inkFaint, size: 11.5, height: 1.3)),
+          Text(
+            label,
+            style: AppFonts.text(ink.inkFaint, size: 11.5, height: 1.3),
+          ),
         ],
       ),
     );

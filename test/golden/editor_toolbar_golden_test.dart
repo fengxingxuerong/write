@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,7 +46,9 @@ void main() {
   }
 
   testWidgets('golden：工具栏亮/暗截图对比（仅本地）', (WidgetTester tester) async {
-    if (!record) return;
+    if (!record) {
+      return;
+    }
     for (final (String tone, ThemeData theme) in <(String, ThemeData)>[
       ('light', AppTheme.light),
       ('dark', AppTheme.dark),
@@ -85,29 +87,29 @@ Future<void> _pumpBar(
 }
 
 EditorToolbar _bar() => EditorToolbar(
-      title: '第一章 除名',
-      wordCount: 2380,
-      searchOpen: false,
-      fontSize: 16,
-      lineHeight: 1.6,
-      pomodoroRemainNotifier: ValueNotifier<int>(0),
-      pomodoroRunningNotifier: ValueNotifier<bool>(false),
-      check: null,
-      saved: true,
-      onToggleSearch: () {},
-      onDecreaseFont: () {},
-      onIncreaseFont: () {},
-      onCycleLineHeight: () {},
-      onTogglePomodoro: () {},
-      onShowCheck: () {},
-      onShowStats: () {},
-      onSplitChapter: () {},
-      onContinueWrite: () {},
-      onRewriteSelected: () {},
-      onProofread: () {},
-      onSaveDraft: () {},
-      onShowHistory: () {},
-    );
+  title: '第一章 除名',
+  wordCount: 2380,
+  searchOpen: false,
+  fontSize: 16,
+  lineHeight: 1.6,
+  pomodoroRemainNotifier: ValueNotifier<int>(0),
+  pomodoroRunningNotifier: ValueNotifier<bool>(false),
+  check: null,
+  saved: true,
+  onToggleSearch: () {},
+  onDecreaseFont: () {},
+  onIncreaseFont: () {},
+  onCycleLineHeight: () {},
+  onTogglePomodoro: () {},
+  onShowCheck: () {},
+  onShowStats: () {},
+  onSplitChapter: () {},
+  onContinueWrite: () {},
+  onRewriteSelected: () {},
+  onProofread: () {},
+  onSaveDraft: () {},
+  onShowHistory: () {},
+);
 
 /// 加载系统中文字体，注册为 [AppFonts] 声明的家族名。
 Future<void> _loadCjkFonts() async {

@@ -57,12 +57,18 @@ void main() {
   group('GenerationConstraints 序列化', () {
     test('默认上限为 20000 且不允许重复', () {
       const c = GenerationConstraints();
-      expect(c.maxWordsPerChapter, equals(AppConstants.defaultMaxWordsPerChapter));
+      expect(
+        c.maxWordsPerChapter,
+        equals(AppConstants.defaultMaxWordsPerChapter),
+      );
       expect(c.allowRepeat, isFalse);
     });
 
     test('toJson/fromJson 往返一致', () {
-      const c = GenerationConstraints(maxWordsPerChapter: 8000, allowRepeat: true);
+      const c = GenerationConstraints(
+        maxWordsPerChapter: 8000,
+        allowRepeat: true,
+      );
       final back = GenerationConstraints.fromJson(c.toJson());
       expect(back.maxWordsPerChapter, equals(8000));
       expect(back.allowRepeat, isTrue);
@@ -70,7 +76,10 @@ void main() {
 
     test('缺字段时回退默认值', () {
       final back = GenerationConstraints.fromJson(<String, dynamic>{});
-      expect(back.maxWordsPerChapter, equals(AppConstants.defaultMaxWordsPerChapter));
+      expect(
+        back.maxWordsPerChapter,
+        equals(AppConstants.defaultMaxWordsPerChapter),
+      );
       expect(back.allowRepeat, isFalse);
     });
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:math' as math;
@@ -24,7 +24,7 @@ class WorldBookDialog extends ConsumerStatefulWidget {
       barrierLabel: MaterialLocalizations.of(context).dialogLabel,
       barrierColor: Colors.black54,
       transitionDuration: AppTokens.normal,
-      pageBuilder: (_, __, ___) => Dialog(
+      pageBuilder: (_, _, _) => Dialog(
         insetPadding: const EdgeInsets.all(AppTokens.s6),
         child: SizedBox(
           width: 900,
@@ -76,7 +76,9 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
     final StringBuffer b = StringBuffer();
     b.writeln('## 角色档案');
     for (final c in widget.novel.characters) {
-      b.writeln('- ${c.name}（${c.role}）：${c.traits}。背景：${c.background}。关系：${c.relationships}。');
+      b.writeln(
+        '- ${c.name}（${c.role}）：${c.traits}。背景：${c.background}。关系：${c.relationships}。',
+      );
       if (c.dialogueStyle.isNotEmpty) {
         b.writeln('  说话风格：${c.dialogueStyle}');
       }
@@ -118,8 +120,9 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
                     '已生成上下文',
                     style: AppFonts.text(AppInk.of(context).success, size: 11),
                   ),
-                  backgroundColor:
-                      AppInk.of(context).success.withValues(alpha: 0.15),
+                  backgroundColor: AppInk.of(
+                    context,
+                  ).success.withValues(alpha: 0.15),
                   side: BorderSide.none,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -195,35 +198,65 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
                     children: [
                       Text(
                         c.name.isEmpty ? '未命名' : c.name,
-                        style: AppFonts.text(AppInk.of(context).ink, size: 15, weight: FontWeight.bold),
+                        style: AppFonts.text(
+                          AppInk.of(context).ink,
+                          size: 15,
+                          weight: FontWeight.bold,
+                        ),
                       ),
                       if (c.role.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         Chip(
-                          label: Text(c.role, style: AppFonts.text(AppInk.of(context).ink, size: 11)),
+                          label: Text(
+                            c.role,
+                            style: AppFonts.text(
+                              AppInk.of(context).ink,
+                              size: 11,
+                            ),
+                          ),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           side: BorderSide.none,
-                          backgroundColor: _roleColor(c.role).withValues(alpha: 0.18),
+                          backgroundColor: _roleColor(
+                            c.role,
+                          ).withValues(alpha: 0.18),
                         ),
                       ],
                     ],
                   ),
                   if (c.traits.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(c.traits, style: AppFonts.text(AppInk.of(context).inkSoft, size: 13)),
+                    Text(
+                      c.traits,
+                      style: AppFonts.text(
+                        AppInk.of(context).inkSoft,
+                        size: 13,
+                      ),
+                    ),
                   ],
                   if (c.background.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    _infoRow(Icons.history, c.background, AppInk.of(context).inkFaint),
+                    _infoRow(
+                      Icons.history,
+                      c.background,
+                      AppInk.of(context).inkFaint,
+                    ),
                   ],
                   if (c.relationships.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    _infoRow(Icons.link, c.relationships, AppInk.of(context).inkSoft),
+                    _infoRow(
+                      Icons.link,
+                      c.relationships,
+                      AppInk.of(context).inkSoft,
+                    ),
                   ],
                   if (c.dialogueStyle.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    _infoRow(Icons.record_voice_over, c.dialogueStyle, AppInk.of(context).accent),
+                    _infoRow(
+                      Icons.record_voice_over,
+                      c.dialogueStyle,
+                      AppInk.of(context).accent,
+                    ),
                   ],
                 ],
               ),
@@ -237,9 +270,15 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
   Color _roleColor(String role) {
     final r = role.toLowerCase();
     final AppInk ink = AppInk.of(context);
-    if (r.contains('主') || r.contains('hero')) return ink.warn;
-    if (r.contains('反') || r.contains('邪恶') || r.contains('villain')) return ink.danger;
-    if (r.contains('师') || r.contains('长') || r.contains('mentor')) return ink.primary;
+    if (r.contains('主') || r.contains('hero')) {
+      return ink.warn;
+    }
+    if (r.contains('反') || r.contains('邪恶') || r.contains('villain')) {
+      return ink.danger;
+    }
+    if (r.contains('师') || r.contains('长') || r.contains('mentor')) {
+      return ink.primary;
+    }
     return ink.inkSoft;
   }
 
@@ -276,8 +315,10 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
             children: [
               const Icon(Icons.hub_outlined, size: 18),
               const SizedBox(width: 8),
-              Text('${characters.length} 个角色，${edges.length} 条关系',
-                  style: AppFonts.text(AppInk.of(context).inkFaint, size: 12)),
+              Text(
+                '${characters.length} 个角色，${edges.length} 条关系',
+                style: AppFonts.text(AppInk.of(context).inkFaint, size: 12),
+              ),
               const Spacer(),
               _legendDot(AppInk.of(context).warn, '主角'),
               const SizedBox(width: AppTokens.s3),
@@ -314,7 +355,10 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 2),
-        Text(label, style: AppFonts.text(AppInk.of(context).inkFaint, size: 10)),
+        Text(
+          label,
+          style: AppFonts.text(AppInk.of(context).inkFaint, size: 10),
+        ),
       ],
     );
   }
@@ -326,13 +370,19 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
     final List<_RoleEdge> edges = [];
     final Set<String> seen = {};
     for (final c in characters) {
-      if (c.relationships.isEmpty) continue;
+      if (c.relationships.isEmpty) {
+        continue;
+      }
       // 解析格式："对象：关系；对象：关系"
       for (final segment in c.relationships.split(RegExp(r'[；;，,]'))) {
         final trimmed = segment.trim();
-        if (trimmed.isEmpty) continue;
+        if (trimmed.isEmpty) {
+          continue;
+        }
         final parts = trimmed.split(RegExp(r'[：:]'));
-        if (parts.length < 2) continue;
+        if (parts.length < 2) {
+          continue;
+        }
         final targetName = parts[0].trim();
         final relation = parts.sublist(1).join('：').trim();
         if (byName.containsKey(targetName)) {
@@ -340,11 +390,13 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
           final reverseKey = '$targetName-${c.name}';
           if (!seen.contains(key) && !seen.contains(reverseKey)) {
             seen.add(key);
-            edges.add(_RoleEdge(
-              from: c,
-              to: byName[targetName]!,
-              label: relation.isEmpty ? '关联' : relation,
-            ));
+            edges.add(
+              _RoleEdge(
+                from: c,
+                to: byName[targetName]!,
+                label: relation.isEmpty ? '关联' : relation,
+              ),
+            );
           }
         }
       }
@@ -360,7 +412,9 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
     }
     final Map<String, List<WorldSetting>> grouped = {};
     for (final w in novel.worldSettings) {
-      grouped.putIfAbsent(w.category.isNotEmpty ? w.category : '其他', () => []).add(w);
+      grouped
+          .putIfAbsent(w.category.isNotEmpty ? w.category : '其他', () => [])
+          .add(w);
     }
     return ListView(
       padding: const EdgeInsets.all(AppTokens.s3),
@@ -372,23 +426,34 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
               padding: const EdgeInsets.only(bottom: AppTokens.s1 + 2, top: 4),
               child: Text(
                 entry.key,
-                style: AppFonts.text(AppInk.of(context).inkSoft,
-                    size: 13, weight: FontWeight.bold),
+                style: AppFonts.text(
+                  AppInk.of(context).inkSoft,
+                  size: 13,
+                  weight: FontWeight.bold,
+                ),
               ),
             ),
-            ...entry.value.map((w) => Card(
-                  margin: const EdgeInsets.only(bottom: AppTokens.s2),
-                  child: ListTile(
-                    dense: true,
-                    title: Text(w.title, style: AppFonts.text(AppInk.of(context).ink, weight: FontWeight.w600)),
-                    subtitle: Text(
-                      w.content,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.text(AppInk.of(context).inkSoft, size: 12),
+            ...entry.value.map(
+              (w) => Card(
+                margin: const EdgeInsets.only(bottom: AppTokens.s2),
+                child: ListTile(
+                  dense: true,
+                  title: Text(
+                    w.title,
+                    style: AppFonts.text(
+                      AppInk.of(context).ink,
+                      weight: FontWeight.w600,
                     ),
                   ),
-                )),
+                  subtitle: Text(
+                    w.content,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.text(AppInk.of(context).inkSoft, size: 12),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
           ],
         );
@@ -398,7 +463,9 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
 
   // ========== 上下文注入标签页 ==========
   Widget _injectionTab() {
-    final ctx = _injectedContext.isNotEmpty ? _injectedContext : _buildContextInjection();
+    final ctx = _injectedContext.isNotEmpty
+        ? _injectedContext
+        : _buildContextInjection();
     _injectedContext = ctx;
     return Column(
       children: [
@@ -435,7 +502,11 @@ class _WorldBookDialogState extends ConsumerState<WorldBookDialog>
             child: SingleChildScrollView(
               child: SelectableText(
                 ctx,
-                style: AppFonts.text(AppInk.of(context).ink, size: 13, height: 1.6),
+                style: AppFonts.text(
+                  AppInk.of(context).ink,
+                  size: 13,
+                  height: 1.6,
+                ),
               ),
             ),
           ),
@@ -451,11 +522,7 @@ class _RoleEdge {
   final Character to;
   final String label;
 
-  const _RoleEdge({
-    required this.from,
-    required this.to,
-    required this.label,
-  });
+  const _RoleEdge({required this.from, required this.to, required this.label});
 }
 
 /// 角色关系图谱画布：自动环形布局 + CustomPaint 连线 + 可点击角色节点。
@@ -471,7 +538,8 @@ class _RelationshipGraphCanvas extends StatefulWidget {
   final Size size;
 
   @override
-  State<_RelationshipGraphCanvas> createState() => _RelationshipGraphCanvasState();
+  State<_RelationshipGraphCanvas> createState() =>
+      _RelationshipGraphCanvasState();
 }
 
 class _RelationshipGraphCanvasState extends State<_RelationshipGraphCanvas> {
@@ -497,14 +565,18 @@ class _RelationshipGraphCanvasState extends State<_RelationshipGraphCanvas> {
         for (final edge in widget.edges) {
           final p1 = positions[edge.from.name];
           final p2 = positions[edge.to.name];
-          if (p1 == null || p2 == null) continue;
+          if (p1 == null || p2 == null) {
+            continue;
+          }
           final dist = _pointToSegmentDistance(details.localPosition, p1, p2);
           if (dist < 20) {
             setState(() {
               _tapCount[edge.label] = (_tapCount[edge.label] ?? 0) + 1;
             });
-            AppToast.info(context,
-                '${edge.from.name} ↔ ${edge.to.name}：${edge.label}');
+            AppToast.info(
+              context,
+              '${edge.from.name} ↔ ${edge.to.name}：${edge.label}',
+            );
             break;
           }
         }
@@ -517,8 +589,12 @@ class _RelationshipGraphCanvasState extends State<_RelationshipGraphCanvas> {
             painter: _RelationshipPainter(
               edges: widget.edges,
               positions: positions,
-              lineColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
-              labelColor: Theme.of(context).textTheme.bodySmall?.color ?? AppInk.of(context).inkFaint,
+              lineColor: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.4),
+              labelColor:
+                  Theme.of(context).textTheme.bodySmall?.color ??
+                  AppInk.of(context).inkFaint,
             ),
           ),
           // 节点层 (角色头像)
@@ -530,8 +606,7 @@ class _RelationshipGraphCanvasState extends State<_RelationshipGraphCanvas> {
               child: _NodeChip(
                 name: c.name,
                 role: c.role,
-                onTap: () => AppToast.info(
-                    context, '${c.name}（${c.role}）'),
+                onTap: () => AppToast.info(context, '${c.name}（${c.role}）'),
               ),
             );
           }),
@@ -546,7 +621,9 @@ class _RelationshipGraphCanvasState extends State<_RelationshipGraphCanvas> {
     final apx = p.dx - a.dx;
     final apy = p.dy - a.dy;
     final abLenSq = abx * abx + aby * aby;
-    if (abLenSq == 0) return math.sqrt(apx * apx + apy * apy);
+    if (abLenSq == 0) {
+      return math.sqrt(apx * apx + apy * apy);
+    }
     final t = ((apx * abx + apy * aby) / abLenSq).clamp(0.0, 1.0);
     final cx = a.dx + t * abx;
     final cy = a.dy + t * aby;
@@ -578,7 +655,9 @@ class _RelationshipPainter extends CustomPainter {
     for (final edge in edges) {
       final p1 = positions[edge.from.name];
       final p2 = positions[edge.to.name];
-      if (p1 == null || p2 == null) continue;
+      if (p1 == null || p2 == null) {
+        continue;
+      }
       canvas.drawLine(p1, p2, paint);
 
       // 中点画关系标签
@@ -595,10 +674,17 @@ class _RelationshipPainter extends CustomPainter {
         ..color = (lineColor).withValues(alpha: 0.06)
         ..style = PaintingStyle.fill;
       canvas.drawRect(
-        Rect.fromCenter(center: Offset(midX, midY), width: textPainter.width + 6, height: textPainter.height + 4),
+        Rect.fromCenter(
+          center: Offset(midX, midY),
+          width: textPainter.width + 6,
+          height: textPainter.height + 4,
+        ),
         bgPaint,
       );
-      textPainter.paint(canvas, Offset(midX - textPainter.width / 2, midY - textPainter.height / 2));
+      textPainter.paint(
+        canvas,
+        Offset(midX - textPainter.width / 2, midY - textPainter.height / 2),
+      );
     }
   }
 
@@ -629,9 +715,15 @@ class _NodeChipState extends State<_NodeChip> {
   Color _colorForRole(String role) {
     final r = role.toLowerCase();
     final AppInk ink = AppInk.of(context);
-    if (r.contains('主') || r.contains('hero')) return ink.warn;
-    if (r.contains('反') || r.contains('邪恶') || r.contains('villain')) return ink.danger;
-    if (r.contains('师') || r.contains('长') || r.contains('mentor')) return ink.primary;
+    if (r.contains('主') || r.contains('hero')) {
+      return ink.warn;
+    }
+    if (r.contains('反') || r.contains('邪恶') || r.contains('villain')) {
+      return ink.danger;
+    }
+    if (r.contains('师') || r.contains('长') || r.contains('mentor')) {
+      return ink.primary;
+    }
     return ink.inkSoft;
   }
 
@@ -642,8 +734,8 @@ class _NodeChipState extends State<_NodeChip> {
     // 写死白字会直接糊在底上。按底色亮度选前景，两套主题都可读。
     final Color fg =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-            ? Colors.white
-            : const Color(0xFF1A1A1A);
+        ? Colors.white
+        : const Color(0xFF1A1A1A);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
@@ -653,7 +745,12 @@ class _NodeChipState extends State<_NodeChip> {
           duration: AppTokens.normal,
           curve: AppTokens.curve,
           transform: Matrix4.identity()
-            ..scaleByDouble(_hovering ? 1.2 : 1.0, _hovering ? 1.2 : 1.0, 1.0, 1.0),
+            ..scaleByDouble(
+              _hovering ? 1.2 : 1.0,
+              _hovering ? 1.2 : 1.0,
+              1.0,
+              1.0,
+            ),
           child: Container(
             width: 32,
             height: 32,
@@ -665,7 +762,12 @@ class _NodeChipState extends State<_NodeChip> {
                 width: 2,
               ),
               boxShadow: _hovering
-                  ? [BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 8)]
+                  ? [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.4),
+                        blurRadius: 8,
+                      ),
+                    ]
                   : [],
             ),
             child: Center(

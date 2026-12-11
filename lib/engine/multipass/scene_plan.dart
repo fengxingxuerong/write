@@ -14,7 +14,9 @@ import 'dart:math' as math;
 /// - 合：收束本段，留出钩子引向下一场景
 List<int> normalizedSceneTargets(Iterable<int> rawTargets, int chapterTarget) {
   final List<int> raw = rawTargets.toList();
-  if (raw.isEmpty) return const <int>[];
+  if (raw.isEmpty) {
+    return const <int>[];
+  }
   final int count = raw.length;
   final int total = math.max(
     60,
@@ -40,12 +42,16 @@ List<int> normalizedSceneTargets(Iterable<int> rawTargets, int chapterTarget) {
       .toList(growable: false);
   for (int guard = 0; guard < total * 2 + 2; guard++) {
     final int delta = total - values.fold<int>(0, (int a, int b) => a + b);
-    if (delta == 0) break;
+    if (delta == 0) {
+      break;
+    }
     final List<int> eligible = <int>[
       for (int i = 0; i < values.length; i++)
         if (delta > 0 ? values[i] < maximum : values[i] > minimum) i,
     ];
-    if (eligible.isEmpty) break;
+    if (eligible.isEmpty) {
+      break;
+    }
     final int step = math.max(1, delta.abs() ~/ eligible.length);
     int remaining = delta;
     for (final int i in eligible) {
@@ -64,7 +70,9 @@ List<int> normalizedSceneTargets(Iterable<int> rawTargets, int chapterTarget) {
         values[i] -= cut;
         remaining += cut;
       }
-      if (remaining == 0) break;
+      if (remaining == 0) {
+        break;
+      }
     }
   }
   return values;

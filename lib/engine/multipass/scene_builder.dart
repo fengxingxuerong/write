@@ -123,12 +123,16 @@ class SceneBuilder {
     }
     final int start = cleaned.indexOf('{');
     final int end = cleaned.lastIndexOf('}');
-    if (start < 0 || end <= start) return _fallback(fallbackTotal);
+    if (start < 0 || end <= start) {
+      return _fallback(fallbackTotal);
+    }
     cleaned = cleaned.substring(start, end + 1);
     final Map<String, dynamic> json =
         jsonDecode(cleaned) as Map<String, dynamic>;
     final List<dynamic> arr = json['scenes'] as List<dynamic>? ?? <dynamic>[];
-    if (arr.isEmpty) return _fallback(fallbackTotal);
+    if (arr.isEmpty) {
+      return _fallback(fallbackTotal);
+    }
     final List<ScenePlan> scenes = arr
         .map((dynamic e) => ScenePlan.fromJson(e as Map<String, dynamic>))
         .toList();

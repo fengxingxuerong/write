@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:novel_writer/core/errors/app_exceptions.dart';
 import 'package:novel_writer/models/novel.dart';
@@ -54,8 +54,11 @@ class ProjectListState {
   List<NovelSummary> get visibleNovels {
     final List<NovelSummary> filtered = novels
         .where((n) => filter == 'all' || (filter == 'archived') == n.archived)
-        .where((n) =>
-            query.isEmpty || n.title.toLowerCase().contains(query.toLowerCase()))
+        .where(
+          (n) =>
+              query.isEmpty ||
+              n.title.toLowerCase().contains(query.toLowerCase()),
+        )
         .toList();
     return filtered;
   }
@@ -66,11 +69,9 @@ class ProjectListState {
 /// 负责首页项目的新建、删除、重命名、归档与列表加载，统一捕获 [AppException]。
 class ProjectListViewModel extends StateNotifier<ProjectListState> {
   /// 构造视图模型。
-  ProjectListViewModel(
-    this._repo, {
-    NovelBackupService? backupService,
-  })  : _backupService = backupService ?? NovelBackupService(_repo),
-        super(const ProjectListState());
+  ProjectListViewModel(this._repo, {NovelBackupService? backupService})
+    : _backupService = backupService ?? NovelBackupService(_repo),
+      super(const ProjectListState());
 
   final NovelRepository _repo;
   final NovelBackupService _backupService;

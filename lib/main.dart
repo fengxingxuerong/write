@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
@@ -138,7 +138,9 @@ Future<String> _loadOrCreateMachineId(Directory supportDir) async {
   try {
     if (await file.exists()) {
       final String existing = (await file.readAsString()).trim();
-      if (existing.length >= 16) return existing;
+      if (existing.length >= 16) {
+        return existing;
+      }
     }
   } catch (_) {
     // 读取失败则重新生成。

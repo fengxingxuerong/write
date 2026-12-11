@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:novel_writer/core/constants/genre_presets.dart';
@@ -9,9 +9,8 @@ import 'package:novel_writer/core/theme/app_tokens.dart';
 
 /// WCAG 相对亮度（sRGB，8bit 近似）。
 double _luminance(Color c) {
-  double ch(double v) => v <= 0.03928
-      ? v / 12.92
-      : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  double ch(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
   return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
 }
 
@@ -47,8 +46,7 @@ void main() {
     test('编辑器字号有上下限，行高比正文更松', () {
       expect(AppTokens.editorFontMin, lessThan(AppTokens.editorFontDefault));
       expect(AppTokens.editorFontDefault, lessThan(AppTokens.editorFontMax));
-      expect(AppTokens.lineHeightEditor,
-          greaterThan(AppTokens.lineHeightBody));
+      expect(AppTokens.lineHeightEditor, greaterThan(AppTokens.lineHeightBody));
     });
   });
 
@@ -72,8 +70,10 @@ void main() {
       });
 
       test('$name：主按钮上的字可读', () {
-        expect(_contrast(ink.onPrimary, ink.primary),
-            greaterThanOrEqualTo(4.5));
+        expect(
+          _contrast(ink.onPrimary, ink.primary),
+          greaterThanOrEqualTo(4.5),
+        );
       });
 
       test('$name：卡片面与页面底能分出层次（但不靠阴影）', () {
@@ -91,10 +91,16 @@ void main() {
   group('题材色', () {
     test('每个内置题材都有专属色，不会掉回中性灰', () {
       for (final GenrePreset p in GenrePresets.all) {
-        expect(GenreColors.map.containsKey(p.key), isTrue,
-            reason: '题材 ${p.key}（${p.label}）缺色值');
-        expect(GenreColors.of(p.key), isNot(GenreColors.neutral),
-            reason: '题材 ${p.key} 掉回中性灰');
+        expect(
+          GenreColors.map.containsKey(p.key),
+          isTrue,
+          reason: '题材 ${p.key}（${p.label}）缺色值',
+        );
+        expect(
+          GenreColors.of(p.key),
+          isNot(GenreColors.neutral),
+          reason: '题材 ${p.key} 掉回中性灰',
+        );
       }
     });
 
@@ -112,13 +118,20 @@ void main() {
 
   group('主题装配', () {
     test('两套主题都把中文字体家族与回退链写进了文字样式', () {
-      for (final ThemeData theme in <ThemeData>[AppTheme.light, AppTheme.dark]) {
+      for (final ThemeData theme in <ThemeData>[
+        AppTheme.light,
+        AppTheme.dark,
+      ]) {
         expect(theme.useMaterial3, isTrue);
         expect(theme.textTheme.bodyLarge?.fontFamily, AppFonts.ui);
-        expect(theme.textTheme.bodyLarge?.fontFamilyFallback,
-            contains('PingFang SC'));
-        expect(theme.textTheme.bodyLarge?.fontFamilyFallback,
-            contains('Noto Sans CJK SC'));
+        expect(
+          theme.textTheme.bodyLarge?.fontFamilyFallback,
+          contains('PingFang SC'),
+        );
+        expect(
+          theme.textTheme.bodyLarge?.fontFamilyFallback,
+          contains('Noto Sans CJK SC'),
+        );
         // ThemeData 只在 textTheme 缺省时用 fontFamily 兜底；这里必须确认的是
         // 真实样式上带了家族，否则桌面端中文会掉进不可控的系统兜底。
         expect(theme.textTheme.titleMedium?.fontFamilyFallback, isNotNull);

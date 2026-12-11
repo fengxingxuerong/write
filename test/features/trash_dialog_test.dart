@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:novel_writer/features/project_list/trash_dialog.dart';
@@ -19,7 +19,9 @@ class _FakeTrash implements TrashStore {
 
   @override
   Future<List<TrashEntry>> list() async {
-    if (failList) throw StateError('磁盘不可用');
+    if (failList) {
+      throw StateError('磁盘不可用');
+    }
     return List<TrashEntry>.of(entries);
   }
 

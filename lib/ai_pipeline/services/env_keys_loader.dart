@@ -40,7 +40,8 @@ class EnvKeysLoader {
     if (explicit != null && explicit.isNotEmpty) {
       candidates.add(File(explicit));
     }
-    final List<String> roots = searchDirs ??
+    final List<String> roots =
+        searchDirs ??
         <String>[
           Directory.current.path,
           File(Platform.resolvedExecutable).parent.path,
@@ -51,11 +52,18 @@ class EnvKeysLoader {
     final Set<String> seen = <String>{};
     for (final File file in candidates) {
       try {
-        if (!seen.add(file.absolute.path)) continue;
-        if (!file.existsSync()) continue;
-        final Map<String, String> keys =
-            FixedWorkflowPreset.parseKeys(file.readAsStringSync());
-        if (keys.isNotEmpty) return keys;
+        if (!seen.add(file.absolute.path)) {
+          continue;
+        }
+        if (!file.existsSync()) {
+          continue;
+        }
+        final Map<String, String> keys = FixedWorkflowPreset.parseKeys(
+          file.readAsStringSync(),
+        );
+        if (keys.isNotEmpty) {
+          return keys;
+        }
       } catch (_) {
         // 坏文件 / 无权限：静默换下一个候选。
       }

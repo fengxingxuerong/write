@@ -86,8 +86,11 @@ Map<String, dynamic> _loadRules() {
   final File f = File(_rulesPath);
   // 用 expect 而不是 fail()：沿用本仓库既有用例的写法（flutter analyze 已验证），
   // 且文件缺失时 expect 立即抛出，后面的 readAsStringSync 不会执行。
-  expect(f.existsSync(), isTrue,
-      reason: '缺少 $_rulesPath —— 它是双端质检词表/阈值的唯一数据源，必须入库');
+  expect(
+    f.existsSync(),
+    isTrue,
+    reason: '缺少 $_rulesPath —— 它是双端质检词表/阈值的唯一数据源，必须入库',
+  );
   return json.decode(f.readAsStringSync()) as Map<String, dynamic>;
 }
 
@@ -97,8 +100,11 @@ Map<String, dynamic> _loadRules() {
 /// 手改生成物是文件头明令禁止的行为，但「禁止」不如「可检测」——这里把它变成可检测。
 Set<String> _declaredInGeneratedFile() {
   final File f = File(_generatedPath);
-  expect(f.existsSync(), isTrue,
-      reason: '缺少 $_generatedPath —— 请跑 python scripts/rules_codegen.py');
+  expect(
+    f.existsSync(),
+    isTrue,
+    reason: '缺少 $_generatedPath —— 请跑 python scripts/rules_codegen.py',
+  );
   final RegExp re = RegExp(
     r'static const (?:List<String>|Set<String>|int|double) (\w+) =',
   );
@@ -109,12 +115,13 @@ Set<String> _declaredInGeneratedFile() {
 }
 
 /// `Object`（List / Set）统一摊平成有序 `List<String>`。
-List<String> _flatten(Object v) => (v as Iterable<dynamic>).cast<String>().toList();
+List<String> _flatten(Object v) =>
+    (v as Iterable<dynamic>).cast<String>().toList();
 
 Set<String> _idsOf(Map<String, dynamic> rules, String section) => <String>{
-      for (final dynamic raw in rules[section] as List<dynamic>)
-        (raw as Map<String, dynamic>)['id'] as String,
-    };
+  for (final dynamic raw in rules[section] as List<dynamic>)
+    (raw as Map<String, dynamic>)['id'] as String,
+};
 
 void main() {
   test('生成物常量集合与 JSON 条目双向一致（防手改生成物 / 漏跑 codegen）', () {
@@ -123,13 +130,21 @@ void main() {
       ..._idsOf(_loadRules(), 'lists'),
       ..._idsOf(_loadRules(), 'scalars'),
     };
-    expect(declared.difference(ids), isEmpty,
-        reason: '生成物里有 JSON 未登记的常量（禁止手改 quality_rules.g.dart；'
-            '请先改 JSON 再跑 python scripts/rules_codegen.py）：'
-            '${(declared.difference(ids).toList()..sort()).join(', ')}');
-    expect(ids.difference(declared), isEmpty,
-        reason: 'JSON 有条目但生成物缺对应常量（漏跑 rules_codegen）：'
-            '${(ids.difference(declared).toList()..sort()).join(', ')}');
+    expect(
+      declared.difference(ids),
+      isEmpty,
+      reason:
+          '生成物里有 JSON 未登记的常量（禁止手改 quality_rules.g.dart；'
+          '请先改 JSON 再跑 python scripts/rules_codegen.py）：'
+          '${(declared.difference(ids).toList()..sort()).join(', ')}',
+    );
+    expect(
+      ids.difference(declared),
+      isEmpty,
+      reason:
+          'JSON 有条目但生成物缺对应常量（漏跑 rules_codegen）：'
+          '${(ids.difference(declared).toList()..sort()).join(', ')}',
+    );
   });
 
   test('词表：Dart 常量与 JSON 逐值、逐序一致', () {
@@ -137,23 +152,33 @@ void main() {
     for (final dynamic raw in rules['lists'] as List<dynamic>) {
       final Map<String, dynamic> item = raw as Map<String, dynamic>;
       final String id = item['id'] as String;
-      final List<String> values = (item['values'] as List<dynamic>).cast<String>();
-      expect(_dartLists.containsKey(id), isTrue,
-          reason: 'JSON 有词表 $id，但本测试未登记（补一行 '
-              "'$id': QualityRules.$id,）——漏登记会让本用例失败，属预期守卫");
+      final List<String> values = (item['values'] as List<dynamic>)
+          .cast<String>();
+      expect(
+        _dartLists.containsKey(id),
+        isTrue,
+        reason:
+            'JSON 有词表 $id，但本测试未登记（补一行 '
+            "'$id': QualityRules.$id,）——漏登记会让本用例失败，属预期守卫",
+      );
       final List<String> have = _flatten(_dartLists[id]!);
       if (item['kind'] == 'set') {
-        expect(have..sort(), values..sort(),
-            reason: '$id 与 JSON 不一致（集合，忽略顺序）');
+        expect(have..sort(), values..sort(), reason: '$id 与 JSON 不一致（集合，忽略顺序）');
       } else {
         // 顺序敏感：endingTriad 返回首个命中词，长词必须在短词之前。
         expect(have, values, reason: '$id 与 JSON 不一致（列表，顺序敏感）');
-        expect(values.toSet().length, values.length,
-            reason: '$id 内有重复项——命中数会被记两次，双端密度必然不同');
+        expect(
+          values.toSet().length,
+          values.length,
+          reason: '$id 内有重复项——命中数会被记两次，双端密度必然不同',
+        );
       }
     }
-    expect(_dartLists.keys.toSet().difference(_idsOf(rules, 'lists')), isEmpty,
-        reason: '本测试登记了 JSON 没有的词表（先改 JSON 再跑 rules_codegen）');
+    expect(
+      _dartLists.keys.toSet().difference(_idsOf(rules, 'lists')),
+      isEmpty,
+      reason: '本测试登记了 JSON 没有的词表（先改 JSON 再跑 rules_codegen）',
+    );
   });
 
   test('阈值：Dart 常量与 JSON 一致', () {
@@ -162,13 +187,23 @@ void main() {
       final Map<String, dynamic> item = raw as Map<String, dynamic>;
       final String id = item['id'] as String;
       final num expected = item['value'] as num;
-      expect(_dartScalars.containsKey(id), isTrue,
-          reason: 'JSON 有阈值 $id，但本测试未登记（补一行 '
-              "'$id': QualityRules.$id,）——漏登记会让本用例失败，属预期守卫");
-      expect(_dartScalars[id]!.toDouble(), expected.toDouble(),
-          reason: '$id 阈值与 JSON 不一致');
+      expect(
+        _dartScalars.containsKey(id),
+        isTrue,
+        reason:
+            'JSON 有阈值 $id，但本测试未登记（补一行 '
+            "'$id': QualityRules.$id,）——漏登记会让本用例失败，属预期守卫",
+      );
+      expect(
+        _dartScalars[id]!.toDouble(),
+        expected.toDouble(),
+        reason: '$id 阈值与 JSON 不一致',
+      );
     }
-    expect(_dartScalars.keys.toSet().difference(_idsOf(rules, 'scalars')), isEmpty,
-        reason: '本测试登记了 JSON 没有的阈值（先改 JSON 再跑 rules_codegen）');
+    expect(
+      _dartScalars.keys.toSet().difference(_idsOf(rules, 'scalars')),
+      isEmpty,
+      reason: '本测试登记了 JSON 没有的阈值（先改 JSON 再跑 rules_codegen）',
+    );
   });
 }

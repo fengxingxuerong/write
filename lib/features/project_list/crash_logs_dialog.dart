@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:novel_writer/core/crash_reporter.dart';
@@ -50,8 +50,9 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
   }
 
   Future<void> _loadConfig() async {
-    final CrashReporterConfig config =
-        loadCrashReporterConfigSync(widget.supportDir);
+    final CrashReporterConfig config = loadCrashReporterConfigSync(
+      widget.supportDir,
+    );
     if (mounted) setState(() => _config = config);
   }
 
@@ -59,8 +60,9 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
     final List<File> files = <File>[];
     try {
       if (widget.crashDir.existsSync()) {
-        for (final FileSystemEntity e
-            in widget.crashDir.listSync(followLinks: false)) {
+        for (final FileSystemEntity e in widget.crashDir.listSync(
+          followLinks: false,
+        )) {
           if (e is File && e.path.endsWith('.log')) {
             files.add(e);
           }
@@ -78,7 +80,9 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
 
   /// 上报单条日志；返回 true 表示成功。
   Future<bool> _reportFile(File file) async {
-    if (!_config.enabled) return false;
+    if (!_config.enabled) {
+      return false;
+    }
     setState(() {
       _reporting = true;
       _reportStatus = null;
@@ -96,7 +100,7 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
       );
       if (mounted) {
         setState(() {
-          _reportStatus = ok ? '✅ 上报成功' : '上报失败';  
+          _reportStatus = ok ? '✅ 上报成功' : '上报失败';
         });
       }
       return ok;
@@ -116,15 +120,18 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
       final File f = File(
         '${supportDir.path}${Platform.pathSeparator}machine_id',
       );
-      if (await f.exists()) return (await f.readAsString()).trim();
+      if (await f.exists()) {
+        return (await f.readAsString()).trim();
+      }
     } catch (_) {}
     return '';
   }
 
   /// 上报设置弹窗。
   Future<void> _showReportSettings() async {
-    final TextEditingController urlCtrl =
-        TextEditingController(text: _config.uploadUrl);
+    final TextEditingController urlCtrl = TextEditingController(
+      text: _config.uploadUrl,
+    );
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
@@ -167,8 +174,7 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
         }
         return;
       }
-      final CrashReporterConfig next =
-          CrashReporterConfig(uploadUrl: raw);
+      final CrashReporterConfig next = CrashReporterConfig(uploadUrl: raw);
       saveCrashReporterConfigSync(widget.supportDir, next);
       if (mounted) {
         setState(() {
@@ -242,7 +248,11 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
     return AlertDialog(
       title: Text('崩溃日志（${_files.length}）'),
       contentPadding: const EdgeInsets.fromLTRB(
-          AppTokens.s6, AppTokens.s4, AppTokens.s6, 0),
+        AppTokens.s6,
+        AppTokens.s4,
+        AppTokens.s6,
+        0,
+      ),
       content: SizedBox(
         width: 560,
         height: 420,
@@ -280,9 +290,7 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
                 ),
               ),
             if (_files.isEmpty)
-              const Expanded(
-                child: Center(child: Text('🎉 暂无崩溃日志，运行一切正常')),
-              )
+              const Expanded(child: Center(child: Text('🎉 暂无崩溃日志，运行一切正常')))
             else
               Expanded(
                 child: Row(
@@ -295,10 +303,9 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
                         itemCount: _files.length,
                         itemBuilder: (context, i) {
                           final File file = _files[i];
-                          final String name =
-                              file.uri.pathSegments.isNotEmpty
-                                  ? file.uri.pathSegments.last
-                                  : file.path;
+                          final String name = file.uri.pathSegments.isNotEmpty
+                              ? file.uri.pathSegments.last
+                              : file.path;
                           return ListTile(
                             dense: true,
                             title: Text(
@@ -322,9 +329,7 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
                     // 右：内容预览。
                     Expanded(
                       child: _selectedContent == null
-                          ? const Center(
-                              child: Text('点击左侧日志查看内容'),
-                            )
+                          ? const Center(child: Text('点击左侧日志查看内容'))
                           : SingleChildScrollView(
                               padding: const EdgeInsets.all(AppTokens.s2),
                               child: SelectableText(
@@ -344,10 +349,7 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
       ),
       actions: <Widget>[
         if (_files.isNotEmpty)
-          TextButton(
-            onPressed: _confirmClearAll,
-            child: const Text('全部清除'),
-          ),
+          TextButton(onPressed: _confirmClearAll, child: const Text('全部清除')),
         if (_selectedContent != null)
           TextButton(
             onPressed: () => _copySelected(_selectedContent!),
@@ -356,9 +358,7 @@ class _CrashLogsDialogState extends State<CrashLogsDialog> {
         // 上报设置（含已配置状态）。
         TextButton(
           onPressed: _showReportSettings,
-          child: Text(
-            _config.enabled ? '上报设置 ✓' : '上报设置',
-          ),
+          child: Text(_config.enabled ? '上报设置 ✓' : '上报设置'),
         ),
         // 上报当前选中的日志（未配置 URL 时点击提示）。
         if (_selectedContent != null)
@@ -397,12 +397,12 @@ Future<void> showCrashLogsDialog(
   try {
     crashDir.createSync(recursive: true);
   } catch (_) {}
-  if (!context.mounted) return;
+  if (!context.mounted) {
+    return;
+  }
   await showDialog<void>(
     context: context,
-    builder: (BuildContext ctx) => CrashLogsDialog(
-      crashDir: crashDir,
-      supportDir: supportDir,
-    ),
+    builder: (BuildContext ctx) =>
+        CrashLogsDialog(crashDir: crashDir, supportDir: supportDir),
   );
 }

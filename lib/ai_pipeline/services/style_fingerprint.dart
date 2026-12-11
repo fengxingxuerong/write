@@ -24,7 +24,8 @@ class StyleFingerprintQa {
   static const List<String> _aiAdverbs = QualityRules.aiAdverbs;
 
   /// 句首连接词（AI 爱用「然而/于是/随即」起句，真人少用）。
-  static const List<String> _sentenceConnectors = QualityRules.sentenceConnectors;
+  static const List<String> _sentenceConnectors =
+      QualityRules.sentenceConnectors;
 
   /// 句式层 AI 指纹·比喻强结构正则（与 Python METAPHOR_PAT 同口径）：
   /// 只抓明喻强结构（像X一样/似的/般、跟X似的、如同X一般）+ 比喻独词；
@@ -66,7 +67,9 @@ class StyleFingerprintQa {
 
   /// 对白占比（0~1）。
   static double dialogueRatioOf(String text) {
-    if (text.isEmpty) return 0.0;
+    if (text.isEmpty) {
+      return 0.0;
+    }
     final StringBuffer quoted = StringBuffer();
     for (final RegExpMatch m in _quotedText.allMatches(text)) {
       quoted.write(m.group(1));
@@ -78,8 +81,14 @@ class StyleFingerprintQa {
 
   /// 指纹项（不含 source），用于距离计算与展示。顺序与 Python 侧一致。
   static const List<String> styleFingerprintKeys = <String>[
-    'sent_len_mean', 'sent_len_cv', 'dialogue_ratio', 'para_len_mean',
-    'single_para_rate', 'de_density', 'adverb_density', 'connector_rate',
+    'sent_len_mean',
+    'sent_len_cv',
+    'dialogue_ratio',
+    'para_len_mean',
+    'single_para_rate',
+    'de_density',
+    'adverb_density',
+    'connector_rate',
     'metaphor_density',
   ];
 
@@ -108,7 +117,9 @@ class StyleFingerprintQa {
       'connector_rate': 0.0,
       'metaphor_density': 0.0,
     };
-    if (text.isEmpty) return zero;
+    if (text.isEmpty) {
+      return zero;
+    }
     final Map<String, dynamic> deep = deepAiMetrics(text);
     final List<int> lens = _splitSentences(text)
         .map((String s) => AppConstants.countWords(s))
@@ -121,7 +132,9 @@ class StyleFingerprintQa {
         .map((String p) => AppConstants.countWords(p))
         .where((int n) => n > 0)
         .toList();
-    if (lens.isEmpty || paraLens.isEmpty) return zero;
+    if (lens.isEmpty || paraLens.isEmpty) {
+      return zero;
+    }
     final Map<String, double> fp = styleFingerprintMetrics(text);
     double mean(List<int> xs) =>
         xs.fold<int>(0, (int a, int b) => a + b) / xs.length;
@@ -152,7 +165,9 @@ class StyleFingerprintQa {
     required String source,
   }) {
     final double words = fp['words'] ?? 0;
-    if (words <= 0) return '';
+    if (words <= 0) {
+      return '';
+    }
     double g(String k) => fp[k] ?? 0.0;
     return '\n【目标文风指纹（参考《$source》，共 ${words.round()} 字）'
         '——只学分布与节奏，禁止照抄其句子、情节与人名】\n'
@@ -189,8 +204,7 @@ class StyleFingerprintQa {
       final double y = b[k] ?? 0.0;
       sum += (x - y).abs() / math.max(x.abs(), math.max(y.abs(), 1e-9));
     }
-    return double.parse(
-        (sum / styleFingerprintKeys.length).toStringAsFixed(3));
+    return double.parse((sum / styleFingerprintKeys.length).toStringAsFixed(3));
   }
 
   /// 评审证据串：与参考文的文风距离分解（与 Python `style_ev_fragment` 同款注入）。
@@ -200,7 +214,9 @@ class StyleFingerprintQa {
     Map<String, double>? referenceFingerprint,
     String generated,
   ) {
-    if (referenceFingerprint == null) return '';
+    if (referenceFingerprint == null) {
+      return '';
+    }
     final Map<String, double> gen = styleFingerprint(generated);
     final double d = fingerprintDistance(referenceFingerprint, gen);
     double r(String k) => referenceFingerprint[k] ?? 0.0;
@@ -226,8 +242,9 @@ class StyleFingerprintQa {
     final int words = AppConstants.countWords(text);
     // 1) 比喻密度（每千字）
     final int metaphorHits = _metaphorPattern.allMatches(text).length;
-    final double metaphorDensity =
-        words > 0 ? metaphorHits / words * 1000 : 0.0;
+    final double metaphorDensity = words > 0
+        ? metaphorHits / words * 1000
+        : 0.0;
     // 2) 单句成段占比
     final List<String> paras = text
         .split('\n')
@@ -236,20 +253,28 @@ class StyleFingerprintQa {
         .toList();
     final double singleParaRate = paras.isEmpty
         ? 0.0
-        : paras.where((String p) => AppConstants.countWords(p) <= _singleParaMaxChars).length /
-            paras.length *
-            100;
+        : paras
+                  .where(
+                    (String p) =>
+                        AppConstants.countWords(p) <= _singleParaMaxChars,
+                  )
+                  .length /
+              paras.length *
+              100;
     // 3) 身体反应密度（每千字）
     int bodyHits = 0;
     for (final String w in _bodyReactionWords) {
       bodyHits += countOccurrences(text, w);
     }
-    final double bodyReactionDensity =
-        words > 0 ? bodyHits / words * 1000 : 0.0;
+    final double bodyReactionDensity = words > 0
+        ? bodyHits / words * 1000
+        : 0.0;
     return <String, double>{
       'metaphorDensity': double.parse(metaphorDensity.toStringAsFixed(2)),
       'singleParaRate': double.parse(singleParaRate.toStringAsFixed(1)),
-      'bodyReactionDensity': double.parse(bodyReactionDensity.toStringAsFixed(2)),
+      'bodyReactionDensity': double.parse(
+        bodyReactionDensity.toStringAsFixed(2),
+      ),
     };
   }
 
@@ -296,7 +321,8 @@ class StyleFingerprintQa {
     if (lens.length >= 3) {
       final double mean =
           lens.fold<int>(0, (int a, int b) => a + b) / lens.length;
-      final double variance = lens
+      final double variance =
+          lens
               .map((int n) {
                 final double d = n - mean;
                 return d * d;
@@ -317,8 +343,7 @@ class StyleFingerprintQa {
     for (final String w in _aiAdverbs) {
       advHits += countOccurrences(text, w);
     }
-    final double adverbDensity =
-        words > 0 ? advHits / words * 1000 : 0.0;
+    final double adverbDensity = words > 0 ? advHits / words * 1000 : 0.0;
 
     // 4) 句首连接词比例
     int connHits = 0;
@@ -332,8 +357,9 @@ class StyleFingerprintQa {
         }
       }
     }
-    final double connectorRate =
-        _splitSentences(text).isEmpty ? 0.0 : connHits / _splitSentences(text).length;
+    final double connectorRate = _splitSentences(text).isEmpty
+        ? 0.0
+        : connHits / _splitSentences(text).length;
 
     // 5) 句式指纹三项（≥2/3 超标 → 记 1 档，与 Python deep_ai_metrics 同口径）
     final Map<String, double> fp = styleFingerprintMetrics(text);
@@ -344,7 +370,8 @@ class StyleFingerprintQa {
     ].where((bool b) => b).length;
 
     // 综合档位（原四项各超标 +1；句式指纹 ≥2 项超标再 +1）
-    final int level = (cv < 0.55 ? 1 : 0) +
+    final int level =
+        (cv < 0.55 ? 1 : 0) +
         (deDensity > 4.0 ? 1 : 0) +
         (adverbDensity > 2.0 ? 1 : 0) +
         (connectorRate > 0.15 ? 1 : 0) +
@@ -364,7 +391,9 @@ class StyleFingerprintQa {
   /// AI 味深度告警（level>=3 时提示具体超标项，含句式指纹超标项）。
   static List<String> deepAiIssues(String text) {
     final Map<String, dynamic> m = deepAiMetrics(text);
-    if ((m['level'] as int) < 3) return const <String>[];
+    if ((m['level'] as int) < 3) {
+      return const <String>[];
+    }
     final List<String> issues = <String>[];
     if ((m['sentenceCv'] as double) < 0.55) {
       issues.add('句长过于均匀（CV=${m['sentenceCv']}，真人写作 >0.55）');
@@ -376,7 +405,9 @@ class StyleFingerprintQa {
       issues.add('叠词修饰偏多（${m['adverbDensity']}/千字，微微/轻轻/淡淡类）');
     }
     if ((m['connectorRate'] as double) > 0.15) {
-      issues.add('句首连接词偏多（${(m['connectorRate'] as double) * 100}% 句子以「然而/于是/随即」开头）');
+      issues.add(
+        '句首连接词偏多（${(m['connectorRate'] as double) * 100}% 句子以「然而/于是/随即」开头）',
+      );
     }
     // 句式指纹：≥2 项超标会推高 level，告警里列出具体项供定点修
     if ((m['metaphorDensity'] as double) > styleFpLimits['metaphorDensity']!) {
@@ -385,7 +416,8 @@ class StyleFingerprintQa {
     if ((m['singleParaRate'] as double) > styleFpLimits['singleParaRate']!) {
       issues.add('单句成段过密（${m['singleParaRate']}% 段落 ≤14 字，喘气段过频节奏机械）');
     }
-    if ((m['bodyReactionDensity'] as double) > styleFpLimits['bodyReactionDensity']!) {
+    if ((m['bodyReactionDensity'] as double) >
+        styleFpLimits['bodyReactionDensity']!) {
       issues.add('身体反应描写过密（${m['bodyReactionDensity']}/千字，发烫/发凉/嗓子发干类四件套）');
     }
     return issues;

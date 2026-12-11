@@ -12,7 +12,8 @@ import 'package:novel_writer/core/constants/app_constants.dart';
 /// 1. 在 State.initState 中调用 [initAutosave] 传入保存函数；
 /// 2. 文本变化时调用 [scheduleSave]；
 /// 3. 失焦 / dispose 时调用 [flushNow]。
-mixin AutosaveMixin<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
+mixin AutosaveMixin<T extends StatefulWidget>
+    on State<T>, WidgetsBindingObserver {
   Timer? _saveTimer;
   String? _pending;
   Future<void>? _saveInFlight;
@@ -39,7 +40,9 @@ mixin AutosaveMixin<T extends StatefulWidget> on State<T>, WidgetsBindingObserve
 
   /// 安排一次防抖保存。
   void scheduleSave(String content) {
-    if (_disposed) return;
+    if (_disposed) {
+      return;
+    }
     _pending = content;
     _saveTimer?.cancel();
     _saveTimer = Timer(
@@ -63,9 +66,13 @@ mixin AutosaveMixin<T extends StatefulWidget> on State<T>, WidgetsBindingObserve
         // 失败内容仍在 _pending 中，下面继续尝试一次。
       }
     }
-    if (_disposed && !allowDisposed) return;
+    if (_disposed && !allowDisposed) {
+      return;
+    }
     final String? content = _pending;
-    if (content == null || _saveFn == null) return;
+    if (content == null || _saveFn == null) {
+      return;
+    }
     final Future<void> save = _saveFn!(content);
     _saveInFlight = save;
     try {

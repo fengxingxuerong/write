@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
@@ -8,8 +8,7 @@ import 'package:novel_writer/core/theme/app_tokens.dart';
 /// 作为 mixin 混入 [ConsumerState]：提供查找/替换状态与全部操作，
 /// 宿主类持有正文 [TextEditingController]（[editorController]）与
 /// 保存/复查回调（[onApplyEdit]），其余依赖（敏感词复查）由宿主实现。
-mixin EditorSearchMixin<T extends ConsumerStatefulWidget>
-    on ConsumerState<T> {
+mixin EditorSearchMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 正文输入控制器（宿主提供）。
   TextEditingController get editorController;
 
@@ -54,7 +53,9 @@ mixin EditorSearchMixin<T extends ConsumerStatefulWidget>
 
   /// 跳到下一个/上一个匹配（循环）。
   void jumpMatch(int delta) {
-    if (matches.isEmpty) return;
+    if (matches.isEmpty) {
+      return;
+    }
     final int next = (matchIndex + delta + matches.length) % matches.length;
     setState(() {
       matchIndex = next;
@@ -64,7 +65,9 @@ mixin EditorSearchMixin<T extends ConsumerStatefulWidget>
 
   /// 替换当前匹配（保持选中下一个）。
   void replaceCurrent() {
-    if (matches.isEmpty) return;
+    if (matches.isEmpty) {
+      return;
+    }
     final Match m = matches[matchIndex];
     final String replacement = replaceCtrl.text;
     final TextEditingValue v = editorController.value;
@@ -92,12 +95,18 @@ mixin EditorSearchMixin<T extends ConsumerStatefulWidget>
   /// 全部替换。
   void replaceAll() {
     final String query = searchCtrl.text;
-    if (query.isEmpty) return;
+    if (query.isEmpty) {
+      return;
+    }
     final String replacement = replaceCtrl.text;
     final String text = editorController.text;
-    final String replaced =
-        text.replaceAll(RegExp(RegExp.escape(query)), replacement);
-    if (replaced == text) return;
+    final String replaced = text.replaceAll(
+      RegExp(RegExp.escape(query)),
+      replacement,
+    );
+    if (replaced == text) {
+      return;
+    }
     editorController.value = TextEditingValue(
       text: replaced,
       selection: const TextSelection.collapsed(offset: 0),
@@ -147,8 +156,10 @@ mixin EditorSearchMixin<T extends ConsumerStatefulWidget>
                         },
                       ),
               ),
-              style: AppFonts.text(Theme.of(context).colorScheme.onSurface,
-                  size: 13),
+              style: AppFonts.text(
+                Theme.of(context).colorScheme.onSurface,
+                size: 13,
+              ),
               onChanged: (v) {
                 setState(() => matchIndex = 0);
                 doSearch(v);
@@ -166,8 +177,9 @@ mixin EditorSearchMixin<T extends ConsumerStatefulWidget>
                   : (searchCtrl.text.isEmpty ? '' : '0 / 0'),
               textAlign: TextAlign.center,
               style: AppFonts.text(
-                  Theme.of(context).colorScheme.onSurfaceVariant,
-                  size: 12),
+                Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 12,
+              ),
             ),
           ),
           IconButton(

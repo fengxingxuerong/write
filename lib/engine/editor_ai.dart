@@ -19,7 +19,7 @@ import 'package:novel_writer/models/llm_config.dart';
 /// - 内置请求去重：同一秒内完全相同的 system+user 不重复请求（缓存最近 1 次结果）。
 /// - 分级超时：轻操作（polish/rewrite）3 分钟，轻量查询 30 秒。
 class EditorAi {
-/// 构造助手。
+  /// 构造助手。
   ///
   /// [chatClient] 可注入测试替身；为 null 时懒创建真实 [LlmChatClient]。
   EditorAi({
@@ -37,7 +37,8 @@ class EditorAi {
   /// 单例客户端（懒加载；减少 TCP 连接重建）。
   LlmChatClient? _client;
 
-  LlmChatClient get _llmClient => _client ??= LlmChatClient(config: config, timeout: timeout);
+  LlmChatClient get _llmClient =>
+      _client ??= LlmChatClient(config: config, timeout: timeout);
 
   /// 续写：在 [text] 末尾追加一段新内容。
   ///
@@ -54,9 +55,9 @@ class EditorAi {
   }) async {
     final String trimmed = text.trimRight();
     final String input = trimmed.characters.length > maxContextChars
-        ? trimmed.characters.skip(
-            trimmed.characters.length - maxContextChars,
-          ).toString()
+        ? trimmed.characters
+              .skip(trimmed.characters.length - maxContextChars)
+              .toString()
         : trimmed;
 
     final StringBuffer sys = StringBuffer();
@@ -101,7 +102,8 @@ class EditorAi {
   /// 规则基于原文重写全文（不丢内容）；如原文字数超限则只修改指定区域。
   /// 返回修改后的完整正文。
   /// [characters] 可选：提供角色说话风格，让重写对话更贴人设。
-  Future<String> rewrite({    required String text,
+  Future<String> rewrite({
+    required String text,
     required String instruction,
     String? genre,
     String? tone,
@@ -167,8 +169,9 @@ class EditorAi {
     List<Character> characters = const <Character>[],
   }) async {
     // 没有硬伤时不调用 LLM，直接返回原文
-    if (qualityReport.hardViolations.isEmpty) return text.trim();
-
+    if (qualityReport.hardViolations.isEmpty) {
+      return text.trim();
+    }
     final StringBuffer instruction = StringBuffer();
     instruction.writeln('以下片段在原文中被识别为典型AI腔/老套描写/空泛总结，请逐处替换：');
     instruction.writeln('- 不要复述或保留这些表达，用具体细节/动作/对话替代；');
@@ -186,8 +189,10 @@ class EditorAi {
     instruction.writeln();
     instruction.writeln('通用要求：');
     instruction.writeln('- 全文「仿佛/似乎/宛如」合计不超过 2 次；');
-    instruction.writeln('- 删除万能身体反应（深吸一口气、心跳加速、身体僵硬…）的直陈，'
-        '改为具体的微表情/动作/物件细节；');
+    instruction.writeln(
+      '- 删除万能身体反应（深吸一口气、心跳加速、身体僵硬…）的直陈，'
+      '改为具体的微表情/动作/物件细节；',
+    );
     instruction.writeln('- 删除空泛总结句（命运的车轮、人生的轨迹…），用具体情节推进替代；');
     instruction.writeln('- 保留所有情节信息与人物弧光，不要增删场景。');
 
@@ -219,9 +224,9 @@ class EditorAi {
   }) async {
     final String trimmed = text.trimRight();
     final String input = trimmed.characters.length > maxContextChars
-        ? trimmed.characters.skip(
-            trimmed.characters.length - maxContextChars,
-          ).toString()
+        ? trimmed.characters
+              .skip(trimmed.characters.length - maxContextChars)
+              .toString()
         : trimmed;
 
     final StringBuffer sys = StringBuffer();
@@ -235,7 +240,9 @@ class EditorAi {
     sys.writeln();
     sys.writeln('要求：');
     sys.writeln('- 只输出一个 JSON 数组，不要输出任何其他内容、不要 Markdown 代码块；');
-    sys.writeln('- 每个元素：{"type": "错别字|病句|逻辑矛盾|重复啰嗦", "original": "原文片段", "suggestion": "修正建议", "reason": "问题说明"}；');
+    sys.writeln(
+      '- 每个元素：{"type": "错别字|病句|逻辑矛盾|重复啰嗦", "original": "原文片段", "suggestion": "修正建议", "reason": "问题说明"}；',
+    );
     sys.writeln('- original 必须是正文里出现过的原文片段（逐字一致）；');
     sys.writeln('- 没有问题时输出空数组 []；');
     sys.writeln('- 最多列出 8 个最值得修正的问题。');
@@ -267,16 +274,18 @@ class EditorAi {
       return <ProofreadIssue>[];
     }
     try {
-      final List<dynamic> list = jsonDecode(cleaned.substring(start, end + 1))
-          as List<dynamic>;
+      final List<dynamic> list =
+          jsonDecode(cleaned.substring(start, end + 1)) as List<dynamic>;
       return list
           .whereType<Map<String, dynamic>>()
-          .map((e) => ProofreadIssue(
-                type: (e['type'] as String?) ?? '问题',
-                original: (e['original'] as String?) ?? '',
-                suggestion: (e['suggestion'] as String?) ?? '',
-                reason: (e['reason'] as String?) ?? '',
-              ))
+          .map(
+            (e) => ProofreadIssue(
+              type: (e['type'] as String?) ?? '问题',
+              original: (e['original'] as String?) ?? '',
+              suggestion: (e['suggestion'] as String?) ?? '',
+              reason: (e['reason'] as String?) ?? '',
+            ),
+          )
           .where((e) => e.original.isNotEmpty || e.reason.isNotEmpty)
           .toList();
     } catch (_) {
@@ -285,11 +294,13 @@ class EditorAi {
   }
 
   /// 向 user prompt 追加角色说话风格块（仅非空风格的角色）。
-  void _appendDialogueStyles(
-      StringBuffer user, List<Character> characters) {
-    final List<Character> styled =
-        characters.where((c) => c.dialogueStyle.trim().isNotEmpty).toList();
-    if (styled.isEmpty) return;
+  void _appendDialogueStyles(StringBuffer user, List<Character> characters) {
+    final List<Character> styled = characters
+        .where((c) => c.dialogueStyle.trim().isNotEmpty)
+        .toList();
+    if (styled.isEmpty) {
+      return;
+    }
     user.writeln();
     user.writeln('【角色说话风格（对话必须严格贴合）】');
     for (final c in styled) {
@@ -321,7 +332,8 @@ class EditorAi {
     final DateTime now = DateTime.now();
     // 清理过期缓存
     _requestCache.removeWhere(
-        (k, v) => now.difference(v.timestamp) > _requestCacheWindow);
+      (k, v) => now.difference(v.timestamp) > _requestCacheWindow,
+    );
     // 命中进行中的请求 → 共享结果
     final existing = _requestCache[key];
     if (existing != null &&
@@ -338,10 +350,14 @@ class EditorAi {
   Future<String> _performChat(String system, String user) async {
     final LlmChatClient client = _llmClient;
     try {
-      final LlmChatResult res =
-          await client.chat(system, user).timeout(timeout, onTimeout: () {
-        throw const EngineException('AI 请求超时，请重试');
-      });
+      final LlmChatResult res = await client
+          .chat(system, user)
+          .timeout(
+            timeout,
+            onTimeout: () {
+              throw const EngineException('AI 请求超时，请重试');
+            },
+          );
       final String content = res.content.trim();
       if (content.isEmpty) {
         throw const EngineException('AI 未返回内容，请重试');
@@ -406,8 +422,7 @@ class ProofreadResult {
   ///
   /// 每条按 original -> suggestion 替换首个出现处；
   /// 跳过空 original / 空 suggestion 的条目；无问题时返回原文。
-  factory ProofreadResult.applyFixes(
-      String text, List<ProofreadIssue> issues) {
+  factory ProofreadResult.applyFixes(String text, List<ProofreadIssue> issues) {
     String revised = text;
     for (final ProofreadIssue issue in issues) {
       if (issue.original.isEmpty ||

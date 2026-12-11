@@ -40,20 +40,24 @@ class StyleRef {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'source': source,
-        'fingerprint': fingerprint,
-        'savedAt': savedAt.toIso8601String(),
-      };
+    'source': source,
+    'fingerprint': fingerprint,
+    'savedAt': savedAt.toIso8601String(),
+  };
 
   /// 反序列化；坏数据（缺键/类型错）一律返回 null。
   ///
   /// **不让一份脏数据毁掉整个项目的加载**——项目 JSON 是单文件聚合根，任一子结构
   /// 解析抛异常都会导致整本打不开。
   static StyleRef? tryFromJson(Object? raw) {
-    if (raw is! Map) return null;
+    if (raw is! Map) {
+      return null;
+    }
     final Object? src = raw['source'];
     final Object? fp = raw['fingerprint'];
-    if (src is! String || fp is! Map) return null;
+    if (src is! String || fp is! Map) {
+      return null;
+    }
     final Map<String, double> out = <String, double>{};
     fp.forEach((Object? k, Object? v) {
       if (k is String && v is num) out[k] = v.toDouble();

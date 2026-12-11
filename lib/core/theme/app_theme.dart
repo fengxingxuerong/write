@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 
@@ -21,30 +21,32 @@ class AppTheme {
     // 键盘 Tab 到哪却什么都看不出来。
     final WidgetStateProperty<Color> stateOverlay =
         WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
-      if (states.contains(WidgetState.pressed)) {
-        return ink.ink.withValues(alpha: isDark ? 0.16 : 0.10);
-      }
-      if (states.contains(WidgetState.focused)) {
-        return ink.primary.withValues(alpha: isDark ? 0.24 : 0.15);
-      }
-      if (states.contains(WidgetState.hovered)) return ink.hoverTint;
-      return Colors.transparent;
-    });
+          if (states.contains(WidgetState.pressed)) {
+            return ink.ink.withValues(alpha: isDark ? 0.16 : 0.10);
+          }
+          if (states.contains(WidgetState.focused)) {
+            return ink.primary.withValues(alpha: isDark ? 0.24 : 0.15);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return ink.hoverTint;
+          }
+          return Colors.transparent;
+        });
 
     // 实心按钮叠的是白色（它的底是主色）。
     final WidgetStateProperty<Color> filledOverlay =
         WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
-      if (states.contains(WidgetState.pressed)) {
-        return Colors.white.withValues(alpha: isDark ? 0.24 : 0.28);
-      }
-      if (states.contains(WidgetState.focused)) {
-        return Colors.white.withValues(alpha: 0.12);
-      }
-      if (states.contains(WidgetState.hovered)) {
-        return Colors.white.withValues(alpha: isDark ? 0.14 : 0.16);
-      }
-      return Colors.transparent;
-    });
+          if (states.contains(WidgetState.pressed)) {
+            return Colors.white.withValues(alpha: isDark ? 0.24 : 0.28);
+          }
+          if (states.contains(WidgetState.focused)) {
+            return Colors.white.withValues(alpha: 0.12);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return Colors.white.withValues(alpha: isDark ? 0.14 : 0.16);
+          }
+          return Colors.transparent;
+        });
 
     final ColorScheme scheme = ColorScheme(
       brightness: isDark ? Brightness.dark : Brightness.light,
@@ -128,11 +130,19 @@ class AppTheme {
         alignment: Alignment.center,
         insetPadding: const EdgeInsets.all(AppTokens.s8),
         titleTextStyle: AppFonts.text(
-            ink.ink, size: 17.5, weight: FontWeight.w600, height: 1.4),
+          ink.ink,
+          size: 17.5,
+          weight: FontWeight.w600,
+          height: 1.4,
+        ),
         contentTextStyle: AppFonts.text(ink.inkSoft, size: 14, height: 1.65),
         iconColor: ink.primary,
         actionsPadding: const EdgeInsets.fromLTRB(
-            AppTokens.s3, 0, AppTokens.s4, AppTokens.s4),
+          AppTokens.s3,
+          0,
+          AppTokens.s4,
+          AppTokens.s4,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: AppTokens.radiusDialog,
           side: BorderSide(color: ink.border, width: AppTokens.cardBorder),
@@ -143,7 +153,9 @@ class AppTheme {
         fillColor: ink.surfaceRaised,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.s3, vertical: 11),
+          horizontal: AppTokens.s3,
+          vertical: 11,
+        ),
         hintStyle: AppFonts.text(ink.inkFaint, size: 14, height: 1.4),
         labelStyle: AppFonts.text(ink.inkSoft, size: 13, height: 1.4),
         floatingLabelStyle: AppFonts.text(
@@ -171,16 +183,25 @@ class AppTheme {
           shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
           elevation: const WidgetStatePropertyAll<double>(0),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-              EdgeInsets.symmetric(horizontal: AppTokens.s4)),
+            EdgeInsets.symmetric(horizontal: AppTokens.s4),
+          ),
           minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 40)),
-          maximumSize:
-              const WidgetStatePropertyAll<Size>(Size(double.infinity, 48)),
+          maximumSize: const WidgetStatePropertyAll<Size>(
+            Size(double.infinity, 48),
+          ),
           textStyle: WidgetStatePropertyAll<TextStyle?>(
-            AppFonts.text(ink.onPrimary, size: 14, weight: FontWeight.w600, height: 1.2),
+            AppFonts.text(
+              ink.onPrimary,
+              size: 14,
+              weight: FontWeight.w600,
+              height: 1.2,
+            ),
           ),
           shape: const WidgetStatePropertyAll<OutlinedBorder>(
-              RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)))),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+            ),
+          ),
           overlayColor: filledOverlay,
         ),
       ),
@@ -188,20 +209,30 @@ class AppTheme {
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll<Color>(ink.ink),
           backgroundColor: WidgetStatePropertyAll<Color>(
-              ink.surface.withValues(alpha: 0.6)),
+            ink.surface.withValues(alpha: 0.6),
+          ),
           side: WidgetStatePropertyAll<BorderSide>(
-              BorderSide(color: ink.border, width: AppTokens.cardBorder)),
+            BorderSide(color: ink.border, width: AppTokens.cardBorder),
+          ),
           shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
           elevation: const WidgetStatePropertyAll<double>(0),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-              EdgeInsets.symmetric(horizontal: AppTokens.s4)),
+            EdgeInsets.symmetric(horizontal: AppTokens.s4),
+          ),
           minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 40)),
           textStyle: WidgetStatePropertyAll<TextStyle?>(
-            AppFonts.text(ink.ink, size: 14, weight: FontWeight.w500, height: 1.2),
+            AppFonts.text(
+              ink.ink,
+              size: 14,
+              weight: FontWeight.w500,
+              height: 1.2,
+            ),
           ),
           shape: const WidgetStatePropertyAll<OutlinedBorder>(
-              RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)))),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+            ),
+          ),
           overlayColor: stateOverlay,
         ),
       ),
@@ -209,16 +240,24 @@ class AppTheme {
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll<Color>(ink.primary),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-              EdgeInsets.symmetric(horizontal: AppTokens.s3)),
+            EdgeInsets.symmetric(horizontal: AppTokens.s3),
+          ),
           minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 36)),
           shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
           elevation: const WidgetStatePropertyAll<double>(0),
           textStyle: WidgetStatePropertyAll<TextStyle?>(
-            AppFonts.text(ink.primary, size: 14, weight: FontWeight.w500, height: 1.2),
+            AppFonts.text(
+              ink.primary,
+              size: 14,
+              weight: FontWeight.w500,
+              height: 1.2,
+            ),
           ),
           shape: const WidgetStatePropertyAll<OutlinedBorder>(
-              RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)))),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+            ),
+          ),
           overlayColor: stateOverlay,
         ),
       ),
@@ -228,14 +267,17 @@ class AppTheme {
           iconSize: const WidgetStatePropertyAll<double>(20),
           minimumSize: const WidgetStatePropertyAll<Size>(Size(36, 36)),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-              EdgeInsets.all(AppTokens.s2)),
+            EdgeInsets.all(AppTokens.s2),
+          ),
           visualDensity: VisualDensity.compact,
           shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
           elevation: const WidgetStatePropertyAll<double>(0),
           overlayColor: stateOverlay,
           shape: const WidgetStatePropertyAll<OutlinedBorder>(
-              RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)))),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+            ),
+          ),
         ),
       ),
       listTileTheme: ListTileThemeData(
@@ -244,15 +286,21 @@ class AppTheme {
         selectedColor: ink.primary,
         selectedTileColor: ink.selectTint,
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2))),
+          borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+        ),
         contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.s3, vertical: 2),
+          horizontal: AppTokens.s3,
+          vertical: 2,
+        ),
         minLeadingWidth: AppTokens.s3,
         horizontalTitleGap: AppTokens.s3,
         titleTextStyle: AppFonts.text(ink.ink, size: 14.5, height: 1.4),
         subtitleTextStyle: AppFonts.text(ink.inkSoft, size: 12.5, height: 1.4),
-        leadingAndTrailingTextStyle:
-            AppFonts.text(ink.inkFaint, size: 12, height: 1.4),
+        leadingAndTrailingTextStyle: AppFonts.text(
+          ink.inkFaint,
+          size: 12,
+          height: 1.4,
+        ),
         visualDensity: VisualDensity.compact,
         minTileHeight: 44,
       ),
@@ -274,10 +322,14 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: AppTokens.s2),
         labelPadding: const EdgeInsets.symmetric(horizontal: AppTokens.s1),
         labelStyle: AppFonts.text(ink.inkSoft, size: 12.5, height: 1.4),
-        secondaryLabelStyle:
-            AppFonts.text(ink.primary, size: 12.5, height: 1.4),
+        secondaryLabelStyle: AppFonts.text(
+          ink.primary,
+          size: 12.5,
+          height: 1.4,
+        ),
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2))),
+          borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+        ),
         side: BorderSide(color: ink.border, width: AppTokens.hairline),
         showCheckmark: false,
       ),
@@ -287,7 +339,11 @@ class AppTheme {
         indicatorColor: ink.primary,
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.label,
-        labelStyle: AppFonts.text(ink.primary, size: 14, weight: FontWeight.w600),
+        labelStyle: AppFonts.text(
+          ink.primary,
+          size: 14,
+          weight: FontWeight.w600,
+        ),
         unselectedLabelStyle: AppFonts.text(ink.inkSoft, size: 14),
         overlayColor: WidgetStatePropertyAll<Color>(ink.hoverTint),
         tabAlignment: TabAlignment.start,
@@ -331,16 +387,20 @@ class AppTheme {
                 : Colors.transparent,
           ),
           side: WidgetStatePropertyAll<BorderSide>(
-              BorderSide(color: ink.border, width: AppTokens.cardBorder)),
+            BorderSide(color: ink.border, width: AppTokens.cardBorder),
+          ),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-              EdgeInsets.symmetric(horizontal: AppTokens.s3)),
+            EdgeInsets.symmetric(horizontal: AppTokens.s3),
+          ),
           minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 36)),
           textStyle: WidgetStatePropertyAll<TextStyle?>(
             AppFonts.text(ink.inkSoft, size: 13, weight: FontWeight.w500),
           ),
           shape: const WidgetStatePropertyAll<OutlinedBorder>(
-              RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)))),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+            ),
+          ),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -352,7 +412,8 @@ class AppTheme {
         iconColor: ink.inkSoft,
         textStyle: AppFonts.text(ink.ink, size: 13.5, height: 1.5),
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2))),
+          borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+        ),
         menuPadding: const EdgeInsets.symmetric(vertical: AppTokens.s2),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -368,8 +429,11 @@ class AppTheme {
         overlayColor: ink.selectTint,
         trackHeight: 4,
         valueIndicatorColor: ink.ink,
-        valueIndicatorTextStyle:
-            AppFonts.text(ink.paper, size: 12, weight: FontWeight.w600),
+        valueIndicatorTextStyle: AppFonts.text(
+          ink.paper,
+          size: 12,
+          weight: FontWeight.w600,
+        ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color>(
@@ -378,21 +442,20 @@ class AppTheme {
               : (isDark ? ink.inkFaint : Colors.white),
         ),
         trackColor: WidgetStateProperty.resolveWith<Color>(
-          (Set<WidgetState> states) => states.contains(WidgetState.selected)
-              ? ink.primary
-              : ink.divider,
+          (Set<WidgetState> states) =>
+              states.contains(WidgetState.selected) ? ink.primary : ink.divider,
         ),
-        trackOutlineColor:
-            WidgetStatePropertyAll<Color>(isDark
-                ? Colors.transparent
-                : ink.inkFaint.withValues(alpha: 0.4)),
+        trackOutlineColor: WidgetStatePropertyAll<Color>(
+          isDark ? Colors.transparent : ink.inkFaint.withValues(alpha: 0.4),
+        ),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStatePropertyAll<Color>(ink.primary),
         checkColor: const WidgetStatePropertyAll<Color>(Colors.white),
         side: BorderSide(color: ink.inkFaint, width: 1.4),
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppTokens.r1))),
+          borderRadius: BorderRadius.all(Radius.circular(AppTokens.r1)),
+        ),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStatePropertyAll<Color>(ink.primary),
@@ -400,8 +463,9 @@ class AppTheme {
       scrollbarTheme: ScrollbarThemeData(
         radius: const Radius.circular(AppTokens.r2),
         thumbColor: WidgetStateProperty.resolveWith<Color>(
-          (Set<WidgetState> states) => ink.inkFaint
-              .withValues(alpha: states.contains(WidgetState.hovered) ? 0.55 : 0.28),
+          (Set<WidgetState> states) => ink.inkFaint.withValues(
+            alpha: states.contains(WidgetState.hovered) ? 0.55 : 0.28,
+          ),
         ),
         trackColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
         crossAxisMargin: 3,
@@ -414,21 +478,23 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: ink.ink,
-        contentTextStyle:
-            AppFonts.text(ink.paper, size: 13.5, height: 1.5),
+        contentTextStyle: AppFonts.text(ink.paper, size: 13.5, height: 1.5),
         actionTextColor: isDark ? ink.primary : ink.surfaceRaised,
         elevation: 0,
         showCloseIcon: false,
         insetPadding: const EdgeInsets.all(AppTokens.s4),
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2))),
+          borderRadius: BorderRadius.all(Radius.circular(AppTokens.r2)),
+        ),
       ),
       tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(milliseconds: 380),
         exitDuration: AppTokens.fast,
         preferBelow: false,
         padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.s2, vertical: AppTokens.s1),
+          horizontal: AppTokens.s2,
+          vertical: AppTokens.s1,
+        ),
         decoration: BoxDecoration(
           color: ink.ink,
           borderRadius: const BorderRadius.all(Radius.circular(AppTokens.r1)),
@@ -444,7 +510,8 @@ class AppTheme {
         dragHandleColor: ink.inkFaint.withValues(alpha: 0.5),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppTokens.r4)),
+            top: Radius.circular(AppTokens.r4),
+          ),
         ),
       ),
       textSelectionTheme: TextSelectionThemeData(
@@ -456,13 +523,16 @@ class AppTheme {
       menuTheme: MenuThemeData(
         style: MenuStyle(
           backgroundColor: WidgetStatePropertyAll<Color>(ink.surfaceRaised),
-          surfaceTintColor:
-              const WidgetStatePropertyAll<Color>(Colors.transparent),
+          surfaceTintColor: const WidgetStatePropertyAll<Color>(
+            Colors.transparent,
+          ),
           elevation: const WidgetStatePropertyAll<double>(8),
           shadowColor: WidgetStatePropertyAll<Color>(
-              ink.ink.withValues(alpha: isDark ? 0.50 : 0.14)),
+            ink.ink.withValues(alpha: isDark ? 0.50 : 0.14),
+          ),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-              EdgeInsets.symmetric(vertical: AppTokens.s1)),
+            EdgeInsets.symmetric(vertical: AppTokens.s1),
+          ),
           shape: WidgetStatePropertyAll<OutlinedBorder>(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTokens.r3),
@@ -475,8 +545,9 @@ class AppTheme {
         textStyle: AppFonts.text(ink.ink, size: 13.5, height: 1.5),
         menuStyle: MenuStyle(
           backgroundColor: WidgetStatePropertyAll<Color>(ink.surfaceRaised),
-          surfaceTintColor:
-              const WidgetStatePropertyAll<Color>(Colors.transparent),
+          surfaceTintColor: const WidgetStatePropertyAll<Color>(
+            Colors.transparent,
+          ),
           shape: WidgetStatePropertyAll<OutlinedBorder>(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTokens.r3),
@@ -509,8 +580,11 @@ class AppTheme {
         minWidth: 68,
         selectedIconTheme: IconThemeData(color: ink.primary, size: 20),
         unselectedIconTheme: IconThemeData(color: ink.inkSoft, size: 20),
-        selectedLabelTextStyle:
-            AppFonts.text(ink.primary, size: 12, weight: FontWeight.w600),
+        selectedLabelTextStyle: AppFonts.text(
+          ink.primary,
+          size: 12,
+          weight: FontWeight.w600,
+        ),
         unselectedLabelTextStyle: AppFonts.text(ink.inkSoft, size: 12),
       ),
     );
@@ -532,31 +606,64 @@ class AppTheme {
       double height = 1.6,
       Color? color,
       bool serifFace = false,
-    }) =>
-        AppFonts.text(
-          color ?? ink.ink,
-          size: size,
-          weight: weight,
-          height: height,
-          serifFace: serifFace,
-        );
+    }) => AppFonts.text(
+      color ?? ink.ink,
+      size: size,
+      weight: weight,
+      height: height,
+      serifFace: serifFace,
+    );
 
     return TextTheme(
-      displayLarge: st(34, weight: FontWeight.w700, height: 1.25, serifFace: true),
-      displayMedium: st(30, weight: FontWeight.w700, height: 1.28, serifFace: true),
-      displaySmall: st(26, weight: FontWeight.w700, height: 1.3, serifFace: true),
+      displayLarge: st(
+        34,
+        weight: FontWeight.w700,
+        height: 1.25,
+        serifFace: true,
+      ),
+      displayMedium: st(
+        30,
+        weight: FontWeight.w700,
+        height: 1.28,
+        serifFace: true,
+      ),
+      displaySmall: st(
+        26,
+        weight: FontWeight.w700,
+        height: 1.3,
+        serifFace: true,
+      ),
       headlineLarge: st(24, weight: FontWeight.w700, height: 1.35),
       headlineMedium: st(21, weight: FontWeight.w600, height: 1.4),
       headlineSmall: st(18.5, weight: FontWeight.w600, height: 1.45),
       titleLarge: st(16.5, weight: FontWeight.w600, height: 1.45),
       titleMedium: st(14.5, weight: FontWeight.w600, height: 1.45),
-      titleSmall: st(13, weight: FontWeight.w600, height: 1.45, color: ink.inkSoft),
+      titleSmall: st(
+        13,
+        weight: FontWeight.w600,
+        height: 1.45,
+        color: ink.inkSoft,
+      ),
       bodyLarge: st(15, height: AppTokens.lineHeightBody),
-      bodyMedium: st(13.5, height: AppTokens.lineHeightBody, color: ink.inkSoft),
+      bodyMedium: st(
+        13.5,
+        height: AppTokens.lineHeightBody,
+        color: ink.inkSoft,
+      ),
       bodySmall: st(12.5, height: 1.55, color: ink.inkSoft),
       labelLarge: st(13.5, weight: FontWeight.w600, height: 1.3),
-      labelMedium: st(12.5, weight: FontWeight.w500, height: 1.3, color: ink.inkSoft),
-      labelSmall: st(11.5, weight: FontWeight.w500, height: 1.3, color: ink.inkFaint),
+      labelMedium: st(
+        12.5,
+        weight: FontWeight.w500,
+        height: 1.3,
+        color: ink.inkSoft,
+      ),
+      labelSmall: st(
+        11.5,
+        weight: FontWeight.w500,
+        height: 1.3,
+        color: ink.inkFaint,
+      ),
     );
   }
 }

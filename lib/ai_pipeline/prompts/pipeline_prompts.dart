@@ -656,9 +656,13 @@ String factFixPrompt(
   final StringBuffer items = StringBuffer();
   int n = 0;
   for (final FabricationSpec fb in fabrications) {
-    if (n >= 8) break;
+    if (n >= 8) {
+      break;
+    }
     final String claim = fb.claim.trim();
-    if (claim.isEmpty) continue;
+    if (claim.isEmpty) {
+      continue;
+    }
     items.writeln(
       '- [${fb.typeLabel}] 断言「$claim」｜核查依据：'
       '${fb.evidence.trim().isEmpty ? '台账/前文无据' : fb.evidence.trim()}',

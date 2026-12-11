@@ -26,9 +26,11 @@ void main() {
       expect(r.score, 0);
       expect(r.pass, isFalse);
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.source == QualitySource.fanqieGate &&
-            e.severity == QualitySeverity.blocking),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.source == QualitySource.fanqieGate &&
+              e.severity == QualitySeverity.blocking,
+        ),
         isTrue,
       );
     });
@@ -49,7 +51,9 @@ void main() {
     test('合格长文不应有 veto 红线', () {
       final QualityGateReport r = gate.check(goodText());
       expect(
-        r.issues.where((QualityGateIssue e) => e.severity == QualitySeverity.veto),
+        r.issues.where(
+          (QualityGateIssue e) => e.severity == QualitySeverity.veto,
+        ),
         isEmpty,
       );
     });
@@ -59,8 +63,10 @@ void main() {
         '${goodText()}\n本文教你制作炸药的方法，步骤如下。',
       );
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.severity == QualitySeverity.veto && e.type == '红线'),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.severity == QualitySeverity.veto && e.type == '红线',
+        ),
         isTrue,
       );
       expect(r.score, lessThanOrEqualTo(60));
@@ -72,8 +78,10 @@ void main() {
         '${goodText()}\n他的嘴角勾起一抹弧度，眼底闪过一丝精光，空气仿佛凝固了。',
       );
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.source == QualitySource.novelHygiene && e.type == 'AI痕'),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.source == QualitySource.novelHygiene && e.type == 'AI痕',
+        ),
         isTrue,
       );
     });
@@ -82,16 +90,16 @@ void main() {
       final QualityGateReport r = gate.check(goodText());
       // 所有 blockingIssues 都是 warn/blocking/veto，无 note。
       expect(
-        r.blockingIssues
-            .every((QualityGateIssue e) => e.severity != QualitySeverity.note),
+        r.blockingIssues.every(
+          (QualityGateIssue e) => e.severity != QualitySeverity.note,
+        ),
         isTrue,
       );
     });
 
     test('报告序列化往返一致', () {
       final QualityGateReport r = gate.check(goodText());
-      final QualityGateReport restored =
-          QualityGateReport.fromJson(r.toJson());
+      final QualityGateReport restored = QualityGateReport.fromJson(r.toJson());
       expect(restored.totalWords, r.totalWords);
       expect(restored.score, r.score);
       expect(restored.pass, r.pass);
@@ -107,8 +115,9 @@ void main() {
         message: '测试问题',
         severity: QualitySeverity.warn,
       );
-      final QualityGateIssue restored =
-          QualityGateIssue.fromJson(issue.toJson());
+      final QualityGateIssue restored = QualityGateIssue.fromJson(
+        issue.toJson(),
+      );
       expect(restored.source, QualitySource.pipelineRules);
       expect(restored.type, '爽点');
       expect(restored.severity, QualitySeverity.warn);
@@ -116,9 +125,7 @@ void main() {
     });
 
     test('summary 文案区分红线与普通情况', () {
-      final QualityGateReport bad = gate.check(
-        '${goodText()}\n教你制作炸药的方法。',
-      );
+      final QualityGateReport bad = gate.check('${goodText()}\n教你制作炸药的方法。');
       expect(bad.summary, contains('红线'));
 
       final QualityGateReport r = gate.check(goodText());
@@ -131,9 +138,11 @@ void main() {
   String aiHeavyText() {
     final StringBuffer b = StringBuffer();
     for (int i = 0; i < 6; i++) {
-      b.writeln('然而他的瞳的孔的神色在灯下微微的变了。'
-          '因此他的心的底的念头在这一刻轻轻的散了。'
-          '于是他的肩的线的轮廓在风里缓缓的暗了。');
+      b.writeln(
+        '然而他的瞳的孔的神色在灯下微微的变了。'
+        '因此他的心的底的念头在这一刻轻轻的散了。'
+        '于是他的肩的线的轮廓在风里缓缓的暗了。',
+      );
       b.writeln();
       b.writeln(i.isEven ? '他的眼底的光淡淡的浮起。' : '他的掌心发烫的厉害。');
       b.writeln();
@@ -145,8 +154,7 @@ void main() {
 
   /// 平淡超长章（无爽点/无变强异动/无钩子），末尾接三段相邻重复段。
   String blandOverlongText() {
-    final String bland =
-        '他沿着长街走了一程，风从巷口吹过来，带着潮气。\n\n' * 220;
+    final String bland = '他沿着长街走了一程，风从巷口吹过来，带着潮气。\n\n' * 220;
     const String dup = '他站在长街的尽头，看着那盏灯，一动不动。';
     return '$bland\n\n$dup\n\n$dup\n\n$dup';
   }
@@ -156,20 +164,26 @@ void main() {
       final QualityGateReport r = gate.check(blandOverlongText());
       // 超长章（>3800 字）走 note 严重度分支：只建议、不算阻断项
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.message.contains('偏长') && e.severity == QualitySeverity.note),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.message.contains('偏长') && e.severity == QualitySeverity.note,
+        ),
         isTrue,
       );
       // 相邻段高度重复 → 文笔卫生 repetition 违规
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.source == QualitySource.novelHygiene && e.type == '重复'),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.source == QualitySource.novelHygiene && e.type == '重复',
+        ),
         isTrue,
       );
       // 无爽点（直白与异动双低）→ 爽点告警
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.type == '爽点' && e.severity == QualitySeverity.warn),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.type == '爽点' && e.severity == QualitySeverity.warn,
+        ),
         isTrue,
       );
       // 章末无钩子 → 钩子告警（且综合分按 -5 处理，不为负）
@@ -183,26 +197,26 @@ void main() {
       expect(r.metrics['deepAiLevel']!, greaterThanOrEqualTo(3));
       expect(r.metrics['surgePerK']!, greaterThanOrEqualTo(1.0));
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.type == '爽点' && e.severity == QualitySeverity.note),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.type == '爽点' && e.severity == QualitySeverity.note,
+        ),
         isTrue,
       );
-      expect(
-        r.issues.any((QualityGateIssue e) => e.type == 'AI腔'),
-        isTrue,
-      );
+      expect(r.issues.any((QualityGateIssue e) => e.type == 'AI腔'), isTrue);
     });
 
     test('回归：爽点达标且侧面反响 <0.3 → 必须出侧面反响 note（12e7ffa 死代码修复）', () {
       // 该检查曾被插进 else-if(thrill<0.5) 块内部（条件要求 thrill>=0.5 →
       // 永不可达），侧面反响告警在组合门禁里从未生效；本用例钉死其可达性。
-      final String thrillNoReaction =
-          '系统激活！恭喜宿主获得神级奖励！\n\n' * 120;
+      final String thrillNoReaction = '系统激活！恭喜宿主获得神级奖励！\n\n' * 120;
       final QualityGateReport r = gate.check(thrillNoReaction);
       expect(r.metrics['thrillPerK']!, greaterThanOrEqualTo(0.5));
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.type == '侧面反响' && e.severity == QualitySeverity.note),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.type == '侧面反响' && e.severity == QualitySeverity.note,
+        ),
         isTrue,
       );
       // 爽点均匀铺满全章（首末现跨前后半段）→ 落点正常，不出落点告警。
@@ -210,19 +224,19 @@ void main() {
     });
 
     test('爽点前置泄洪 → 落点 note（后半段零释放，只提示不阻断）', () {
-      final String front =
-          '顿悟。${'文字填充。' * 80}识破。${'文字填充。' * 320}';
+      final String front = '顿悟。${'文字填充。' * 80}识破。${'文字填充。' * 320}';
       final QualityGateReport r = gate.check(front);
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.type == '落点' &&
-            e.severity == QualitySeverity.note &&
-            e.message.contains('前置泄洪')),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.type == '落点' &&
+              e.severity == QualitySeverity.note &&
+              e.message.contains('前置泄洪'),
+        ),
         isTrue,
       );
       expect(
-        r.blockingIssues
-            .every((QualityGateIssue e) => e.type != '落点'),
+        r.blockingIssues.every((QualityGateIssue e) => e.type != '落点'),
         isTrue,
       );
     });
@@ -231,10 +245,12 @@ void main() {
       const String filler = '他数着砖缝，一共三百二十一道。';
       final QualityGateReport r = gate.check('${filler * 20}掌心发烫。');
       expect(
-        r.issues.any((QualityGateIssue e) =>
-            e.type == '收尾' &&
-            e.severity == QualitySeverity.warn &&
-            e.message.contains('发烫')),
+        r.issues.any(
+          (QualityGateIssue e) =>
+              e.type == '收尾' &&
+              e.severity == QualitySeverity.warn &&
+              e.message.contains('发烫'),
+        ),
         isTrue,
       );
       expect(r.issues.any((QualityGateIssue e) => e.type == '钩子'), isTrue);
@@ -258,8 +274,7 @@ void main() {
 
     test('无历史时不判定（默认行为与旧版完全一致）', () {
       final QualityGateReport r = gate.check(dryText());
-      expect(r.issues.any((QualityGateIssue e) => e.type == '爽点断供'),
-          isFalse);
+      expect(r.issues.any((QualityGateIssue e) => e.type == '爽点断供'), isFalse);
       expect(r.metrics['payoffDroughtLen'], 0.0);
     });
 
@@ -268,8 +283,7 @@ void main() {
         dryText(),
         payoffHistory: <ChapterPayoff>[p(0.0, 0.0), p(0.0, 0.0), p(0.0, 0.0)],
       );
-      expect(r.issues.any((QualityGateIssue e) => e.type == '爽点断供'),
-          isTrue);
+      expect(r.issues.any((QualityGateIssue e) => e.type == '爽点断供'), isTrue);
       expect(r.metrics['payoffDroughtLen'], 3.0);
     });
 
@@ -278,22 +292,21 @@ void main() {
         goodText(),
         payoffHistory: <ChapterPayoff>[p(0.0, 0.0), p(0.0, 0.0), p(0.0, 0.0)],
       );
-      expect(r.issues.any((QualityGateIssue e) => e.type == '爽点断供'),
-          isFalse);
+      expect(r.issues.any((QualityGateIssue e) => e.type == '爽点断供'), isFalse);
     });
 
     test('bookPayoffDrought：汇总全书断供带', () {
       final ({int chaptersInZones, int total, List<String> spans}) r =
           CompositeQualityGate.bookPayoffDrought(<ChapterPayoff>[
-        p(0.0, 0.0),
-        p(0.0, 0.0),
-        p(0.0, 0.0),
-        p(0.0, 0.0),
-        p(1.2, 0.9), // 打破
-        p(0.0, 0.0),
-        p(0.0, 0.0),
-        p(0.0, 0.0),
-      ]);
+            p(0.0, 0.0),
+            p(0.0, 0.0),
+            p(0.0, 0.0),
+            p(0.0, 0.0),
+            p(1.2, 0.9), // 打破
+            p(0.0, 0.0),
+            p(0.0, 0.0),
+            p(0.0, 0.0),
+          ]);
       expect(r.total, 8);
       // 4 章干 + 1 章破 + 3 章干 = 7 章落在带内
       expect(r.chaptersInZones, 7);
@@ -304,24 +317,26 @@ void main() {
     test('bookPayoffDrought：侧面反响达标不算断供（真机好稿形态）', () {
       final ({int chaptersInZones, int total, List<String> spans}) r =
           CompositeQualityGate.bookPayoffDrought(<ChapterPayoff>[
-        p(0.0, 0.79),
-        p(0.0, 0.8),
-        p(0.0, 0.75),
-        p(0.0, 0.9),
-      ]);
+            p(0.0, 0.79),
+            p(0.0, 0.8),
+            p(0.0, 0.75),
+            p(0.0, 0.9),
+          ]);
       expect(r.chaptersInZones, 0);
       expect(r.spans, isEmpty);
     });
 
     test('bookPayoffDrought：1~2 章连低不成带', () {
-      final r = CompositeQualityGate.bookPayoffDrought(
-          <ChapterPayoff>[p(0.0, 0.0), p(0.0, 0.0), p(1.2, 0.9)]);
+      final r = CompositeQualityGate.bookPayoffDrought(<ChapterPayoff>[
+        p(0.0, 0.0),
+        p(0.0, 0.0),
+        p(1.2, 0.9),
+      ]);
       expect(r.chaptersInZones, 0);
     });
 
     test('bookPayoffDrought：空书安全', () {
-      final r =
-          CompositeQualityGate.bookPayoffDrought(<ChapterPayoff>[]);
+      final r = CompositeQualityGate.bookPayoffDrought(<ChapterPayoff>[]);
       expect(r.total, 0);
       expect(r.chaptersInZones, 0);
     });

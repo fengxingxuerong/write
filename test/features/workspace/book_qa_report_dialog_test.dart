@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:novel_writer/features/workspace/book_qa_report_dialog.dart';
@@ -18,27 +18,27 @@ void main() {
   final DateTime t = DateTime(2026, 1, 1);
 
   Novel novel({List<Chapter> chapters = const <Chapter>[]}) => Novel(
-        id: 'n1',
-        title: '体检书',
-        genre: 'xuanhuan',
-        tone: '热血',
-        targetWordsPerChapter: 2000,
-        createdAt: t,
-        updatedAt: t,
-        chapters: chapters,
-        characters: const <Character>[],
-        worldSettings: const <WorldSetting>[],
-      );
+    id: 'n1',
+    title: '体检书',
+    genre: 'xuanhuan',
+    tone: '热血',
+    targetWordsPerChapter: 2000,
+    createdAt: t,
+    updatedAt: t,
+    chapters: chapters,
+    characters: const <Character>[],
+    worldSettings: const <WorldSetting>[],
+  );
 
   Chapter chapter(int order, String content) => Chapter(
-        id: 'c$order',
-        novelId: 'n1',
-        title: '第$order章',
-        order: order,
-        content: content,
-        createdAt: t,
-        updatedAt: t,
-      );
+    id: 'c$order',
+    novelId: 'n1',
+    title: '第$order章',
+    order: order,
+    content: content,
+    createdAt: t,
+    updatedAt: t,
+  );
 
   /// 达标长文（与 book_qa_service_test 同口径：score≈88.5、pass、无红线）。
   String passText() {
@@ -83,8 +83,9 @@ void main() {
     expect(find.text('全书体检 · 体检书'), findsOneWidget);
     expect(find.text('这本书还没有章节，先写或生成一章再体检'), findsOneWidget);
 
-    final TextButton rerun =
-        tester.widget<TextButton>(find.widgetWithText(TextButton, '重新体检'));
+    final TextButton rerun = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, '重新体检'),
+    );
     expect(rerun.onPressed, isNull, reason: '无章节时重新体检应禁用');
 
     await tester.tap(find.byTooltip('关闭'));
@@ -93,10 +94,12 @@ void main() {
   });
 
   testWidgets('有章节：自动体检出总分卡与章节明细，首个不达标章默认展开', (tester) async {
-    await openDialog(tester, novel(chapters: <Chapter>[
-      chapter(1, passText()),
-      chapter(2, hooklessText()),
-    ]));
+    await openDialog(
+      tester,
+      novel(
+        chapters: <Chapter>[chapter(1, passText()), chapter(2, hooklessText())],
+      ),
+    );
 
     expect(find.text('全书平均分'), findsOneWidget);
     expect(find.text('达线章节'), findsOneWidget);
@@ -109,10 +112,12 @@ void main() {
   });
 
   testWidgets('点击章节卡片收起/展开问题明细', (tester) async {
-    await openDialog(tester, novel(chapters: <Chapter>[
-      chapter(1, passText()),
-      chapter(2, hooklessText()),
-    ]));
+    await openDialog(
+      tester,
+      novel(
+        chapters: <Chapter>[chapter(1, passText()), chapter(2, hooklessText())],
+      ),
+    );
     expect(find.text('复制定点修指令'), findsOneWidget);
 
     // 收起默认展开的第 2 章。
@@ -127,9 +132,10 @@ void main() {
   });
 
   testWidgets('复制定点修指令 → 弹出成功提示', (tester) async {
-    await openDialog(tester, novel(chapters: <Chapter>[
-      chapter(2, hooklessText()),
-    ]));
+    await openDialog(
+      tester,
+      novel(chapters: <Chapter>[chapter(2, hooklessText())]),
+    );
     await tester.tap(find.text('复制定点修指令'));
     await tester.pump(); // 让 SnackBar 进场
     expect(find.text('定点修指令已复制，可粘贴给编辑器 AI'), findsOneWidget);
@@ -137,11 +143,15 @@ void main() {
   });
 
   testWidgets('重新体检：有章节时可用，点击后报告重出', (tester) async {
-    await openDialog(tester, novel(chapters: <Chapter>[chapter(1, passText())]));
+    await openDialog(
+      tester,
+      novel(chapters: <Chapter>[chapter(1, passText())]),
+    );
     expect(find.text('全书平均分'), findsOneWidget);
 
-    final TextButton rerun =
-        tester.widget<TextButton>(find.widgetWithText(TextButton, '重新体检'));
+    final TextButton rerun = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, '重新体检'),
+    );
     expect(rerun.onPressed, isNotNull, reason: '有章节时重新体检应可用');
 
     await tester.tap(find.text('重新体检'));

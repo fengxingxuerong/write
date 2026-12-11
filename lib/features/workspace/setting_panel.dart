@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:novel_writer/core/di/providers.dart';
@@ -17,11 +17,7 @@ import 'package:novel_writer/widgets/common.dart';
 /// 右栏：角色 / 世界观编辑 + 一键生成入口（由工作区统一放置按钮）。
 class SettingPanel extends ConsumerWidget {
   /// 构造设定面板。
-  const SettingPanel({
-    super.key,
-    required this.novel,
-    required this.onChanged,
-  });
+  const SettingPanel({super.key, required this.novel, required this.onChanged});
 
   /// 当前项目（提供角色与世界观数据）。
   final Novel novel;
@@ -54,8 +50,8 @@ class SettingPanel extends ConsumerWidget {
             children: novel.characters.isEmpty
                 ? <Widget>[_emptyHint(ink, '还没有角色，点击 + 添加')]
                 : novel.characters
-                    .map((c) => _characterTile(context, ref, repo, c))
-                    .toList(),
+                      .map((c) => _characterTile(context, ref, repo, c))
+                      .toList(),
           ),
           SectionCard(
             title: '世界观（${novel.worldSettings.length}）',
@@ -69,8 +65,8 @@ class SettingPanel extends ConsumerWidget {
             children: novel.worldSettings.isEmpty
                 ? <Widget>[_emptyHint(ink, '还没有世界观设定，点击 + 添加')]
                 : novel.worldSettings
-                    .map((w) => _worldTile(context, ref, repo, w))
-                    .toList(),
+                      .map((w) => _worldTile(context, ref, repo, w))
+                      .toList(),
           ),
         ],
       ),
@@ -120,7 +116,7 @@ class SettingPanel extends ConsumerWidget {
               Text(
                 ref0.isUsable
                     ? '句长 ${(ref0.fingerprint['sent_len_mean'] ?? 0).toStringAsFixed(1)}｜'
-                        '对白 ${((ref0.fingerprint['dialogue_ratio'] ?? 0) * 100).round()}%'
+                          '对白 ${((ref0.fingerprint['dialogue_ratio'] ?? 0) * 100).round()}%'
                     : '样本过少，已停用（需 ≥${StyleRef.minWords} 字）',
                 style: const TextStyle(fontSize: 12),
               ),
@@ -160,13 +156,16 @@ class SettingPanel extends ConsumerWidget {
     // 退化为空（弹窗会如实说明"本书还没有正文"）。
     String text = '';
     try {
-      final List<Chapter> chapters = await ref.read(chapterRepositoryProvider)
+      final List<Chapter> chapters = await ref
+          .read(chapterRepositoryProvider)
           .listChapters(novel.id);
       text = chapters.map((Chapter c) => c.content).join('\n\n');
     } catch (_) {
       text = '';
     }
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      return;
+    }
     await StyleRefDialog.show(
       context,
       novelId: novel.id,
@@ -203,9 +202,7 @@ class SettingPanel extends ConsumerWidget {
           title: const Text('使用 AI 生成'),
           subtitle: Text(
             llm.useLlm
-                ? (configured
-                    ? llm.config.label
-                    : '⚠ 未配置，请点击右上角设置')
+                ? (configured ? llm.config.label : '⚠ 未配置，请点击右上角设置')
                 : '关闭 = 纯模板引擎（零网络）',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -216,7 +213,9 @@ class SettingPanel extends ConsumerWidget {
               // 未配置时先打开设置弹窗。
               await showLlmSettingsDialog(context, ref);
               final LlmSettingsState after = ref.read(llmSettingsProvider);
-              if (!after.config.isConfigured) return;
+              if (!after.config.isConfigured) {
+                return;
+              }
             }
             await ref.read(llmSettingsProvider.notifier).setUseLlm(v);
           },
@@ -234,8 +233,10 @@ class SettingPanel extends ConsumerWidget {
     return ExpansionTile(
       dense: true,
       tilePadding: EdgeInsets.zero,
-      childrenPadding:
-          const EdgeInsets.only(left: AppTokens.s4, bottom: AppTokens.s2),
+      childrenPadding: const EdgeInsets.only(
+        left: AppTokens.s4,
+        bottom: AppTokens.s2,
+      ),
       title: Text(c.name.isEmpty ? '未命名角色' : c.name),
       subtitle: Text(
         '${c.role}${c.role.isNotEmpty && c.traits.isNotEmpty ? ' · ' : ''}${c.traits}',
@@ -261,15 +262,11 @@ class SettingPanel extends ConsumerWidget {
         ],
       ),
       children: <Widget>[
-        if (c.background.isNotEmpty)
-          _detailLine(context, '背景', c.background),
+        if (c.background.isNotEmpty) _detailLine(context, '背景', c.background),
         if (c.relationships.isNotEmpty)
           _detailLine(context, '关系', c.relationships),
         if (c.background.isEmpty && c.relationships.isEmpty)
-          const Text(
-            '（无更多信息，点击编辑补充背景与关系）',
-            style: TextStyle(fontSize: 12),
-          ),
+          const Text('（无更多信息，点击编辑补充背景与关系）', style: TextStyle(fontSize: 12)),
       ],
     );
   }
@@ -282,8 +279,11 @@ class SettingPanel extends ConsumerWidget {
         children: <Widget>[
           Text(
             '$label：',
-            style: AppFonts.text(AppInk.of(context).inkFaint,
-                size: 12, weight: FontWeight.w600),
+            style: AppFonts.text(
+              AppInk.of(context).inkFaint,
+              size: 12,
+              weight: FontWeight.w600,
+            ),
           ),
           Expanded(
             child: Text(
@@ -352,7 +352,9 @@ class SettingPanel extends ConsumerWidget {
       title: existing == null ? '新增角色' : '编辑角色',
       fields: values,
     );
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     if (existing == null) {
       await repo.addCharacter(
         novel.id,
@@ -395,7 +397,9 @@ class SettingPanel extends ConsumerWidget {
       title: existing == null ? '新增设定' : '编辑设定',
       fields: values,
     );
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     if (existing == null) {
       await repo.addWorldSetting(
         novel.id,
@@ -424,9 +428,9 @@ class SettingPanel extends ConsumerWidget {
   }) async {
     final Map<String, TextEditingController> controllers =
         <String, TextEditingController>{
-      for (final entry in fields.entries)
-        entry.key: TextEditingController(text: entry.value),
-    };
+          for (final entry in fields.entries)
+            entry.key: TextEditingController(text: entry.value),
+        };
     final bool? result = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
@@ -441,7 +445,8 @@ class SettingPanel extends ConsumerWidget {
                   child: TextField(
                     controller: entry.value,
                     decoration: InputDecoration(labelText: entry.key),
-                    maxLines: entry.key == 'content' ||
+                    maxLines:
+                        entry.key == 'content' ||
                             entry.key == 'background' ||
                             entry.key == 'relationships' ||
                             entry.key == 'dialogueStyle'

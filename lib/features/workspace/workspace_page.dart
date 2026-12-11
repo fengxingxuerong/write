@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -70,7 +70,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       final bool stillThere =
           _selectedChapterId != null &&
           novel.chapters.any((Chapter c) => c.id == _selectedChapterId);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _novel = novel;
         _selectedChapterId = stillThere
@@ -78,7 +80,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
             : (novel.chapters.isNotEmpty ? novel.chapters.first.id : null);
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       AppToast.error(context, '打开项目失败：$e');
       context.pop();
     } finally {
@@ -91,7 +95,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         .read(chapterRepositoryProvider)
         .addChapter(widget.novelId);
     await _reload();
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _selectedChapterId = ch.id);
   }
 
@@ -110,7 +116,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       confirmLabel: '删除',
       danger: true,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) {
+      return;
+    }
     try {
       await ref
           .read(chapterRepositoryProvider)
@@ -127,7 +135,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   Future<void> _showChapterTrash() async {
     final ChapterTrashStore store = ref.read(chapterTrashStoreProvider);
     await showChapterTrashDialog(context, store, novelId: widget.novelId);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     await _reload();
   }
 
@@ -137,7 +147,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       chapterTitle: chapter.title,
       initial: chapter.outline,
     );
-    if (outline == null) return;
+    if (outline == null) {
+      return;
+    }
     await ref
         .read(chapterRepositoryProvider)
         .updateChapter(widget.novelId, chapter.copyWith(outline: outline));
@@ -150,7 +162,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       context,
       novel: novel,
     );
-    if (draft == null || !mounted) return;
+    if (draft == null || !mounted) {
+      return;
+    }
     try {
       await ref
           .read(novelRepositoryProvider)
@@ -173,7 +187,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   /// 打开全书搜索（标题 / 正文 / 大纲 / 角色 / 世界观）。
   void _openSearch() {
     final Novel? novel = _novel;
-    if (novel == null) return;
+    if (novel == null) {
+      return;
+    }
     showDialog<void>(
       context: context,
       builder: (BuildContext ctx) => SearchDialog(
@@ -194,14 +210,18 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   /// 打开卷纲总览弹窗（全书章节大纲汇总）。
   Future<void> _openVolumeOutline(Novel novel) async {
     Future<void> editAndReopen() async {
-      if (!context.mounted) return;
+      if (!context.mounted) {
+        return;
+      }
       final Novel? fresh = _novel;
       await showVolumeOutlineDialog(
         context,
         novelTitle: novel.title,
         chapters: fresh?.chapters ?? novel.chapters,
         onEditOutline: (Chapter c) async {
-          if (!context.mounted) return;
+          if (!context.mounted) {
+            return;
+          }
           Navigator.of(context).pop();
           await _editOutline(c);
           await editAndReopen();
@@ -214,7 +234,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       novelTitle: novel.title,
       chapters: novel.chapters,
       onEditOutline: (Chapter ch) async {
-        if (!context.mounted) return;
+        if (!context.mounted) {
+          return;
+        }
         Navigator.of(context).pop();
         await _editOutline(ch);
         await editAndReopen();
@@ -224,9 +246,13 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
 
   Future<void> _move(int index, int delta) async {
     final Novel? novel = _novel;
-    if (novel == null) return;
+    if (novel == null) {
+      return;
+    }
     final int target = index + delta;
-    if (target < 0 || target >= novel.chapters.length) return;
+    if (target < 0 || target >= novel.chapters.length) {
+      return;
+    }
     final List<String> ordered = novel.chapters
         .map((Chapter c) => c.id)
         .toList();
@@ -242,11 +268,15 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   /// 拖拽重排章节。
   Future<void> _reorder(int oldIndex, int newIndex) async {
     final Novel? novel = _novel;
-    if (novel == null) return;
+    if (novel == null) {
+      return;
+    }
     final List<String> ordered = novel.chapters
         .map((Chapter c) => c.id)
         .toList();
-    if (oldIndex < 0 || oldIndex >= ordered.length) return;
+    if (oldIndex < 0 || oldIndex >= ordered.length) {
+      return;
+    }
     final String moved = ordered.removeAt(oldIndex);
     if (newIndex < 0) newIndex = 0;
     if (newIndex > ordered.length) newIndex = ordered.length;
@@ -336,19 +366,27 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
 
   Future<void> _openGenerate() async {
     final Novel? novel = _novel;
-    if (novel == null) return;
+    if (novel == null) {
+      return;
+    }
     await showGenerateDialog(context, novel, (Chapter ch) {
-        _reload();
-        if (!mounted) return;
-        setState(() => _selectedChapterId = ch.id);
+      _reload();
+      if (!mounted) {
+        return;
+      }
+      setState(() => _selectedChapterId = ch.id);
     });
   }
 
   Chapter? get _selectedChapter {
     final Novel? novel = _novel;
-    if (novel == null || _selectedChapterId == null) return null;
+    if (novel == null || _selectedChapterId == null) {
+      return null;
+    }
     for (final Chapter c in novel.chapters) {
-      if (c.id == _selectedChapterId) return c;
+      if (c.id == _selectedChapterId) {
+        return c;
+      }
     }
     return null;
   }
@@ -504,31 +542,31 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         Expanded(
           child: switch (_mobileTab) {
             0 => ChapterListPanel(
-                chapters: novel.chapters,
-                selectedChapterId: _selectedChapterId,
-                onSelect: (String id) {
-                  setState(() {
-                    _selectedChapterId = id;
-                    _mobileTab = 1;
-                  });
-                },
-                onAdd: _addChapter,
-                onDelete: _deleteChapter,
-                onMoveUp: (int i) => _move(i, -1),
-                onMoveDown: (int i) => _move(i, 1),
-                onEditOutline: _editOutline,
-                onReorder: _reorder,
-                onShowTrash: _showChapterTrash,
-                targetWordsPerChapter: novel.targetWordsPerChapter,
-              ),
+              chapters: novel.chapters,
+              selectedChapterId: _selectedChapterId,
+              onSelect: (String id) {
+                setState(() {
+                  _selectedChapterId = id;
+                  _mobileTab = 1;
+                });
+              },
+              onAdd: _addChapter,
+              onDelete: _deleteChapter,
+              onMoveUp: (int i) => _move(i, -1),
+              onMoveDown: (int i) => _move(i, 1),
+              onEditOutline: _editOutline,
+              onReorder: _reorder,
+              onShowTrash: _showChapterTrash,
+              targetWordsPerChapter: novel.targetWordsPerChapter,
+            ),
             1 => EditorPage(
-                key: ValueKey<String?>(_selectedChapterId),
-                novelId: widget.novelId,
-                chapterId: _selectedChapterId,
-              ),
+              key: ValueKey<String?>(_selectedChapterId),
+              novelId: widget.novelId,
+              chapterId: _selectedChapterId,
+            ),
             _ => SingleChildScrollView(
-                child: SettingPanel(novel: novel, onChanged: _reload),
-              ),
+              child: SettingPanel(novel: novel, onChanged: _reload),
+            ),
           },
         ),
         NavigationBar(
@@ -641,9 +679,9 @@ class _WorkspaceHeader extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.text(
                       ink.ink,
-                        size: 16.5,
-                        weight: FontWeight.w700,
-                        height: 1.3,
+                      size: 16.5,
+                      weight: FontWeight.w700,
+                      height: 1.3,
                       serifFace: true,
                     ),
                   ),
@@ -692,13 +730,13 @@ class _WorkspaceHeader extends ConsumerWidget {
                 onPressed: onToggleFocus,
               ),
               ToolButton(
-                  icon: Icons.menu_book_outlined,
-                  label: '阅读预览',
+                icon: Icons.menu_book_outlined,
+                label: '阅读预览',
                 onPressed: onRead,
               ),
               ToolButton(
-                  icon: Icons.upload_outlined,
-                  label: '导出 (Ctrl+E)',
+                icon: Icons.upload_outlined,
+                label: '导出 (Ctrl+E)',
                 onPressed: onExport,
               ),
               _ToolOverflow(

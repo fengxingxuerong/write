@@ -35,7 +35,9 @@ const double factFixMinRatio = QualityRules.fixMinRatio;
 /// **先让日志说真话，缺陷才会自己现形。**
 String _describeBadResponse(String raw) {
   final String t = raw.trim();
-  if (t.isEmpty) return '空响应（端点全链失败，或该角色未配置可用模型）';
+  if (t.isEmpty) {
+    return '空响应（端点全链失败，或该角色未配置可用模型）';
+  }
   const int headLen = 80;
   const int tailLen = 60;
   final String head = t.length > headLen ? t.substring(0, headLen) : t;
@@ -88,7 +90,9 @@ class AiPipelineService {
     bool Function()? isCancelled,
   }) async {
     final AiRoleConfig cfg = task.config.roleOf(role);
-    if (!cfg.enabled) return '';
+    if (!cfg.enabled) {
+      return '';
+    }
     if (!_chainConfigured(cfg)) {
       task.addLog('  [配置] ${role.label} 未配置模型，跳过');
       return '';
@@ -138,12 +142,15 @@ class AiPipelineService {
   }) async {
     _currentChapterIdx = 0;
     final AiRoleConfig cfg = task.config.roleOf(AiRole.editor);
-    if (!_chainConfigured(cfg)) return ChiefReview(round: round, overall: -1);
+    if (!_chainConfigured(cfg)) {
+      return ChiefReview(round: round, overall: -1);
+    }
     final List<PipelineChapter> chapters = List<PipelineChapter>.from(
       task.chapters,
     )..sort((PipelineChapter a, PipelineChapter b) => a.idx.compareTo(b.idx));
-    if (chapters.isEmpty) return ChiefReview(round: round, overall: -1);
-
+    if (chapters.isEmpty) {
+      return ChiefReview(round: round, overall: -1);
+    }
     final PipelineChapter? worst = worstScoredChapter(task);
     final String prompt = chiefEditorPrompt(
       title: task.title,
@@ -175,7 +182,9 @@ class AiPipelineService {
       attempt < target * 2 && samples.length < target;
       attempt++
     ) {
-      if (isCancelled()) break;
+      if (isCancelled()) {
+        break;
+      }
       final String raw = await _call(
         task,
         AiRole.editor,
@@ -240,7 +249,9 @@ class AiPipelineService {
   /// 宁可少补一条，也不能把错误的描述塞进 prompt 让模型改错地方。
   static String _promiseDescAt(List<ForeshadowEntry> block, int id) {
     final int n = id - 1;
-    if (n < 0 || n >= block.length) return '';
+    if (n < 0 || n >= block.length) {
+      return '';
+    }
     return block[n].desc;
   }
 
@@ -349,10 +360,14 @@ class AiPipelineService {
 
   /// 从 LLM 文本提取首个 JSON 对象（失败返回 null）。
   Map<String, dynamic>? _parseJsonObject(String text) {
-    if (text.isEmpty) return null;
+    if (text.isEmpty) {
+      return null;
+    }
     final int s = text.indexOf('{');
     final int e = text.lastIndexOf('}');
-    if (s < 0 || e <= s) return null;
+    if (s < 0 || e <= s) {
+      return null;
+    }
     try {
       final dynamic decoded = jsonDecode(text.substring(s, e + 1));
       return decoded is Map<String, dynamic> ? decoded : null;
@@ -369,7 +384,9 @@ class AiPipelineService {
     String newText, [
     int minOverlap = 12,
   ]) {
-    if (prevText.isEmpty || newText.isEmpty) return (newText, false);
+    if (prevText.isEmpty || newText.isEmpty) {
+      return (newText, false);
+    }
     final String trimmed = prevText.trimRight();
     final String prevTail = trimmed.length > 200
         ? trimmed.substring(trimmed.length - 200)
@@ -395,12 +412,18 @@ class AiPipelineService {
   static List<AiRole> missingRoles(AiPipelineConfig config) {
     return AiRole.values.where((AiRole r) {
       final AiRoleConfig cfg = config.roleOf(r);
-      if (r == AiRole.writer) return !_chainConfigured(cfg);
-      if (r == AiRole.planner) return !_chainConfigured(cfg);
+      if (r == AiRole.writer) {
+        return !_chainConfigured(cfg);
+      }
+      if (r == AiRole.planner) {
+        return !_chainConfigured(cfg);
+      }
       if (r == AiRole.editor) {
         return config.useEditor && !_chainConfigured(cfg);
       }
-      if (r == AiRole.titler) return !_chainConfigured(cfg);
+      if (r == AiRole.titler) {
+        return !_chainConfigured(cfg);
+      }
       if (r == AiRole.verifier) {
         return config.useVerifier && !_chainConfigured(cfg);
       }
@@ -534,10 +557,15 @@ class AiPipelineService {
       }
       final int idx = (ch['idx'] as num?)?.toInt() ?? 0;
       _currentChapterIdx = idx;
-      if (task.chapters.any((PipelineChapter c) => c.idx == idx)) continue;
-      if (task.totalWords >= task.config.totalWords) break;
-      if (idx > task.config.maxChapters) break;
-
+      if (task.chapters.any((PipelineChapter c) => c.idx == idx)) {
+        continue;
+      }
+      if (task.totalWords >= task.config.totalWords) {
+        break;
+      }
+      if (idx > task.config.maxChapters) {
+        break;
+      }
       final String goal = outlineText(ch['goal']);
       // LLM 大纲里的 target 也属于不可信输入：限制到可执行的最小/最大范围，
       // 避免模型返回 0 或负数把质量门槛降到 1 字。
@@ -683,7 +711,9 @@ class AiPipelineService {
             targetWords: tw,
             existingText: sceneTexts.join('\n\n'),
           );
-          if (rejection.isEmpty) break;
+          if (rejection.isEmpty) {
+            break;
+          }
           task.addLog('    [场景拒收 ${attempt + 1}/3] $rejection');
           text = '';
         }
@@ -1467,7 +1497,9 @@ class AiPipelineService {
               task.chapters.any((PipelineChapter c) => c.idx == it.chapter)) {
             cited.add(it.chapter);
           }
-          if (cited.length >= task.chiefRewriteMax) break;
+          if (cited.length >= task.chiefRewriteMax) {
+            break;
+          }
         }
         if (cited.isNotEmpty) {
           task.addLog(
@@ -1584,7 +1616,9 @@ class AiPipelineService {
 
   /// 最后一章内容尾部（用于跨章承接）。
   String _lastChapterTail(AiPipelineTask task) {
-    if (task.chapters.isEmpty) return '';
+    if (task.chapters.isEmpty) {
+      return '';
+    }
     final PipelineChapter last = task.chapters.reduce(
       (a, b) => a.idx > b.idx ? a : b,
     );
@@ -1593,7 +1627,9 @@ class AiPipelineService {
 
   /// 取文本尾部 N 字符。
   String _tail(String text, int n) {
-    if (text.length <= n) return text;
+    if (text.length <= n) {
+      return text;
+    }
     return text.substring(text.length - n);
   }
 
@@ -1626,7 +1662,9 @@ class AiPipelineService {
   static String _chapterHookHint(Map<String, dynamic> ch) {
     final String goal = outlineText(ch['goal']);
     final RegExpMatch? m = RegExp(r'钩子[=＝:：]\s*([^｜|]+)').firstMatch(goal);
-    if (m != null) return m.group(1)!.trim();
+    if (m != null) {
+      return m.group(1)!.trim();
+    }
     return outlineText(ch['hook']);
   }
 
@@ -1649,8 +1687,9 @@ class AiPipelineService {
     String genre,
   ) {
     String txt = hookHint.trim();
-    if (txt.isEmpty) return '';
-
+    if (txt.isEmpty) {
+      return '';
+    }
     // ① 先剥外层成对括号：取括号内说明（`威胁逼近（说明）` → `说明`）。
     //    规划官的类型词（威胁逼近/信息反转/选择困境/反常细节/承诺未兑）
     //    连同括号一起丢弃——它是大纲标签，不是叙事。
@@ -1671,8 +1710,9 @@ class AiPipelineService {
         .replaceAll(RegExp(r'^[（）()「」『』\s]+'), '')
         .replaceAll(RegExp(r'[（）()「」『』\s]+$'), '')
         .trim();
-    if (txt.isEmpty) return '';
-
+    if (txt.isEmpty) {
+      return '';
+    }
     // ③ 标注残留自检：仍带大纲分隔符或括号不闭合，说明这不是可用的叙事素材，
     //    与其把标注拼进正文，不如放弃兜底（上层会保留原文并记日志）。
     if (txt.contains('＝') ||
@@ -1702,9 +1742,13 @@ class AiPipelineService {
     String out = txt.contains(head) ? txt : '$head回头。$txt';
     // 补主语后若以引号起头（「回头。'你会死得很难看'」），会读成无主语引语，
     // 直接弃用这段素材——宁可章末无钩，也不拼出病句。
-    if (out.isNotEmpty && "'\"“”‘’「」『』".contains(out[0])) return '';
+    if (out.isNotEmpty && "'\"“”‘’「」『』".contains(out[0])) {
+      return '';
+    }
     out = out.replaceAll(RegExp(r'[。！？]+$'), '');
-    if (out.isEmpty) return '';
+    if (out.isEmpty) {
+      return '';
+    }
     out = '$out。';
     if (!signals.any(out.contains)) {
       // 保证章末有钩子信号（与 PipelineQa.hasEndingHook 的词表对齐）

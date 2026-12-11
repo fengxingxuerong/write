@@ -172,8 +172,10 @@ void main() {
         hardViolations: <QualityViolation>[],
       );
 
-      final String result =
-          await editor.polish(text: '  干净正文。  ', qualityReport: clean);
+      final String result = await editor.polish(
+        text: '  干净正文。  ',
+        qualityReport: clean,
+      );
 
       expect(result, '干净正文。');
       expect(fake.calls, 0);
@@ -235,8 +237,7 @@ void main() {
     test('正常 JSON：解析出 issues 并应用修正', () async {
       final _FakeChatClient fake = _FakeChatClient(
         config: const LlmConfig(),
-        handler: (String system, String user) async =>
-            const LlmChatResult('''
+        handler: (String system, String user) async => const LlmChatResult('''
 [
   {"type": "错别字", "original": "光茫", "suggestion": "光芒", "reason": "错别字"},
   {"type": "病句", "original": "非常非常", "suggestion": "非常", "reason": "重复啰嗦"}
@@ -248,8 +249,9 @@ void main() {
         chatClient: fake,
       );
 
-      final ProofreadResult result =
-          await editor.proofread(text: '他握着光茫的剑。非常非常冷。');
+      final ProofreadResult result = await editor.proofread(
+        text: '他握着光茫的剑。非常非常冷。',
+      );
 
       expect(result.issues, hasLength(2));
       expect(result.issues.first.type, '错别字');
@@ -269,8 +271,7 @@ void main() {
         chatClient: fake,
       );
 
-      final ProofreadResult result =
-          await editor.proofread(text: '完全正确的正文。');
+      final ProofreadResult result = await editor.proofread(text: '完全正确的正文。');
 
       expect(result.issues, isEmpty);
       expect(result.revised, '完全正确的正文。');
@@ -280,16 +281,18 @@ void main() {
     test('模型输出被包裹文本：从首个 [ 到末个 ] 截取解析', () async {
       final _FakeChatClient fake = _FakeChatClient(
         config: const LlmConfig(),
-        handler: (String system, String user) async =>
-            const LlmChatResult('好的，以下是问题：\n[{"type": "逻辑矛盾", "original": "白天", "suggestion": "夜晚", "reason": "时间冲突"}]\n请查收。'),
+        handler: (String system, String user) async => const LlmChatResult(
+          '好的，以下是问题：\n[{"type": "逻辑矛盾", "original": "白天", "suggestion": "夜晚", "reason": "时间冲突"}]\n请查收。',
+        ),
       );
       final EditorAi editor = EditorAi(
         config: const LlmConfig(),
         chatClient: fake,
       );
 
-      final ProofreadResult result =
-          await editor.proofread(text: '他在白天醒来，窗外却是满天星斗。');
+      final ProofreadResult result = await editor.proofread(
+        text: '他在白天醒来，窗外却是满天星斗。',
+      );
 
       expect(result.issues, hasLength(1));
       expect(result.issues.first.type, '逻辑矛盾');
@@ -306,8 +309,7 @@ void main() {
         chatClient: fake,
       );
 
-      final ProofreadResult result =
-          await editor.proofread(text: '正文。');
+      final ProofreadResult result = await editor.proofread(text: '正文。');
 
       expect(result.issues, isEmpty);
     });
@@ -323,8 +325,7 @@ void main() {
         chatClient: fake,
       );
 
-      final ProofreadResult result =
-          await editor.proofread(text: '正文。');
+      final ProofreadResult result = await editor.proofread(text: '正文。');
 
       expect(result.issues, isEmpty);
     });
@@ -332,16 +333,16 @@ void main() {
     test('非 map 元素与空 original/reason 项被过滤', () async {
       final _FakeChatClient fake = _FakeChatClient(
         config: const LlmConfig(),
-        handler: (String system, String user) async =>
-            const LlmChatResult('''["噪声", {"type": "错别字"}, {"type": "病句", "original": "", "suggestion": "", "reason": ""}, {"type": "重复啰嗦", "original": "重复", "suggestion": "简洁", "reason": "啰嗦"}]'''),
+        handler: (String system, String user) async => const LlmChatResult(
+          '''["噪声", {"type": "错别字"}, {"type": "病句", "original": "", "suggestion": "", "reason": ""}, {"type": "重复啰嗦", "original": "重复", "suggestion": "简洁", "reason": "啰嗦"}]''',
+        ),
       );
       final EditorAi editor = EditorAi(
         config: const LlmConfig(),
         chatClient: fake,
       );
 
-      final ProofreadResult result =
-          await editor.proofread(text: '正文有重复重复。');
+      final ProofreadResult result = await editor.proofread(text: '正文有重复重复。');
 
       expect(result.issues, hasLength(1));
       expect(result.issues.first.type, '重复啰嗦');
@@ -384,8 +385,13 @@ void main() {
 
       await expectLater(
         editor.continueWrite(text: '正文。', targetWords: 100),
-        throwsA(isA<EngineException>()
-            .having((EngineException e) => e.message, 'message', contains('未返回内容'))),
+        throwsA(
+          isA<EngineException>().having(
+            (EngineException e) => e.message,
+            'message',
+            contains('未返回内容'),
+          ),
+        ),
       );
     });
 
@@ -403,8 +409,13 @@ void main() {
 
       await expectLater(
         editor.continueWrite(text: '正文。', targetWords: 100),
-        throwsA(isA<EngineException>()
-            .having((EngineException e) => e.message, 'message', contains('超时'))),
+        throwsA(
+          isA<EngineException>().having(
+            (EngineException e) => e.message,
+            'message',
+            contains('超时'),
+          ),
+        ),
       );
       // 避免挂起 future 干扰后续断言：无关紧要，completer 无 timer 不阻塞退出
     });
@@ -422,16 +433,20 @@ void main() {
 
       await expectLater(
         editor.rewrite(text: '正文。', instruction: '改'),
-        throwsA(isA<EngineException>()
-            .having((EngineException e) => e.message, 'message', '底层模型错误')),
+        throwsA(
+          isA<EngineException>().having(
+            (EngineException e) => e.message,
+            'message',
+            '底层模型错误',
+          ),
+        ),
       );
     });
 
     test('其他异常包装为 EngineException（含原因说明）', () async {
       final _FakeChatClient fake = _FakeChatClient(
         config: const LlmConfig(),
-        handler: (String system, String user) =>
-            throw StateError('连接被重置'),
+        handler: (String system, String user) => throw StateError('连接被重置'),
       );
       final EditorAi editor = EditorAi(
         config: const LlmConfig(),
@@ -440,8 +455,13 @@ void main() {
 
       await expectLater(
         editor.continueWrite(text: '正文。', targetWords: 100),
-        throwsA(isA<EngineException>()
-            .having((EngineException e) => e.message, 'message', contains('AI 请求失败'))),
+        throwsA(
+          isA<EngineException>().having(
+            (EngineException e) => e.message,
+            'message',
+            contains('AI 请求失败'),
+          ),
+        ),
       );
     });
 

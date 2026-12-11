@@ -36,10 +36,10 @@ enum QualitySource {
 
   /// 展示名。
   String get label => switch (this) {
-        QualitySource.novelHygiene => '文笔卫生',
-        QualitySource.fanqieGate => '过审闸门',
-        QualitySource.pipelineRules => '商业指标',
-      };
+    QualitySource.novelHygiene => '文笔卫生',
+    QualitySource.fanqieGate => '过审闸门',
+    QualitySource.pipelineRules => '商业指标',
+  };
 }
 
 /// 问题严重级别（决定 UI 呈现与是否阻断）。
@@ -58,11 +58,11 @@ enum QualitySeverity {
 
   /// 展示名。
   String get label => switch (this) {
-        QualitySeverity.note => '建议',
-        QualitySeverity.warn => '修改',
-        QualitySeverity.blocking => '重写',
-        QualitySeverity.veto => '红线',
-      };
+    QualitySeverity.note => '建议',
+    QualitySeverity.warn => '修改',
+    QualitySeverity.blocking => '重写',
+    QualitySeverity.veto => '红线',
+  };
 }
 
 /// 统一质检问题。
@@ -89,11 +89,11 @@ class QualityGateIssue {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'source': source.name,
-        'type': type,
-        'message': message,
-        'severity': severity.name,
-      };
+    'source': source.name,
+    'type': type,
+    'message': message,
+    'severity': severity.name,
+  };
 
   /// 反序列化。
   factory QualityGateIssue.fromJson(Map<String, dynamic> json) {
@@ -147,15 +147,19 @@ class QualityGateReport {
 
   /// 需要动手的问题（排除「仅建议」）。
   List<QualityGateIssue> get blockingIssues => issues
-      .where((QualityGateIssue e) =>
-          e.severity == QualitySeverity.warn ||
-          e.severity == QualitySeverity.blocking ||
-          e.severity == QualitySeverity.veto)
+      .where(
+        (QualityGateIssue e) =>
+            e.severity == QualitySeverity.warn ||
+            e.severity == QualitySeverity.blocking ||
+            e.severity == QualitySeverity.veto,
+      )
       .toList();
 
   /// 一句话摘要。
   String get summary {
-    if (issues.any((QualityGateIssue e) => e.severity == QualitySeverity.veto)) {
+    if (issues.any(
+      (QualityGateIssue e) => e.severity == QualitySeverity.veto,
+    )) {
       return '命中合规红线，需人工复核';
     }
     return '${score.toStringAsFixed(0)} 分${pass ? ' 达线' : ''}，'
@@ -164,13 +168,13 @@ class QualityGateReport {
 
   /// 序列化。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'totalWords': totalWords,
-        'score': score,
-        'pass': pass,
-        'issues': issues.map((QualityGateIssue e) => e.toJson()).toList(),
-        'metrics': metrics,
-        'summaries': summaries,
-      };
+    'totalWords': totalWords,
+    'score': score,
+    'pass': pass,
+    'issues': issues.map((QualityGateIssue e) => e.toJson()).toList(),
+    'metrics': metrics,
+    'summaries': summaries,
+  };
 
   /// 反序列化。
   factory QualityGateReport.fromJson(Map<String, dynamic> json) {
@@ -182,9 +186,10 @@ class QualityGateReport {
           .whereType<Map<String, dynamic>>()
           .map(QualityGateIssue.fromJson)
           .toList(),
-      metrics: (json['metrics'] as Map<String, dynamic>? ?? const {})
-          .map((String k, dynamic v) => MapEntry<String, double>(
-              k, (v as num).toDouble())),
+      metrics: (json['metrics'] as Map<String, dynamic>? ?? const {}).map(
+        (String k, dynamic v) =>
+            MapEntry<String, double>(k, (v as num).toDouble()),
+      ),
       summaries: (json['summaries'] as List<dynamic>? ?? const [])
           .map((dynamic e) => e.toString())
           .toList(),

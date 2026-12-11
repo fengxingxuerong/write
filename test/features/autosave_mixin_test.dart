@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novel_writer/core/constants/app_constants.dart';
 import 'package:novel_writer/features/editor/autosave_mixin.dart';
@@ -86,7 +86,8 @@ void main() {
 
       // 等待防抖超时
       await tester.pump(
-          const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100));
+        const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100),
+      );
       await tester.pump();
 
       // 防抖后只保存最后一次
@@ -118,7 +119,8 @@ void main() {
 
       // 从最后一次调用起算，防抖超时后才保存
       await tester.pump(
-          const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100));
+        const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100),
+      );
       await tester.pump();
 
       expect(saveCount, 1);
@@ -155,7 +157,8 @@ void main() {
 
       // 之前的定时器已被取消（不再触发第二次保存）
       await tester.pump(
-          const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100));
+        const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100),
+      );
       await tester.pump();
       expect(saveCount, 1); // 仍为 1，定时器已取消
     });
@@ -266,10 +269,7 @@ void main() {
   group('AutosaveMixin 保存失败静默', () {
     testWidgets('保存函数抛异常时不崩溃', (tester) async {
       await tester.pumpWidget(
-        const _AutosaveTestHost(
-          onSave: _noop,
-          throwOnSave: true,
-        ),
+        const _AutosaveTestHost(onSave: _noop, throwOnSave: true),
       );
 
       final state = tester.state<_AutosaveTestHostState>(
@@ -280,7 +280,8 @@ void main() {
 
       // 等待防抖超时触发 _flush（内部调用 flushNow，保存失败静默）
       await tester.pump(
-          const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100));
+        const Duration(milliseconds: AppConstants.autosaveDebounceMs + 100),
+      );
       await tester.pump();
 
       // saveCount 在 throw 之前增加，证明保存尝试已发生

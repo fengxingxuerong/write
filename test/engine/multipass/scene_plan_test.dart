@@ -65,13 +65,33 @@ void main() {
         chapterOutline: '大纲',
         scenes: <ScenePlan>[
           ScenePlan(
-              index: 0, stage: '起', goal: '', beats: <String>[], targetWords: 500),
+            index: 0,
+            stage: '起',
+            goal: '',
+            beats: <String>[],
+            targetWords: 500,
+          ),
           ScenePlan(
-              index: 1, stage: '承', goal: '', beats: <String>[], targetWords: 700),
+            index: 1,
+            stage: '承',
+            goal: '',
+            beats: <String>[],
+            targetWords: 700,
+          ),
           ScenePlan(
-              index: 2, stage: '转', goal: '', beats: <String>[], targetWords: 600),
+            index: 2,
+            stage: '转',
+            goal: '',
+            beats: <String>[],
+            targetWords: 600,
+          ),
           ScenePlan(
-              index: 3, stage: '合', goal: '', beats: <String>[], targetWords: 400),
+            index: 3,
+            stage: '合',
+            goal: '',
+            beats: <String>[],
+            targetWords: 400,
+          ),
         ],
       );
       expect(cs.totalTargetWords, 2200);
@@ -82,10 +102,20 @@ void main() {
       final ChapterScenes cs = ChapterScenes.fromJson(<String, dynamic>{
         'chapterOutline': '测试大纲',
         'scenes': <Map<String, dynamic>>[
-          <String, dynamic>{'index': 0, 'stage': '起', 'goal': '锚定场景',
-              'beats': <String>['人物登场'], 'targetWords': 600},
-          <String, dynamic>{'index': 1, 'stage': '承', 'goal': '推进情节',
-              'beats': <String>['冲突升级'], 'targetWords': 800},
+          <String, dynamic>{
+            'index': 0,
+            'stage': '起',
+            'goal': '锚定场景',
+            'beats': <String>['人物登场'],
+            'targetWords': 600,
+          },
+          <String, dynamic>{
+            'index': 1,
+            'stage': '承',
+            'goal': '推进情节',
+            'beats': <String>['冲突升级'],
+            'targetWords': 800,
+          },
         ],
       });
       expect(cs.chapterOutline, '测试大纲');
@@ -109,8 +139,7 @@ void main() {
       final builder = _FakeSceneBuilder();
       final scenes = builder.fallbackPlan(2000);
       expect(scenes.length, 4);
-      expect(scenes.map((s) => s.stage).toList(),
-          <String>['起', '承', '转', '合']);
+      expect(scenes.map((s) => s.stage).toList(), <String>['起', '承', '转', '合']);
       // 每个场景字数合理
       for (final s in scenes) {
         expect(s.targetWords, greaterThanOrEqualTo(300));

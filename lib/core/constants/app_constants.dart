@@ -39,7 +39,9 @@ class AppConstants {
   /// 码元级读写省掉 Runes 迭代器的构建与逐码元装箱。口径不变——代理对的两个
   /// 码元都落在三个 CJK 区间外，与「一个图素簇一个 rune」同样走 else 分支。
   static int countWords(String text) {
-    if (text.isEmpty) return 0;
+    if (text.isEmpty) {
+      return 0;
+    }
     int count = 0;
     bool inAsciiWord = false;
     for (int i = 0; i < text.length; i++) {
@@ -68,8 +70,10 @@ class AppConstants {
 
   /// 将任意字符串转换为安全的文件名片段（去除路径分隔符、控制字符等）。
   static String safeFileName(String input) {
-    final String trimmed =
-        input.trim().replaceAll(RegExp(r'\s+'), '_').replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '');
+    final String trimmed = input
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_')
+        .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '');
     final String cleaned = trimmed.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     return cleaned.isEmpty ? '未命名作品' : cleaned;
   }

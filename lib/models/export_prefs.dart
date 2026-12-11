@@ -10,14 +10,13 @@ class ExportPrefs {
   final String? lastFormat;
 
   /// 构造导出配置。
-  const ExportPrefs({
-    this.includeSettings = true,
-    this.lastFormat,
-  });
+  const ExportPrefs({this.includeSettings = true, this.lastFormat});
 
   /// 从 JSON 反序列化（容错缺字段回退默认）。
   factory ExportPrefs.fromJson(Map<String, dynamic>? json) {
-    if (json == null) return const ExportPrefs();
+    if (json == null) {
+      return const ExportPrefs();
+    }
     return ExportPrefs(
       includeSettings: (json['includeSettings'] as bool?) ?? true,
       lastFormat: json['lastFormat'] as String?,
@@ -26,15 +25,12 @@ class ExportPrefs {
 
   /// 序列化为 JSON。
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'includeSettings': includeSettings,
-        if (lastFormat != null) 'lastFormat': lastFormat,
-      };
+    'includeSettings': includeSettings,
+    if (lastFormat != null) 'lastFormat': lastFormat,
+  };
 
   /// 不可变更新副本。
-  ExportPrefs copyWith({
-    bool? includeSettings,
-    String? lastFormat,
-  }) {
+  ExportPrefs copyWith({bool? includeSettings, String? lastFormat}) {
     return ExportPrefs(
       includeSettings: includeSettings ?? this.includeSettings,
       lastFormat: lastFormat ?? this.lastFormat,

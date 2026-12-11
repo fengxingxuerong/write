@@ -74,12 +74,18 @@ class PipelineStorage {
   bool _containsPlainApiKey(Object? value) {
     if (value is Map) {
       for (final MapEntry<Object?, Object?> entry in value.entries) {
-        if (entry.key == 'apiKey' && entry.value is String) return true;
-        if (_containsPlainApiKey(entry.value)) return true;
+        if (entry.key == 'apiKey' && entry.value is String) {
+          return true;
+        }
+        if (_containsPlainApiKey(entry.value)) {
+          return true;
+        }
       }
     } else if (value is List) {
       for (final Object? child in value) {
-        if (_containsPlainApiKey(child)) return true;
+        if (_containsPlainApiKey(child)) {
+          return true;
+        }
       }
     }
     return false;
@@ -143,7 +149,9 @@ class PipelineStorage {
     final File file = taskFile(id);
     final File backup = File('${file.path}.bak');
     if (!await file.exists()) {
-      if (!await backup.exists()) return null;
+      if (!await backup.exists()) {
+        return null;
+      }
       try {
         final Object? decoded = jsonDecode(await backup.readAsString());
         final Map<String, dynamic> json = await _restoreJson(decoded);
@@ -217,7 +225,9 @@ class PipelineStorage {
     }
     try {
       await for (final FileSystemEntity entity in Directory(directory).list()) {
-        if (entity is! File) continue;
+        if (entity is! File) {
+          continue;
+        }
         final String name = entity.uri.pathSegments.last;
         if (!name.endsWith('.json') ||
             name == 'index.json' ||
@@ -269,7 +279,9 @@ class PipelineStorage {
 
   Future<AiPipelineConfig?> _loadRecentConfigUnlocked() async {
     final File file = recentConfigFile;
-    if (!await file.exists()) return null;
+    if (!await file.exists()) {
+      return null;
+    }
     try {
       final Object? decoded = jsonDecode(await file.readAsString());
       final Map<String, dynamic> json = await _restoreJson(decoded);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novel_writer/features/editor/writing_stats_dialog.dart';
 
@@ -111,7 +111,6 @@ void main() {
     });
   });
 
-
   group('WritingStats 不可变性', () {
     test('所有字段为 final', () {
       const stats = WritingStats(
@@ -128,7 +127,6 @@ void main() {
       expect(stats.avgSentenceLength, 10.0);
     });
   });
-
 
   group('showWritingStatsDialog 弹窗', () {
     const WritingStats stats = WritingStats(
@@ -196,16 +194,17 @@ void main() {
       expect(find.text('字数目标：2000 / 2000 字'), findsOneWidget);
     });
 
-    testWidgets('无目标（targetWords<=0）：只显纯字数，不出进度条与差值',
-        (tester) async {
+    testWidgets('无目标（targetWords<=0）：只显纯字数，不出进度条与差值', (tester) async {
       await openDialog(tester, targetWords: 0);
       expect(find.text('字数：500 字'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      expect(find.textContaining('还差'), findsNothing,
-          reason: '无目标时不应出现「还差 -N 字」这类错误文案');
+      expect(
+        find.textContaining('还差'),
+        findsNothing,
+        reason: '无目标时不应出现「还差 -N 字」这类错误文案',
+      );
       // 明细行仍完整
       expect(find.text('当前字数'), findsOneWidget);
     });
   });
 }
-

@@ -28,58 +28,60 @@ void main() {
   });
 
   Novel makeNovel() => Novel(
-        id: 'n1',
-        title: '测试小说',
-        genre: 'xuanhuan',
-        tone: '热血',
-        targetWordsPerChapter: 2000,
+    id: 'n1',
+    title: '测试小说',
+    genre: 'xuanhuan',
+    tone: '热血',
+    targetWordsPerChapter: 2000,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 2, 3, 4, 5),
+    chapters: <Chapter>[
+      Chapter(
+        id: 'ch1',
+        novelId: 'n1',
+        title: '第一章',
+        order: 0,
+        content: '第一段内容。\n\n第二段内容。',
         createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 2, 3, 4, 5),
-        chapters: <Chapter>[
-          Chapter(
-            id: 'ch1',
-            novelId: 'n1',
-            title: '第一章',
-            order: 0,
-            content: '第一段内容。\n\n第二段内容。',
-            createdAt: DateTime(2026, 1, 1),
-            updatedAt: DateTime(2026, 1, 1),
-          ),
-          Chapter(
-            id: 'ch2',
-            novelId: 'n1',
-            title: '第二章',
-            order: 1,
-            content: '第二章内容。',
-            createdAt: DateTime(2026, 1, 1),
-            updatedAt: DateTime(2026, 1, 1),
-          ),
-        ],
-        characters: <Character>[
-          const Character(
-            id: 'c1',
-            novelId: 'n1',
-            name: '林晚',
-            role: '女主',
-            traits: '冷静',
-            background: '大师姐',
-            relationships: '主角青梅',
-          ),
-        ],
-        worldSettings: const <WorldSetting>[
-          WorldSetting(
-            id: 'w1',
-            novelId: 'n1',
-            title: '天玄大陆',
-            category: '地理',
-            content: '修仙大陆',
-          ),
-        ],
-      );
+        updatedAt: DateTime(2026, 1, 1),
+      ),
+      Chapter(
+        id: 'ch2',
+        novelId: 'n1',
+        title: '第二章',
+        order: 1,
+        content: '第二章内容。',
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+      ),
+    ],
+    characters: <Character>[
+      const Character(
+        id: 'c1',
+        novelId: 'n1',
+        name: '林晚',
+        role: '女主',
+        traits: '冷静',
+        background: '大师姐',
+        relationships: '主角青梅',
+      ),
+    ],
+    worldSettings: const <WorldSetting>[
+      WorldSetting(
+        id: 'w1',
+        novelId: 'n1',
+        title: '天玄大陆',
+        category: '地理',
+        content: '修仙大陆',
+      ),
+    ],
+  );
 
   test('txt 导出含书名与章节（含空行分段）', () async {
-    final String content =
-        await service.buildContent(makeNovel(), ExportFormat.txt);
+    final String content = await service.buildContent(
+      makeNovel(),
+      ExportFormat.txt,
+    );
     expect(content, contains('测试小说'));
     expect(content, contains('第1章 第一章'));
     expect(content, contains('第2章 第二章'));
@@ -90,8 +92,10 @@ void main() {
   });
 
   test('markdown 导出用 #/## 标题', () async {
-    final String content =
-        await service.buildContent(makeNovel(), ExportFormat.markdown);
+    final String content = await service.buildContent(
+      makeNovel(),
+      ExportFormat.markdown,
+    );
     expect(content, startsWith('# 测试小说'));
     expect(content, contains('## 第一章'));
     expect(content, contains('> 题材：'));
@@ -144,12 +148,12 @@ void main() {
     // 构造含特殊字符的标题。
     final Novel evil = novel.copyWith(
       title: '测试<&>小说',
-      chapters: <Chapter>[
-        novel.chapters.first.copyWith(title: '章<&>节'),
-      ],
+      chapters: <Chapter>[novel.chapters.first.copyWith(title: '章<&>节')],
     );
-    final String raw =
-        utf8.decode(service.buildEpub(evil), allowMalformed: true);
+    final String raw = utf8.decode(
+      service.buildEpub(evil),
+      allowMalformed: true,
+    );
     expect(raw, contains('测试&lt;&amp;&gt;小说'));
     expect(raw, contains('章&lt;&amp;&gt;节'));
     expect(raw, isNot(contains('测试<&>小说')));
@@ -165,26 +169,27 @@ void main() {
     expect(restored.characters.length, equals(1));
   });
 
-test('GenrePresets 题材名出现在导出中', () async {
-    final String content =
-        await service.buildContent(makeNovel(), ExportFormat.markdown);
-    expect(
-      content,
-      contains(GenrePresets.get('xuanhuan').label),
+  test('GenrePresets 题材名出现在导出中', () async {
+    final String content = await service.buildContent(
+      makeNovel(),
+      ExportFormat.markdown,
     );
+    expect(content, contains(GenrePresets.get('xuanhuan').label));
   });
 
   // ---- 以下为 2026-09-20 深度审查修复的针对性回归 ----
 
   group('深度审查修复回归', () {
-    test('zip 内每个条目的 CRC-32 字段与标准算法一致（修复缺 final XOR）',
-        () {
+    test('zip 内每个条目的 CRC-32 字段与标准算法一致（修复缺 final XOR）', () {
       final Uint8List bytes = service.buildEpub(makeNovel());
       final List<ZipEntry> entries = _parseZipEntries(bytes);
       expect(entries.length, greaterThanOrEqualTo(5));
       for (final ZipEntry e in entries) {
-        expect(e.crc, equals(_refCrc32(e.data)),
-            reason: '条目 ${e.name} 的 CRC 必须等于标准 CRC-32（含 final XOR）');
+        expect(
+          e.crc,
+          equals(_refCrc32(e.data)),
+          reason: '条目 ${e.name} 的 CRC 必须等于标准 CRC-32（含 final XOR）',
+        );
       }
     });
 
@@ -195,8 +200,7 @@ test('GenrePresets 题材名出现在导出中', () async {
         byName[e.name] = utf8.decode(e.data, allowMalformed: true);
       }
       // 包级 rels 只声明主文档。
-      expect(byName['_rels/.rels'],
-          isNot(contains('relationships/styles')));
+      expect(byName['_rels/.rels'], isNot(contains('relationships/styles')));
       // 文档级 rels 声明 document → styles。
       final String? docRels = byName['word/_rels/document.xml.rels'];
       expect(docRels, isNotNull, reason: '必须存在 word/_rels/document.xml.rels');
@@ -205,8 +209,10 @@ test('GenrePresets 题材名出现在导出中', () async {
     });
 
     test('docx includeSettings 时正文后追加附录标题', () {
-      final Uint8List bytes =
-          service.buildDocx(makeNovel(), includeSettings: true);
+      final Uint8List bytes = service.buildDocx(
+        makeNovel(),
+        includeSettings: true,
+      );
       final Map<String, String> byName = <String, String>{};
       for (final ZipEntry e in _parseZipEntries(bytes)) {
         byName[e.name] = utf8.decode(e.data, allowMalformed: true);
@@ -222,8 +228,8 @@ test('GenrePresets 题材名出现在导出中', () async {
       final Novel evil = makeNovel().copyWith(
         chapters: <Chapter>[
           makeNovel().chapters.first.copyWith(
-                content: '正文\u0000含\u000B非法\u001F控制\u007F字符。',
-              ),
+            content: '正文\u0000含\u000B非法\u001F控制\u007F字符。',
+          ),
         ],
       );
       final Uint8List bytes = service.buildDocx(evil);
@@ -237,7 +243,8 @@ test('GenrePresets 题材名出现在导出中', () async {
       expect(xml, contains('正文\uFFFD含\uFFFD非法\uFFFD控制\u007F字符。'));
       // 合法 XML 1.0 字符范围内不得再出现控制字符。
       for (final int r in xml.runes) {
-        final bool legal = r == 0x9 ||
+        final bool legal =
+            r == 0x9 ||
             r == 0xA ||
             r == 0xD ||
             (r >= 0x20 && r <= 0xD7FF) ||
@@ -250,18 +257,27 @@ test('GenrePresets 题材名出现在导出中', () async {
     test('epub dc:identifier 随项目 id 变化（修复全项目恒定 uuid）', () {
       final Novel a = makeNovel();
       final Novel b = makeNovel().copyWith(id: 'n2');
-      final String rawA =
-          utf8.decode(service.buildEpub(a), allowMalformed: true);
-      final String rawA2 =
-          utf8.decode(service.buildEpub(a), allowMalformed: true);
-      final String rawB =
-          utf8.decode(service.buildEpub(b), allowMalformed: true);
-      final String uuidA =
-          RegExp(r'urn:uuid:([0-9a-f-]+)').firstMatch(rawA)!.group(1)!;
-      final String uuidA2 =
-          RegExp(r'urn:uuid:([0-9a-f-]+)').firstMatch(rawA2)!.group(1)!;
-      final String uuidB =
-          RegExp(r'urn:uuid:([0-9a-f-]+)').firstMatch(rawB)!.group(1)!;
+      final String rawA = utf8.decode(
+        service.buildEpub(a),
+        allowMalformed: true,
+      );
+      final String rawA2 = utf8.decode(
+        service.buildEpub(a),
+        allowMalformed: true,
+      );
+      final String rawB = utf8.decode(
+        service.buildEpub(b),
+        allowMalformed: true,
+      );
+      final String uuidA = RegExp(
+        r'urn:uuid:([0-9a-f-]+)',
+      ).firstMatch(rawA)!.group(1)!;
+      final String uuidA2 = RegExp(
+        r'urn:uuid:([0-9a-f-]+)',
+      ).firstMatch(rawA2)!.group(1)!;
+      final String uuidB = RegExp(
+        r'urn:uuid:([0-9a-f-]+)',
+      ).firstMatch(rawB)!.group(1)!;
       expect(uuidA, equals(uuidA2), reason: '同项目多次导出应幂等一致');
       expect(uuidA, isNot(equals(uuidB)), reason: '不同项目必须不同标识');
     });
@@ -273,10 +289,15 @@ test('GenrePresets 题材名出现在导出中', () async {
           makeNovel().chapters[0], // order=0 在后
         ],
       );
-      final String content =
-          await service.buildContent(shuffled, ExportFormat.txt);
-      expect(content.indexOf('第1章 第一章'), lessThan(content.indexOf('第2章 第二章')),
-          reason: '正文必须先按 order 升序输出');
+      final String content = await service.buildContent(
+        shuffled,
+        ExportFormat.txt,
+      );
+      expect(
+        content.indexOf('第1章 第一章'),
+        lessThan(content.indexOf('第2章 第二章')),
+        reason: '正文必须先按 order 升序输出',
+      );
     });
   });
 }
@@ -296,29 +317,37 @@ List<ZipEntry> _parseZipEntries(Uint8List bytes) {
   const int localHeaderMagic = 0x04034b50;
   int offset = 0;
   while (offset + 30 <= bytes.length) {
-    final int sig = (bytes[offset]) |
+    final int sig =
+        (bytes[offset]) |
         (bytes[offset + 1] << 8) |
         (bytes[offset + 2] << 16) |
         (bytes[offset + 3] << 24);
-    if (sig != localHeaderMagic) break;
+    if (sig != localHeaderMagic) {
+      break;
+    }
     final int nameLen = bytes[offset + 26] | (bytes[offset + 27] << 8);
     final int extraLen = bytes[offset + 28] | (bytes[offset + 29] << 8);
-    final int size = (bytes[offset + 18]) |
+    final int size =
+        (bytes[offset + 18]) |
         (bytes[offset + 19] << 8) |
         (bytes[offset + 20] << 16) |
         (bytes[offset + 21] << 24);
-    final int crc = (bytes[offset + 14]) |
+    final int crc =
+        (bytes[offset + 14]) |
         (bytes[offset + 15] << 8) |
         (bytes[offset + 16] << 16) |
         (bytes[offset + 17] << 24);
     final int dataStart = offset + 30 + nameLen + extraLen;
-    final String name =
-        utf8.decode(bytes.sublist(offset + 30, offset + 30 + nameLen));
-    out.add(ZipEntry(
-      name,
-      Uint8List.sublistView(bytes, dataStart, dataStart + size),
-      crc,
-    ));
+    final String name = utf8.decode(
+      bytes.sublist(offset + 30, offset + 30 + nameLen),
+    );
+    out.add(
+      ZipEntry(
+        name,
+        Uint8List.sublistView(bytes, dataStart, dataStart + size),
+        crc,
+      ),
+    );
     offset = dataStart + size;
   }
   return out;

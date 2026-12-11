@@ -13,12 +13,24 @@ class TextFmt {
       // 未来时间（时钟偏差/手工改文件）不显示「-3 分钟前」。
       return '刚刚';
     }
-    if (d.inMinutes < 1) return '刚刚';
-    if (d.inMinutes < 60) return '${d.inMinutes} 分钟前';
-    if (d.inHours < 24) return '${d.inHours} 小时前';
-    if (d.inDays == 1) return '昨天';
-    if (d.inDays == 2) return '前天';
-    if (d.inDays < 8) return '${d.inDays} 天前';
+    if (d.inMinutes < 1) {
+      return '刚刚';
+    }
+    if (d.inMinutes < 60) {
+      return '${d.inMinutes} 分钟前';
+    }
+    if (d.inHours < 24) {
+      return '${d.inHours} 小时前';
+    }
+    if (d.inDays == 1) {
+      return '昨天';
+    }
+    if (d.inDays == 2) {
+      return '前天';
+    }
+    if (d.inDays < 8) {
+      return '${d.inDays} 天前';
+    }
     if (value.year == base.year) {
       return '${value.month} 月 ${value.day} 日';
     }
@@ -34,15 +46,20 @@ class TextFmt {
 
   /// 字数：一万以内给精确值，以上用「万」，长篇小说列表一眼能比量级。
   static String words(int count) {
-    if (count < 10000) return count.toString();
+    if (count < 10000) {
+      return count.toString();
+    }
     final double wan = count / 10000;
-    final String s =
-        wan >= 100 ? wan.toStringAsFixed(0) : wan.toStringAsFixed(wan >= 10 ? 1 : 2);
+    final String s = wan >= 100
+        ? wan.toStringAsFixed(0)
+        : wan.toStringAsFixed(wan >= 10 ? 1 : 2);
     return '${_trimZero(s)} 万';
   }
 
   static String _trimZero(String s) {
-    if (!s.contains('.')) return s;
+    if (!s.contains('.')) {
+      return s;
+    }
     String r = s;
     while (r.endsWith('0')) {
       r = r.substring(0, r.length - 1);
@@ -70,8 +87,12 @@ class TextFmt {
 
   /// 耗时：< 60s 用秒，以上用「x 分 y 秒」。
   static String duration(Duration d) {
-    if (d.inSeconds < 60) return '${d.inSeconds}s';
-    if (d.inMinutes < 60) return '${d.inMinutes}m${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
+    if (d.inSeconds < 60) {
+      return '${d.inSeconds}s';
+    }
+    if (d.inMinutes < 60) {
+      return '${d.inMinutes}m${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
+    }
     return '${d.inHours}h${(d.inMinutes % 60).toString().padLeft(2, '0')}m';
   }
 }

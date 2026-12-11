@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:novel_writer/core/theme/app_tokens.dart';
 import 'package:novel_writer/widgets/app_card.dart';
@@ -54,8 +54,7 @@ class EmptyState extends StatelessWidget {
             tween: Tween<double>(begin: 0, end: 1),
             duration: AppTokens.normal,
             curve: AppTokens.curve,
-            builder: (BuildContext context, double t, Widget? child) =>
-                Opacity(
+            builder: (BuildContext context, double t, Widget? child) => Opacity(
               opacity: t,
               child: Transform.translate(
                 offset: Offset(0, 8 * (1 - t)),
@@ -69,8 +68,9 @@ class EmptyState extends StatelessWidget {
                   width: 68,
                   height: 68,
                   decoration: BoxDecoration(
-                    color:
-                        ink.primary.withValues(alpha: ink.dark ? 0.14 : 0.08),
+                    color: ink.primary.withValues(
+                      alpha: ink.dark ? 0.14 : 0.08,
+                    ),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: ink.primary.withValues(alpha: 0.18),
@@ -82,8 +82,12 @@ class EmptyState extends StatelessWidget {
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: AppFonts.text(ink.ink,
-                      size: 15.5, weight: FontWeight.w600, height: 1.5),
+                  style: AppFonts.text(
+                    ink.ink,
+                    size: 15.5,
+                    weight: FontWeight.w600,
+                    height: 1.5,
+                  ),
                 ),
                 if (hint != null) ...<Widget>[
                   const SizedBox(height: AppTokens.s2),
@@ -107,8 +111,9 @@ class EmptyState extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(left: AppTokens.s2),
                           child: TextButton(
-                              onPressed: onSecondary,
-                              child: Text(secondaryLabel!)),
+                            onPressed: onSecondary,
+                            child: Text(secondaryLabel!),
+                          ),
                         ),
                     ],
                   ),
@@ -150,8 +155,12 @@ class SavedBadge extends StatelessWidget {
           const SizedBox(width: AppTokens.s2 - 2),
           Text(
             label,
-            style: AppFonts.text(ink.inkFaint,
-                size: 12, height: 1.3, monoFace: true),
+            style: AppFonts.text(
+              ink.inkFaint,
+              size: 12,
+              height: 1.3,
+              monoFace: true,
+            ),
           ),
         ],
       ),
@@ -242,8 +251,9 @@ class _TextPromptDialog extends StatefulWidget {
 }
 
 class _TextPromptDialogState extends State<_TextPromptDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial ?? '');
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial ?? '',
+  );
   String? _error;
 
   @override
@@ -254,8 +264,7 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
 
   void _submit() {
     final String value = _controller.text.trim();
-    final String? err =
-        value.isEmpty ? '不能为空' : widget.validate?.call(value);
+    final String? err = value.isEmpty ? '不能为空' : widget.validate?.call(value);
     if (err != null) {
       setState(() => _error = err);
       return;
@@ -287,10 +296,7 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(widget.confirmLabel),
-        ),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
     );
   }
@@ -319,10 +325,7 @@ Future<bool> showConfirmDialog(
       ),
       title: Text(title, textAlign: TextAlign.center),
       content: SingleChildScrollView(
-        child: Text(
-          content,
-          style: Theme.of(ctx).textTheme.bodyMedium,
-        ),
+        child: Text(content, style: Theme.of(ctx).textTheme.bodyMedium),
       ),
       actionsAlignment: MainAxisAlignment.center,
       actions: <Widget>[

@@ -98,7 +98,9 @@ void main() {
 
   /// 核查结果 JSON：命中 [n] 处编造（0 → 空数组）。
   String factCheckJson(int n) {
-    if (n <= 0) return '{"fabrications":[]}';
+    if (n <= 0) {
+      return '{"fabrications":[]}';
+    }
     final List<String> items = <String>[
       for (int i = 1; i <= n; i++)
         '{"claim":"老周欠债三年","evidence":"台账无据","type":"fabricated"}',
