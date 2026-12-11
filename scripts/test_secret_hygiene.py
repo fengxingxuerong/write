@@ -43,7 +43,10 @@ def _is_high_entropy(token: str) -> bool:
 class SecretHygieneTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if _git("--version").returncode != 0:
+        # 用子命令形式 `git version` 而非全局选项 `--version`：两者等价，
+        # 但部分 git 包装器只接受 `git -C <dir> <子命令>`，会拒绝全局选项，
+        # 导致 git 明明可用却误报「需要 git」。
+        if _git("version").returncode != 0:
             raise AssertionError("需要 git（本测试用于校验入库内容的密钥卫生）")
 
     def test_env_local_is_ignored(self):
