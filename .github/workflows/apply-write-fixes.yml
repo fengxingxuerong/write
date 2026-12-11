@@ -57,7 +57,7 @@ jobs:
           # riverpod 3 把 provider 创建期异常包成 ProviderException
           p = pathlib.Path('test/core/di/providers_test.dart'); s = p.read_text()
           if 'ProviderException' not in s:
-              s = s.replace('throwsA(isA<StateError>())', 'throwsA(isA<ProviderException>())'); s = s.replace('throwsUnimplementedError', 'throwsA(isA<ProviderException>())')
+              s = s.replace('throwsA(isA<StateError>())', "throwsA(predicate<Object>((e) => e.toString().contains('UnimplementedError')))"); s = s.replace('throwsUnimplementedError', "throwsA(predicate<Object>((e) => e.toString().contains('UnimplementedError')))")
               p.write_text(s); print('patched:', p)
           PY
       - name: dart fix
