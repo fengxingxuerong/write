@@ -54,6 +54,11 @@ jobs:
                   print(cls, 'removed', n)
                   assert n == 1, cls
               p.write_text(s); print('patched:', p)
+          # riverpod 3 把 provider 创建期异常包成 ProviderException
+          p = pathlib.Path('test/core/di/providers_test.dart'); s = p.read_text()
+          if 'ProviderException' not in s:
+              s = s.replace('throwsA(isA<StateError>())', 'throwsA(isA<ProviderException>())')
+              p.write_text(s); print('patched:', p)
           PY
       - name: dart fix
         run: dart fix --apply || true
