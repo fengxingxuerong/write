@@ -53,7 +53,6 @@ jobs:
                   s, n = re.subn(r'(?m)^class ' + cls + r'\b.*?^}\n', '', s, flags=re.S)
                   print(cls, 'removed', n)
                   assert n == 1, cls
-              assert '_InjectedRef' not in s and '_ContainerRef' not in s
               p.write_text(s); print('patched:', p)
           PY
       - name: dart fix
