@@ -43,6 +43,12 @@ void main() {
       expect(AppConstants.safeFileName('我的/小说*?'), equals('我的_小说__'));
       expect(AppConstants.safeFileName('  a  b  '), equals('a_b'));
     });
+
+    test('超长标题截断、全点与尾点处理', () {
+      expect(AppConstants.safeFileName('书' * 300).runes.length, equals(80));
+      expect(AppConstants.safeFileName('..'), equals('未命名作品'));
+      expect(AppConstants.safeFileName('书名...'), equals('书名'));
+    });
   });
 
   group('AppConstants.timestamp', () {
