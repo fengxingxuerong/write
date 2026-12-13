@@ -122,9 +122,14 @@ class ChapterRepository {
       final Chapter? target = novel.chapters
           .where((c) => c.id == chapterId)
           .firstOrNull;
+      // 章节已被删除/不存在时必须抛错：静默返回会让编辑器以为自动保存成功，
+      // 正文却已丢失（调用方有 catch 并提示「保存失败」，靠的就是这里抛错）。
+      if (target == null) {
+        throw StateError('章节不存在：$chapterId');
+      }
       // 内容未变化时直接跳过：防抖/失焦保存可能在无编辑时触发，
       // 而整本全量落盘（jsonEncode + 备份复制）对长篇开销可观。
-      if (target != null && target.content == content) {
+      if (target.content == content) {
         return;
       }
       final List<Chapter> chapters = novel.chapters.map((c) {
@@ -133,9 +138,7 @@ class ChapterRepository {
             : c;
       }).toList();
       await _write(novel.copyWith(chapters: chapters));
-      if (target != null) {
-        _snap(novelId, chapterId, title: target.title, content: content);
-      }
+      _snap(novelId, chapterId, title: target.title, content: content);
     });
   }
 
@@ -143,6 +146,10 @@ class ChapterRepository {
   Future<Chapter> updateChapter(String novelId, Chapter chapter) {
     return db.withNovelLock(novelId, () async {
       final Novel novel = await db.readNovel(novelId);
+      // 不存在时抛错而非原样返回：返回章节对象会让调用方误以为已落盘。
+      if (!novel.chapters.any((c) => c.id == chapter.id)) {
+        throw StateError('章节不存在：${chapter.id}');
+      }
       final List<Chapter> chapters = novel.chapters.map((c) {
         return c.id == chapter.id
             ? chapter.copyWith(updatedAt: DateTime.now())
@@ -371,13 +378,17 @@ class ChapterRepository {
         for (final c in novel.chapters) c.id: c,
       };
       final List<Chapter> chapters = <Chapter>[];
-      for (int i = 0; i < orderedIds.length; i++) {
-        final Chapter? c = byId[orderedIds[i]];
-        if (c != null) chapters.add(c.copyWith(order: i));
+      // orderedIds 含重复 id 时只取首次出现：否则同一章节会被复制成两章落盘。
+      final Set<String> seen = <String>{};
+      for (final String id in orderedIds) {
+        final Chapter? c = byId[id];
+        if (c != null && seen.add(id)) {
+          chapters.add(c.copyWith(order: chapters.length));
+        }
       }
       // 兜底：把未在 orderedIds 中的章节追加在末尾。
       for (final c in novel.chapters) {
-        if (!orderedIds.contains(c.id)) {
+        if (!seen.contains(c.id)) {
           chapters.add(c.copyWith(order: chapters.length));
         }
       }

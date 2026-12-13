@@ -69,12 +69,21 @@ class AppConstants {
   }
 
   /// 将任意字符串转换为安全的文件名片段（去除路径分隔符、控制字符等）。
+  ///
+  /// 超长标题截断到 80 个码点：导出文件名还要拼时间戳与扩展名，
+  /// 不截断会超过常见文件系统 255 字节的单文件名上限导致导出失败。
+  /// 全是点（如「..」）或以点结尾的名字在 Windows 上非法/有路径语义，一并处理。
   static String safeFileName(String input) {
     final String trimmed = input
         .trim()
         .replaceAll(RegExp(r'\s+'), '_')
         .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '');
-    final String cleaned = trimmed.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    String cleaned = trimmed.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    cleaned = cleaned.replaceAll(RegExp(r'\.+$'), '');
+    if (cleaned.runes.length > 80) {
+      cleaned = String.fromCharCodes(cleaned.runes.take(80));
+      cleaned = cleaned.replaceAll(RegExp(r'\.+$'), '');
+    }
     return cleaned.isEmpty ? '未命名作品' : cleaned;
   }
 

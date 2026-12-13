@@ -390,6 +390,40 @@ void main() {
       expect(list.map((c) => c.order).toList(), equals([0, 1]));
     });
 
+    test('reorderChapters 重复 id 不复制章节', () async {
+      final c1 = await chapterRepo.addChapter(novelId, title: '一');
+      final c2 = await chapterRepo.addChapter(novelId, title: '二');
+      await chapterRepo.reorderChapters(novelId, [c1.id, c1.id, c2.id]);
+      final list = await chapterRepo.listChapters(novelId);
+      expect(list.length, equals(2));
+      expect(list.map((c) => c.id).toSet().length, equals(2));
+      expect(list.map((c) => c.order).toList(), equals([0, 1]));
+    });
+
+    test('updateChapterContent 章节不存在时抛错而非静默丢弃', () async {
+      await expectLater(
+        chapterRepo.updateChapterContent(novelId, '不存在的id', '正文'),
+        throwsStateError,
+      );
+    });
+
+    test('updateChapter 章节不存在时抛错而非假装已保存', () async {
+      final ghost = Chapter(
+        id: '不存在的id',
+        novelId: novelId,
+        title: '幽灵章',
+        order: 0,
+        content: '正文',
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+      );
+      await expectLater(
+        chapterRepo.updateChapter(novelId, ghost),
+        throwsStateError,
+      );
+      expect(await chapterRepo.listChapters(novelId), isEmpty);
+    });
+
     test('addDraft/listDrafts 存稿箱新增与倒序列表', () async {
       final d1 = await chapterRepo.addDraft(
         novelId,
