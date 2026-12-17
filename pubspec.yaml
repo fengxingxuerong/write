@@ -24,7 +24,7 @@ dependencies:
   # 导出时让用户自选保存路径
   file_picker: ^8.0.0
   # 实体主键（uuid v4）
-  uuid: ^4.4.0
+  uuid: ^4.7.0
   # 模型值相等简化（轻量，无网络依赖）
   equatable: ^3.0.0
   # UTF-16 安全的字符簇遍历（grapheme），用于正文截断与字数统计
