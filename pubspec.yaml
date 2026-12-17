@@ -22,7 +22,7 @@ dependencies:
   # 获取各平台 App 文档/支持目录（存储项目数据）
   path_provider: ^2.1.6
   # 导出时让用户自选保存路径
-  file_picker: ^8.0.0
+  file_picker: ^13.6.3
   # 实体主键（uuid v4）
   uuid: ^4.4.0
   # 模型值相等简化（轻量，无网络依赖）
